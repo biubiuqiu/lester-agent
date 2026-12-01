@@ -40,25 +40,25 @@ test("the queue shows one accepted item, discloses the rest and keeps keyboard c
   const input = await start(page, api); await input.fill("不发送的聊天草稿");
   const queue = page.locator(".composer-queue-list"), rows = queue.locator(".composer-queue-item"), remainder = queue.locator(".queue-remainder");
   await expect(rows).toHaveCount(3); await expect(rows.nth(0)).toBeVisible(); await expect(rows.nth(1)).not.toBeVisible();
-  await expect(remainder.locator(":scope > summary")).toHaveText("另外 2 条");
-  await expect(remainder).not.toHaveAttribute("open");
-  await remainder.locator(":scope > summary").click(); await expect(rows.nth(1)).toBeVisible();
+  await expect(remainder.locator(":scope > button")).toHaveText("另外 2 条");
+  await expect(remainder.locator(":scope > button")).toHaveAttribute("aria-expanded", "false");
+  await remainder.locator(":scope > button").click(); await expect(rows.nth(1)).toBeVisible();
   expect(await rows.evaluateAll(elements => elements.map(element => element.getAttribute("data-input-id")))).toEqual(items.map(value => value.id));
   const message = rows.nth(1).locator(".queue-message");
-  await message.locator(":scope > summary").click(); await expect(message.locator(".queue-permission")).toContainText("完全访问权限");
+  await message.locator(":scope > button").click(); await expect(message.locator(".queue-permission")).toContainText("完全访问权限");
   expect(writes).toBe(0);
   const box = await page.locator(".compose-box").boundingBox(), bounds = await queue.boundingBox();
   expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(box!.y + 4);
   await expect(input).toBeInViewport(); await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeInViewport();
-  await remainder.locator(":scope > summary").click();
+  await remainder.locator(":scope > button").click();
   await page.screenshot({ path: info.outputPath("queue-one-item-and-count.png") });
   const cancel = rows.first().getByRole("button", { name: "取消", exact: true });
   await cancel.focus(); await page.keyboard.press("Enter");
-  await expect(rows).toHaveCount(2); await expect(rows.first().locator(".queue-message > summary")).toBeFocused();
+  await expect(rows).toHaveCount(2); await expect(rows.first().locator(".queue-message > button")).toBeFocused();
   await rows.first().getByRole("button", { name: "取消", exact: true }).focus(); await page.keyboard.press("Enter");
   await expect(rows).toHaveCount(1); await expect(queue.locator(".queue-remainder")).toHaveCount(0);
   await rows.first().getByRole("button", { name: "取消", exact: true }).focus(); await page.keyboard.press("Enter");
-  await expect(queue).toHaveCount(0); await expect(input).toBeFocused(); await expect(input).toHaveValue("不发送的聊天草稿");
+  await expect(queue).toHaveCount(0); await expect(input).toBeFocused(); await expect(input).toHaveText("不发送的聊天草稿");
   expect(writes).toBe(3);
 });
 
@@ -70,11 +70,11 @@ test("a held item keeps its real place and status while other accepted inputs re
   const queue = page.locator(".composer-queue-list"), rows = queue.locator(".composer-queue-item");
   await expect(rows.first()).toContainText("暂停中的第一项"); await expect(rows.first()).toContainText("已暂停，等待处理");
   await expect(rows.first().getByRole("button", { name: "继续排队", exact: true })).toBeDisabled();
-  await queue.locator(".queue-remainder > summary").click();
+  await queue.locator(".queue-remainder > button").click();
   await expect(rows.nth(1)).toContainText("等待加入当前任务"); await expect(rows.nth(2)).toContainText("1 个附件");
   await expect(rows.nth(2)).toContainText("等待下一任务");
   await expect(rows.first()).not.toContainText("等待下一任务");
-  await expect(input).toHaveValue("范围检查时的草稿"); expect(writes).toBe(0);
+  await expect(input).toHaveText("范围检查时的草稿"); expect(writes).toBe(0);
 });
 
 test("an uncertain cancellation reads its receipt once and does not steal a moved draft focus", async ({ context, page, api }) => {
@@ -89,6 +89,6 @@ test("an uncertain cancellation reads its receipt once and does not steal a move
     await input.focus(); await input.fill("等待取消时继续写的内容");
     release();
     await expect(page.locator(".composer-queue-list")).toHaveCount(0); await expect(input).toBeFocused();
-    await expect(input).toHaveValue("等待取消时继续写的内容"); expect(writes).toBe(1); expect(inspected).toBe(1);
+    await expect(input).toHaveText("等待取消时继续写的内容"); expect(writes).toBe(1); expect(inspected).toBe(1);
   } finally { release(); }
 });

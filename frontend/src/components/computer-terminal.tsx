@@ -1,4 +1,5 @@
 "use client";
+import { ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
@@ -120,13 +121,13 @@ export function ComputerTerminal({ conversationId, autoConnect = true }: { conve
   return <section className="terminal-shell" aria-label={t("会话终端")} onKeyDown={event => event.stopPropagation()}>
     <div className="terminal-toolbar">
       <span className={`terminal-connection ${connection}`} role="status">{t(labels[connection])}</span>
-      <button type="button" disabled={!selected} onClick={() => void copySelection()} title={t("复制选中内容（Ctrl+Shift+C / ⌘C）")}><T>{"复制"}</T></button>
-      <button type="button" disabled={connection !== "connected"} onClick={() => { terminal.current?.clear(); terminal.current?.focus(); }} title={t("清除终端显示，保留 Shell 与命令历史")}><T>{"清屏"}</T></button>
-      {connection === "error" || connection === "disconnected" ? <button type="button" onClick={() => { setConnection("connecting"); setNotice(""); setSelected(false); setAttempt(value => value + 1); }}>{t(attempt < 0 ? "连接终端" : "重新连接")}</button> : null}
-      <button ref={help} type="button" aria-label={t("查看终端快捷键")} onClick={() => setNotice("Tab 补全 · ↑↓ 历史 · Ctrl+C 中断（选中内容时复制）· Ctrl+R 搜索历史 · Ctrl+L 清屏 · Shift+Esc 离开终端焦点")}><T>{"快捷键"}</T></button>
+      <ContentButton type="button" disabled={!selected} onClick={() => void copySelection()} title={t("复制选中内容（Ctrl+Shift+C / ⌘C）")}><T>{"复制"}</T></ContentButton>
+      <ContentButton type="button" disabled={connection !== "connected"} onClick={() => { terminal.current?.clear(); terminal.current?.focus(); }} title={t("清除终端显示，保留 Shell 与命令历史")}><T>{"清屏"}</T></ContentButton>
+      {connection === "error" || connection === "disconnected" ? <ContentButton type="button" onClick={() => { setConnection("connecting"); setNotice(""); setSelected(false); setAttempt(value => value + 1); }}>{t(attempt < 0 ? "连接终端" : "重新连接")}</ContentButton> : null}
+      <ContentButton ref={help} type="button" aria-label={t("查看终端快捷键")} onClick={() => setNotice("Tab 补全 · ↑↓ 历史 · Ctrl+C 中断（选中内容时复制）· Ctrl+R 搜索历史 · Ctrl+L 清屏 · Shift+Esc 离开终端焦点")}><T>{"快捷键"}</T></ContentButton>
     </div>
     <div className="terminal" ref={mount}>{attempt < 0 ? <p className="terminal-restore-note">{t("此终端尚未连接。重新连接会启动新的 Shell。")}</p> : null}</div>
-    <div className="terminal-keybar" aria-label={t("终端辅助按键")}>{keys.map(key => <button key={key.label} type="button" title={t(key.title)} aria-label={t(key.title)} disabled={connection !== "connected"} onPointerDown={event => event.preventDefault()} onClick={() => { terminal.current?.input(key.data, true); terminal.current?.focus(); }}>{key.label === "↑" ? <ArrowUp size={14} aria-hidden="true" /> : key.label === "↓" ? <ArrowDown size={14} aria-hidden="true" /> : key.label}</button>)}</div>
+    <div className="terminal-keybar" aria-label={t("终端辅助按键")}>{keys.map(key => <ContentButton key={key.label} type="button" title={t(key.title)} aria-label={t(key.title)} disabled={connection !== "connected"} onPointerDown={event => event.preventDefault()} onClick={() => { terminal.current?.input(key.data, true); terminal.current?.focus(); }}>{key.label === "↑" ? <ArrowUp size={14} aria-hidden="true" /> : key.label === "↓" ? <ArrowDown size={14} aria-hidden="true" /> : key.label}</ContentButton>)}</div>
     <p id={helpId} className={notice ? "terminal-notice" : "sr-only"} role="status">{notice ? t(notice) : t("Tab 补全，方向键查看历史，Ctrl+C 中断。Shift+Esc 将焦点移至终端工具栏。")}</p>
   </section>;
 }

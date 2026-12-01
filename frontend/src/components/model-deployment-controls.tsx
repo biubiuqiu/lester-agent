@@ -1,4 +1,9 @@
 "use client";
+import { Banner } from "@astryxdesign/core/Banner";
+
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { NumberInput } from "@astryxdesign/core/NumberInput";
+import { ActionButton } from "@/components/action-button";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import { T, useT } from "@/components/i18n";
@@ -53,7 +58,7 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
     event.preventDefault();
     if (pendingSave.current || !canEditBudget) return;
     const form = new FormData(event.currentTarget);
-    const budget = Object.fromEntries(["context_window", "output_reserve", "policy_window"].map(name => [name, Number(form.get(name))]));
+    const budget = Object.fromEntries(["context_window", "output_reserve", "policy_window"].map(name => [name, form.get(name) ? Number(form.get(name)) : NaN]));
     if (Object.values(budget).some(value => !Number.isSafeInteger(value) || value < 0 || value > 2147483647)) {
       setError("预算必须为非负整数。"); return;
     }
@@ -68,20 +73,25 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
   }
 
   return <div className="model-deployment-controls">
-    <button type="button" className="text-button" disabled={checking || item.enabled === false || deviceOffline} onClick={verify}>{checking ? t("正在验证文本调用…") : t("验证连接")}</button>
+    <ActionButton label={checking ? t("正在验证文本调用…") : t("验证连接")} variant="ghost" type="button" className="text-button" isDisabled={checking || item.enabled === false || deviceOffline} onClick={verify} />
     <small className="field-help"><T>{"会向服务商发送一次短文本请求，可能产生费用。"}</T></small>
     {item.source === "device" ? <small className="field-help"><T>{"请在桌面客户端管理此模型。"}</T></small> : null}
     {notice && <p role="status" className="field-help">{t(notice)}</p>}
-    {error && <p role="alert" className="settings-error">{t(error)}</p>}
-    {canEditBudget && <details className="model-budget-settings">
-      <summary><T>{"上下文预算"}</T></summary>
+    {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}
+    {canEditBudget && <Collapsible className="model-budget-settings" defaultIsOpen={false} trigger={<><T>{"上下文预算"}</T></>}>
       <form onSubmit={save} aria-label={t("上下文预算")} aria-busy={saving}>
-        <label className="field"><T>{"模型上下文窗口（tokens）"}</T><input name="context_window" type="number" min={0} max={2147483647} step={1} required defaultValue={item.context_window || 0} disabled={saving} /></label>
-        <label className="field"><T>{"输出预留（tokens）"}</T><input name="output_reserve" type="number" min={0} max={2147483647} step={1} required defaultValue={item.output_reserve || 0} disabled={saving} /></label>
-        <label className="field"><T>{"本地上下文策略（tokens）"}</T><input name="policy_window" type="number" min={0} max={2147483647} step={1} required defaultValue={item.policy_window || 0} disabled={saving} /></label>
+        <BudgetField label={t("模型上下文窗口（tokens）")} name="context_window" defaultValue={item.context_window || 0} disabled={saving} />
+        <BudgetField label={t("输出预留（tokens）")} name="output_reserve" defaultValue={item.output_reserve || 0} disabled={saving} />
+        <BudgetField label={t("本地上下文策略（tokens）")} name="policy_window" defaultValue={item.policy_window || 0} disabled={saving} />
         <p className="field-help"><T>{"0 表示窗口未知、自动预留或默认 64k 策略。策略预算不代表模型上限，预留不会限制普通回复长度。"}</T></p>
-        <button type="submit" className="text-button" disabled={saving}>{saving ? t("保存中…") : t("保存预算")}</button>
+        <ActionButton label={saving ? t("保存中…") : t("保存预算")} variant="ghost" type="submit" className="text-button" isDisabled={saving} />
       </form>
-    </details>}
+    </Collapsible>}
   </div>;
+}
+
+function BudgetField({ label, name, defaultValue, disabled }: { label: string; name: string; defaultValue: number; disabled: boolean }) {
+  const [value, setValue] = useState<number | null>(defaultValue);
+  return <NumberInput label={label} containerClassName="field" htmlName={name} min={0} max={2147483647} step={1}
+    value={value} onChange={setValue} hasClear isDisabled={disabled} />;
 }

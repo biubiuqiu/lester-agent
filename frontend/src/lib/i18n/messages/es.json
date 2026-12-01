@@ -2269,5 +2269,9 @@
   "助理回复可展开查看本次提供作参考的记忆与版本。这记录实际放入有界请求的资料，不证明模型采纳或遵循了它。明确委派后的记忆快照遵循任务的工作区访问规则；普通任务输入框不会自动附带个人记忆。": "Despliega una respuesta del asistente para ver las memorias y versiones proporcionadas como referencia para esa respuesta. Esto registra la información incluida realmente en la solicitud acotada; no demuestra que el modelo la haya utilizado o seguido. Las instantáneas de memoria creadas tras una delegación explícita siguen las reglas de acceso al espacio de trabajo de la tarea. El campo habitual de entrada de tareas no adjunta automáticamente memorias personales.",
   "升级需先备份、停止 API 写入与活跃任务，按顺序补齐迁移 001–038，再一起重建 API 和 Web，保留密钥与数据卷。036 从升级时开始跟踪未读，已有回复作为历史基线，不推测之前是否读过。回滚 036 只移除已读位置；回滚 031 才会删除个人对话、记忆与委派回执，均保留任务会话、文件和已执行操作。": "Antes de actualizar, haz una copia de seguridad y detén las escrituras de la API y las tareas activas. Aplica todas las migraciones 001–038 en orden y después recompila la API y la Web juntas, conservando las claves y los volúmenes de datos. La migración 036 empieza a registrar el estado de no leído desde la actualización. Las respuestas existentes sirven de referencia histórica, sin suponer si se habían leído antes. Revertir 036 solo elimina las posiciones de lectura. Revertir 031 elimina las conversaciones personales, las memorias y los recibos de delegación. Ambas reversiones conservan las conversaciones de las tareas, los archivos y las acciones ya realizadas.",
   "迁移 038 增加逐条暂停状态与撤销关系；已有部署需补齐至 038，并同步重建 API 与 Web。回滚保留记忆、变更和任务，但存在未忘记的暂停项时会拒绝，需先明确恢复使用，再降级到兼容版本。": "La migración 038 añade el estado de pausa de cada memoria y las relaciones de deshacer. Los despliegues existentes deben aplicar todas las migraciones hasta 038 y recompilar la API y la Web juntas. La reversión conserva las memorias, los cambios y las tareas, pero se rechaza si hay alguna memoria pausada que no se haya olvidado. Primero reanuda explícitamente el uso de esas memorias y después vuelve a una versión compatible.",
-  " · {0}": " · {0}"
+  " · {0}": " · {0}",
+  "调用输入": "Entrada de la herramienta",
+  "调用输出": "Salida de la herramienta",
+  "错误详情": "Detalles del error",
+  "待确认": "Sin confirmar"
 }

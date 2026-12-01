@@ -7,7 +7,7 @@ import { readView, viewStateEpoch } from "@/lib/conversation-view-state";
 import { randomId } from "@/lib/random-id";
 import { appendSpeechText, readSpeechReceipt, speechAccountScope, speechMimeTypes, submitSpeech, type SpeechCapabilities, type SpeechReceipt } from "@/lib/speech";
 
-type Target = { owner: string; draftKey: string; limit: number; input: RefObject<HTMLTextAreaElement | null>; onText: (text: string) => void };
+type Target = { owner: string; draftKey: string; limit: number; input: RefObject<HTMLElement | null>; onText: (text: string) => void };
 type Phase = "idle" | "permission" | "recording" | "transcribing" | "error" | "completed";
 type View = { owner: string; phase: Phase; seconds: number; message: string; recovery?: "check" | "retry"; recognized?: string };
 type Capture = Target & {

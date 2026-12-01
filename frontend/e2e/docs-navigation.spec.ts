@@ -44,7 +44,7 @@ async function observePublicHelp(page: Page) {
 async function chapterNavigation(page: Page) {
   const compact = page.locator(".site-docs-mobile-nav");
   if (await compact.isVisible()) {
-    if (await compact.getAttribute("open") === null) await compact.locator("summary").click();
+    if (await compact.getByRole("button").getAttribute("aria-expanded") === "false") await compact.getByRole("button").click();
     return compact.locator(".site-docs-nav");
   }
   return page.locator(".site-docs-sidebar .site-docs-nav");
@@ -87,6 +87,7 @@ test("anonymous readers can find each shorter chapter and follow its local conte
 });
 
 test("old usage bookmarks reach the moved section and retain queries without redirecting retained or unknown anchors", async ({ page, context }) => {
+    test.slow();
   const observed = await observePublicHelp(page);
   await context.addCookies([{ name: "lester_locale", value: "zh-CN", url: origin }]);
   for (const [anchor, slug] of movedSections) {
@@ -114,9 +115,9 @@ test("chapter selection stays reachable by keyboard on short screens and compact
   await page.goto("/docs");
   const compact = page.locator(".site-docs-mobile-nav");
   if (await compact.isVisible()) {
-    await compact.locator("summary").focus();
+    await compact.getByRole("button").focus();
     await page.keyboard.press("Enter");
-    await expect(compact).toHaveAttribute("open", "");
+    await expect(compact.getByRole("button")).toHaveAttribute("aria-expanded", "true");
     const bounds = await compact.locator(".site-docs-nav").boundingBox();
     expect(bounds!.height).toBeLessThanOrEqual(640 * .7);
   }

@@ -1,4 +1,11 @@
 "use client";
+
+import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
+import { Dialog } from "@astryxdesign/core/Dialog";
+import { NativeSelect } from "@/components/ui/native-select";
+import { FormTextInput } from "@/components/form-field";
+import { Card } from "@astryxdesign/core/Card";
+import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useI18n, useT } from "@/components/i18n";
 
 
@@ -38,7 +45,6 @@ export function DeployDialog({
 }) {
   const t = useT();
 
-  const dialog = useRef<HTMLDialogElement>(null);
   const [conversation, setConversation] = useState(choice.conversationId);
   const [source, setSource] = useState(choice.sourcePath);
   const [name, setName] = useState(
@@ -59,9 +65,6 @@ export function DeployDialog({
   const [error, setError] = useState("");
   const [result, setResult] = useState<Artifact | null>(null);
   const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
   async function deploy() {
     if (pending.current) return;
     pending.current = true;
@@ -90,14 +93,9 @@ export function DeployDialog({
     }
   }
   return (
-    <dialog
-      className="deploy-dialog"
-      ref={dialog}
-      onCancel={(e) => {
-        e.preventDefault();
-        if (!busy) onClose();
-      }}
-    >
+    <Dialog className="deploy-dialog" isOpen purpose="form" width={620} maxHeight="90dvh"
+      aria-label={result ? t("站点已部署") : t(choice.artifact ? "更新部署" : "部署 HTML 站点")}
+      onOpenChange={open => { if (!open && !pending.current) onClose(); }}>
       <header>
         <div>
           <p className="eyebrow">PUBLISH</p>
@@ -109,7 +107,7 @@ export function DeployDialog({
                 : t("部署 HTML 站点")}
           </h2>
         </div>
-        <button
+        <ContentButton
           type="button"
           className="icon-button"
           disabled={busy}
@@ -117,7 +115,7 @@ export function DeployDialog({
           onClick={onClose}
         >
           <X />
-        </button>
+        </ContentButton>
       </header>
       {result ? (
         <div className="deploy-result">
@@ -128,7 +126,7 @@ export function DeployDialog({
           </a>
           <div className="site-url">
             <code>{result.url}</code>
-            <button
+            <ContentButton
               className="icon-button"
               aria-label={t("复制站点链接")}
               onClick={async () => {
@@ -141,7 +139,7 @@ export function DeployDialog({
               }}
             >
               {copied ? <Check /> : <Copy />}
-            </button>
+            </ContentButton>
           </div>
           {result.warnings?.map((w) => (
             <p className="deployment-warning" key={w}>
@@ -164,7 +162,7 @@ export function DeployDialog({
             <T>{"部署后生成公开链接，可在已发布站点中下线。只选择你希望分享的页面和资源。"}</T></p>
           {conversations ? (
             <label className="field">
-              <T>{"来源会话"}</T><select
+              <T>{"来源会话"}</T><NativeSelect
                 aria-label={t("来源会话")}
                 value={conversation}
                 disabled={busy || !!choice.artifact}
@@ -176,57 +174,34 @@ export function DeployDialog({
                     {c.title}
                   </option>
                 ))}
-              </select>
+              </NativeSelect>
             </label>
           ) : null}
-          <label className="field">
-            <T>{"站点名称"}</T><input
-              aria-label={t("站点名称")}
+          <FormTextInput fieldClassName="field" label={t("站点名称")} aria-label={t("站点名称")}
               required
               maxLength={120}
               value={name}
               disabled={busy}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
-          <label className="field">
-            <T>{"HTML 文件或站点目录"}</T><input
-              aria-label={t("部署源路径")}
+              onChange={(e) => setName(e.target.value)} />
+          <FormTextInput fieldClassName="field" label={t("HTML 文件或站点目录")} aria-label={t("部署源路径")}
               required
               value={source}
               disabled={busy}
               placeholder={t("index.html 或 website")}
-              onChange={(e) => setSource(e.target.value)}
-            />
-          </label>
+              onChange={(e) => setSource(e.target.value)} />
           {!/\.html?$/i.test(source) ? (
-            <label className="field">
-              <T>{"目录入口"}</T><input
-                aria-label={t("站点入口")}
+            <FormTextInput fieldClassName="field" label={t("目录入口")} aria-label={t("站点入口")}
                 required
                 value={entry}
                 disabled={busy}
-                onChange={(e) => setEntry(e.target.value)}
-              />
-            </label>
+                onChange={(e) => setEntry(e.target.value)} />
           ) : null}
           <p className="deployment-note">
             <T>{"单文件会收集其本地引用；目录会包含静态资源。支持图片、视频、CSS 和 JavaScript。单文件上限 25 MiB，站点上限 100 MiB / 256 个文件。"}</T></p>
-          <button
-            className="primary-button"
-            disabled={busy || !conversation || !source.trim() || !name.trim()}
-          >
-            {busy ? (
-              <LoaderCircle className="spin" size={16} />
-            ) : (
-              <ArtifactIcon size={16} />
-            )}{" "}
-            {busy
-              ? t("正在收集资源并部署…")
-              : choice.artifact
-                ? t("更新并发布")
-                : t("部署并生成链接")}
-          </button>
+          <ActionButton type="submit" variant="primary"
+            label={busy ? t("正在收集资源并部署…") : choice.artifact ? t("更新并发布") : t("部署并生成链接")}
+            icon={busy ? <LoaderCircle className="spin" size={16} /> : <ArtifactIcon size={16} />}
+            isDisabled={busy || !conversation || !source.trim() || !name.trim()} />
         </form>
       )}
       {error ? (
@@ -234,7 +209,7 @@ export function DeployDialog({
           {t(error)}
         </p>
       ) : null}
-    </dialog>
+    </Dialog>
   );
 }
 export function PublishFileButton({
@@ -249,7 +224,7 @@ export function PublishFileButton({
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button
+      <ContentButton
         type="button"
         className="file-ask-agent"
         aria-label={t("部署 HTML 站点")}
@@ -258,7 +233,7 @@ export function PublishFileButton({
       >
         <ArtifactIcon size={15} />
         <span><T>{"部署"}</T></span>
-      </button>
+      </ContentButton>
       {open ? (
         <DeployDialog
           choice={{ conversationId, sourcePath: path }}
@@ -336,18 +311,12 @@ export function ArtifactManager({
           <h1><T>{"已发布站点"}</T></h1>
           <p><T>{"把对话中的成果变成可分享的页面。"}</T></p>
         </div>
-        <button
-          className="primary-button"
-          disabled={!sourceConversations.length}
-          onClick={() =>
+        <ActionButton label={t("部署站点")} variant="primary" icon={<Plus size={16} />} isDisabled={!sourceConversations.length} onClick={() =>
             setChoice({
               conversationId: "",
               sourcePath: "index.html",
             })
-          }
-        >
-          <Plus size={16} />
-          <T>{"部署站点"}</T></button>
+          } />
       </header>
       <div className="artifact-summary" aria-label={t("部署概况")}>
         <span><strong>{scopedItems.length}</strong> <T>{"全部站点"}</T></span>
@@ -355,13 +324,8 @@ export function ArtifactManager({
         <span><strong>{scopedItems.filter(a => a.status === "unpublished").length}</strong> <T>{"已下线"}</T></span>
       </div>
       <div className="artifact-filters">
-        <input
-          aria-label={t("搜索已发布站点")}
-          placeholder={t("搜索站点名称")}
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-        <select
+        <FormTextInput label={t("搜索已发布站点")} isLabelHidden placeholder={t("搜索站点名称")} value={search} onChange={(e) => setSearch(e.target.value)} />
+        <NativeSelect
           aria-label={t("按项目筛选站点")}
           value={project}
           onChange={(e) => setProject(e.target.value)}
@@ -372,19 +336,19 @@ export function ArtifactManager({
               {p.name}
             </option>
           ))}
-        </select>
-        <button
+        </NativeSelect>
+        <ContentButton
           className="icon-button"
           aria-label={t("刷新站点")}
           onClick={() => void refresh()}
         >
           <RefreshCw />
-        </button>
+        </ContentButton>
       </div>
       {error ? (
         <p role="alert" className="workspace-error">
           {t(error)}
-          <button onClick={() => void refresh()}><T>{"重试"}</T></button>
+          <ContentButton onClick={() => void refresh()}><T>{"重试"}</T></ContentButton>
         </p>
       ) : null}
       {loading ? (
@@ -403,11 +367,11 @@ export function ArtifactManager({
           {filtered.map((a) => {
             const ownerProject = projects.find(p => p.id === a.project_id);
             return (
-            <article className="published-site-card" key={a.id}>
+            <Card role="article" className="published-site-card" key={a.id}>
               <div className={`artifact-cover ${a.status}`}>
                 <span className="artifact-cover-icon"><ArtifactIcon size={30} /></span>
                 <span className={`site-status ${a.status}`}>{a.status === "published" ? t("已发布") : t("已下线")}</span>
-                {a.status === "published" ? <button className="artifact-preview-button" onClick={() => setPreview(a)} aria-label={t("预览 {0}", [a.name])}><Eye size={15} /><T>{"预览页面"}</T></button> : <span className="artifact-offline-note"><T>{"站点已下线"}</T></span>}
+                {a.status === "published" ? <ContentButton className="artifact-preview-button" onClick={() => setPreview(a)} aria-label={t("预览 {0}", [a.name])}><Eye size={15} /><T>{"预览页面"}</T></ContentButton> : <span className="artifact-offline-note"><T>{"站点已下线"}</T></span>}
               </div>
               <div className="artifact-card-body">
               <p className="artifact-project"><ProjectIcon size={13} personal={ownerProject?.is_default} />{ownerProject?.name || t("项目")}</p>
@@ -419,7 +383,7 @@ export function ArtifactManager({
                     <a href={a.url} target="_blank" rel="noopener noreferrer">
                       <T>{"打开页面"}</T><ExternalLink size={13} />
                     </a>
-                    <button
+                    <ContentButton
                       onClick={async () => {
                         try {
                           await navigator.clipboard.writeText(a.url);
@@ -430,41 +394,23 @@ export function ArtifactManager({
                       }}
                     >
                       {copied === a.id ? t("已复制") : t("复制链接")}
-                    </button>
+                    </ContentButton>
                   </>
                 ) : null}
-                <details className="artifact-more" name="artifact-actions" onClick={e => { if ((e.target as Element).closest("button, a")) e.currentTarget.open = false; }}>
-                  <summary aria-label={t("{0} 的更多操作", [a.name])}><MoreHorizontal size={18} /></summary>
-                  <div>
-                <Link href={`/app/c/${a.conversation_id}`}><T>{"来源会话"}</T></Link>
-                <button
-                  disabled={!!busy}
-                  onClick={() =>
-                    setChoice({
-                      conversationId: a.conversation_id,
-                      sourcePath: a.source_path,
-                      name: a.name,
-                      artifact: a,
-                    })
-                  }
-                >
-                  {a.status === "published" ? t("更新部署") : t("重新部署")}
-                </button>
-                {a.status === "published" ? (
-                  <button
-                    className="unpublish-button"
-                    disabled={!!busy}
-                    onClick={() => void unpublish(a)}
-                  >
-                    {busy === a.id ? t("正在下线…") : t("下线")}
-                  </button>
-                ) : null}
-                  <p className="artifact-file-detail" title={a.source_path}>{a.source_path}<br />{a.file_count} <T>{"个文件 ·"}</T>{formatSize(a.size_bytes)}</p>
-                  </div>
-                </details>
+                <div className="artifact-more">
+                  <DropdownMenu alignment="end" menuWidth={224}
+                    button={{ label: t("{0} 的更多操作", [a.name]), isIconOnly: true, icon: <MoreHorizontal size={18} />, variant: "ghost", size: "sm" }}
+                    footer={<small className="artifact-file-detail">{a.source_path}<br />{a.file_count} <T>{"个文件 ·"}</T>{formatSize(a.size_bytes)}</small>}>
+                    <DropdownMenuItem label={t("来源会话")} href={`/app/c/${a.conversation_id}`} />
+                    <DropdownMenuItem label={a.status === "published" ? t("更新部署") : t("重新部署")} isDisabled={!!busy}
+                      onClick={() => setChoice({ conversationId: a.conversation_id, sourcePath: a.source_path, name: a.name, artifact: a })} />
+                    {a.status === "published" ? <DropdownMenuItem label={busy === a.id ? t("正在下线…") : t("下线")} variant="destructive"
+                      isDisabled={!!busy} onClick={() => void unpublish(a)} /> : null}
+                  </DropdownMenu>
+                </div>
               </div>
               </div>
-            </article>
+            </Card>
             );
           })}
         </div>
@@ -492,10 +438,9 @@ function formatSize(n: number) {
 function ArtifactPreview({ artifact, onClose }: { artifact: Artifact; onClose: () => void }) {
   const t = useT();
 
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => { dialog.current?.showModal(); }, []);
-  return <dialog className="artifact-preview-dialog" ref={dialog} onCancel={e => { e.preventDefault(); onClose(); }}>
-    <header><strong>{artifact.name}</strong><a href={artifact.url} target="_blank" rel="noopener noreferrer"><T>{"打开页面"}</T><ExternalLink size={14} /></a><button className="icon-button" aria-label={t("关闭预览")} onClick={onClose}><X /></button></header>
+  return <Dialog className="artifact-preview-dialog" isOpen purpose="info" padding={0} width="min(1120px, 96vw)" maxHeight="92dvh"
+    aria-label={t("{0} 的预览", [artifact.name])} onOpenChange={open => { if (!open) onClose(); }}>
+    <header><strong>{artifact.name}</strong><a href={artifact.url} target="_blank" rel="noopener noreferrer"><T>{"打开页面"}</T><ExternalLink size={14} /></a><ContentButton className="icon-button" aria-label={t("关闭预览")} onClick={onClose}><X /></ContentButton></header>
     <iframe src={artifact.url} title={t("{0} 的预览", [artifact.name])} sandbox="allow-scripts" referrerPolicy="no-referrer" />
-  </dialog>;
+  </Dialog>;
 }

@@ -5,11 +5,12 @@ export function platformPresentation(value) {
 }
 
 export function shortcutAction(event, platform) {
-  if (event.altKey || event.repeat) return null;
+  if (event.altKey || event.repeat || event.isComposing) return null;
   const primary = platform === 'darwin'
     ? event.metaKey && !event.ctrlKey
     : event.ctrlKey && !event.metaKey;
   if (!primary) return null;
+  if (event.key?.toLowerCase() === 'k' && !event.shiftKey) return 'search';
   if (event.key === ',') return 'settings';
   if (event.key?.toLowerCase() === 'n' && !event.shiftKey) return 'newTask';
   return null;

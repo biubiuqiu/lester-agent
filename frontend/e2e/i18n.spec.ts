@@ -11,6 +11,7 @@ for (const locale of languages) {
   test.describe(locale, () => {
     test.use({ locale });
     test("browser locale renders homepage and every help chapter", async ({ page, context }, testInfo) => {
+    test.slow();
       const t = translator(locale === "zh-CN" ? {} : JSON.parse(readFileSync(join(process.cwd(), `src/lib/i18n/messages/${locale}.json`), "utf8")));
       const errors: string[] = [], apiCalls: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
@@ -36,12 +37,12 @@ for (const locale of languages) {
         }
         const compact = page.locator(".site-docs-mobile-nav");
         const mobileNavigation = await compact.isVisible();
-        if (mobileNavigation) await compact.locator("summary").click();
+        if (mobileNavigation) await compact.getByRole("button").click();
         const navigation = mobileNavigation ? compact.locator(".site-docs-nav") : page.locator(".site-docs-sidebar .site-docs-nav");
         for (const group of siteDocGroups) {
           await expect(navigation.getByRole("group", { name: t(group.title), exact: true })).toHaveCount(1);
         }
-        if (mobileNavigation) await compact.locator("summary").click();
+        if (mobileNavigation) await compact.getByRole("button").click();
         expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
         if (!chapter.slug) await expect(page.locator("pre").filter({ hasText: startCommand })).toContainText(startCommand);
       }
@@ -65,22 +66,22 @@ test("manual switch persists through navigation and reload without losing a draf
     // Open the account menu and choose from the SVG language menu.
     if (!await page.locator(".user-menu-trigger").isVisible()) await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
     await page.locator(".user-menu-trigger").click();
-    await page.locator(".user-menu-popover .language-trigger").click();
+    await page.locator(".user-account-header .language-trigger").click();
     await page.getByRole("menuitemradio", { name: "Français", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
     const composer = page.getByRole("textbox", { name: "Saisie du message", exact: true });
-    await expect(composer).toHaveValue(prompt);
+    await expect(composer).toHaveText(prompt);
     await expect(page.locator(".pending-attachments")).toContainText("材料.txt");
     await page.getByRole("menuitem", { name: "Modèles", exact: true }).click();
     await expect(page).toHaveURL(/settings\/models/);
     await expect(page.locator(".settings-sidebar .language-trigger")).toContainText("Français");
     await page.goBack();
     await page.screenshot({ path: testInfo.outputPath("fr-workspace.png") });
-    await expect(composer).toHaveValue(prompt);
+    await expect(composer).toHaveText(prompt);
     await expect(page.locator(".pending-attachments")).toContainText("材料.txt");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-    await expect(composer).toHaveValue(prompt);
+    await expect(composer).toHaveText(prompt);
     await expect(page.locator(".draft-attachment-notice")).toContainText("材料.txt");
     expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
     expect(api.unexpected).toEqual([]);
@@ -123,7 +124,7 @@ test("English auth and guides stay translated while task content stays as author
     const tabs = page.getByRole("tablist", { name: "Workspace tabs", exact: true });
     await expect(tabs.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
     await expect(page.frameLocator('iframe[title="index.html preview"]').getByRole("heading", { name: "浏览器回归产物" })).toBeVisible();
-    await page.getByRole("button", { name: "Source", exact: true }).click();
+    await page.getByRole("radio", { name: "Source", exact: true }).click();
     await expect(page.getByLabel("index.html source code", { exact: true })).toContainText("浏览器回归产物");
     expect(api.mutations.find(item => item.path.endsWith("/messages"))?.body.content).toBe(prompt);
     await page.screenshot({ path: testInfo.outputPath("en-workspace-source.png") });

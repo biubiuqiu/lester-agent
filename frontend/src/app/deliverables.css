@@ -14,17 +14,14 @@
 .deliverable-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; color: var(--lester-color-brand-text); font-size: 13px; line-height: 1.65; overflow-wrap: anywhere; }
 .deliverable-status { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; color: var(--lester-color-text-muted); font-size: 12px; line-height: 1.5; }
 .deliverable-review { padding: 1px 6px; border-radius: 5px; background: #f6f1e7; color: #78613b; }
-.deliverable-actions { position: relative; padding: 8px 54px 8px 12px; border-top: 1px solid var(--lester-color-border); }
+.deliverable-actions { position: relative; padding: 8px 12px; border-top: 1px solid var(--lester-color-border); }
 .deliverable-main-actions { display: flex; flex-wrap: wrap; gap: 4px; }
 .deliverable-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 8px; border: 0; border-radius: 6px; background: transparent; color: var(--lester-color-brand-text); font-size: 13px; cursor: pointer; }
 .deliverable-actions button { min-height: 40px; }
 .deliverable-actions button.deliverable-open { background: var(--lester-color-brand); color: var(--lester-color-on-brand); padding-inline: 12px; }
 .deliverable-actions button.deliverable-open:hover { background: var(--lester-color-brand); }
 .deliverable-modify { max-width: 100%; }
-.deliverable-more > summary { position: absolute; top: 8px; right: 10px; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 7px; list-style: none; color: var(--lester-color-brand-text); cursor: pointer; }
-.deliverable-more > summary::-webkit-details-marker { display: none; }
-.deliverable-actions button:hover, .deliverable-more > summary:hover, .deliverable-more[open] > summary, .deliverables-refresh:hover { background: var(--lester-color-brand-soft); }
-.deliverable-actions button:focus-visible, .deliverable-more > summary:focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: -3px; }
+.deliverable-more { margin-top: 6px; }
 .deliverable-details { margin-top: 8px; border-top: 1px solid var(--lester-color-border); padding: 12px 4px 4px; font-size: 13px; line-height: 1.65; color: var(--lester-color-text-muted); overflow-wrap: anywhere; }
 .deliverable-details > p { margin: 0 0 12px; }
 .deliverable-details dl { margin: 0; }
@@ -42,7 +39,6 @@
 .deliverables-panel { flex: 1; min-height: 0; overflow-y: auto; width: 100%; margin: 0; padding: 20px 16px; }
 .deliverables-panel .deliverables-grid { grid-template-columns: minmax(0, 1fr); }
 .related-files { width: min(100%, 780px); margin: 12px auto 16px; }
-.related-files > summary { color: var(--lester-color-brand-text); font-size: 13px; padding: 8px 0; }
 .related-files .artifact-cards { margin: 0; }
 .open-deliverables-button { display: none; }
 .open-files-menu-button { display: flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--lester-color-brand-text); text-align: left; font-size: 14px; min-height: 44px; padding: 0; cursor: pointer; }
@@ -54,7 +50,5 @@
   .deliverable-heading { padding: 14px; }
   .deliverable-cover { flex-basis: 32px; height: 32px; border-radius: 8px; }
   .deliverable-cover svg { width: 19px; height: 19px; }
-  .deliverable-actions button, .deliverable-more > summary { min-height: 44px; height: 44px; }
-  .deliverable-more > summary { width: 44px; }
   .computer-panel-header .computer-tabs button { min-height: 44px; }
 }

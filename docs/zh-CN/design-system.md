@@ -62,6 +62,16 @@ pnpm build
 - Logo 保留折叠 **L** 与终端箭头，深石墨色底配象牙色竖面和更鲜明的香槟金折叠面／箭头。颜色来自统一品牌 Token；状态色继续保留独立含义。
 - 图标旁保留真实文字标签；装饰性 SVG 不进入可访问名称，也不引入远程素材请求、任务执行或权限。
 
+## Astryx 组件
+
+组件选择与验收进度见[组件迁移清单](component-migration.md)。
+
+官网工作区入口、登录表单、工作区操作和设置页面使用 Astryx Core 0.7.17 与 Neutral 主题。按组件子路径导入。网页中参与表单提交或焦点恢复的操作使用 `ActionButton`，标签沿用现有语言词典。品牌配色、页面布局和产品图标由 Lester 定义。
+
+网页任务会话、个人助理、Agent 创建助手和桌面本地会话共用 Astryx 的 ChatComposer、ChatMessageList、ChatMessage 和 ChatMessageBubble。输入区支持原生文本选区、输入法和草稿处理。任务附件和引用显示在输入框的抽屉中。工具调用直接出现在时间线上，使用 ChatToolCalls 展示单次调用或调用组，用 CodeBlock 展开展示输入和已返回的输出。工具中断或结果待确认时使用 Collapsible 和 Badge 保留准确的状态。审批、计划和成果使用 Card，操作按钮和表单字段使用 Button 与 Field。
+
+桌面端在启动、打包和渲染测试前将控件编译为本地资源，表单与 IPC 负责提交操作。独立规范页展示 Lester 设计变量和图标。实际组件可以在 `/login`、`/app/new` 和桌面设置中查看。[Astryx 项目](https://github.com/meta/astryx)
+
 ## 本轮覆盖范围
 
 本轮抽取的是基础样式、共享控件样式和 SVG 表达。规范页会说明哪些值已连接产品，不能将它描述为全部历史 CSS 色值都已迁完。

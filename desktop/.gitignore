@@ -2,3 +2,5 @@ node_modules/
 dist/
 resources/runner/*
 !resources/runner/.gitkeep
+
+renderer/assets/astryx/

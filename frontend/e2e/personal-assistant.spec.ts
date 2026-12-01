@@ -42,13 +42,13 @@ test("assistant examples preserve the current draft and only an explicit send de
   const input = page.getByRole("textbox", { name: "个人助理消息", exact: true });
   await input.fill("先保留这个想法");
   await page.getByRole("button", { name: "安排新任务", exact: true }).click();
-  await expect(input).toHaveValue("先保留这个想法\n\n帮我新建一个任务会话，完成：");
+  await expect(input).toHaveText("先保留这个想法\n\n帮我新建一个任务会话，完成：");
   await page.getByRole("button", { name: "查看未读回复", exact: true }).click();
-  await expect(input).toHaveValue("先保留这个想法\n\n帮我新建一个任务会话，完成：\n\n帮我看看哪些会话有新回复，但我还没看。");
+  await expect(input).toHaveText("先保留这个想法\n\n帮我新建一个任务会话，完成：\n\n帮我看看哪些会话有新回复，但我还没看。");
   expect(sends).toBe(0); expect(api.mutations).toEqual(initialMutations);
   await input.press("Enter");
   await expect(page.getByRole("link", { name: "打开任务 新建的介绍页任务", exact: true })).toHaveAttribute("href", `/app/c/${conversationId}`);
-  await expect(input).toHaveValue(""); expect(sends).toBe(1);
+  await expect(input).toHaveText(""); expect(sends).toBe(1);
 });
 
 test("unread reply lists keep project labels and previews read-only, with recoverable pagination", async ({ page, context, api }, info) => {
@@ -103,7 +103,7 @@ test("confirmed matching read receipts refresh the inbox without erasing drafts 
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("lester:conversation-read", { detail: { userId: "22222222-2222-4222-8222-222222222222", workspaceId: "fixture-workspace", conversationId: "11111111-1111-4111-8111-111111111111", lastReadSeq: 2 } })));
   await expect(toggle).toHaveText("未读回复0");
   await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  await expect(input).toHaveValue("正在想的下一件事"); expect(reads).toBe(1);
+  await expect(input).toHaveText("正在想的下一件事"); expect(reads).toBe(1);
   await toggle.click(); await expect(page.locator(".personal-inbox")).toContainText("暂无未读回复");
   expect(api.mutations).toEqual(initialMutations);
 });
@@ -166,7 +166,7 @@ test("reading a task in another tab refreshes the assistant inbox through the ac
     // missing BroadcastChannel subscription or account-scope mismatch.
     await expect(page.locator(".personal-inbox-toggle")).toHaveText("未读回复0");
     await expect.poll(() => assistantTaskReads).toBeGreaterThan(beforeRead);
-    await expect(input).toHaveValue("等看完以后再安排下一步");
+    await expect(input).toHaveText("等看完以后再安排下一步");
     await expect(page.locator(".personal-inbox-toggle")).toHaveAttribute("aria-expanded", "false");
     expect(api.mutations).toEqual(initialMutations); expect(api.unexpected).toEqual([]);
   } finally { await other.close(); }
@@ -188,7 +188,7 @@ test("returning to the active assistant reconciles remotely changed read state t
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await expect.poll(() => taskReads).toBeGreaterThan(beforeFocus);
   await expect(page.locator(".personal-inbox-toggle")).toHaveText("未读回复0");
-  await expect(input).toHaveValue("这条草稿继续保留");
+  await expect(input).toHaveText("这条草稿继续保留");
   await expect(page.locator(".personal-inbox-toggle")).toHaveAttribute("aria-expanded", "false");
   expect(api.mutations).toEqual(initialMutations); expect(api.readAcks).toEqual([]);
 });
@@ -223,7 +223,7 @@ test("the independent dock preserves two drafts across tasks, settings and minim
   await expect(page).toHaveURL(new RegExp(`/app/c/${conversationId}$`));
   if (info.project.name === "mobile") { await expect(panel).not.toBeVisible(); await openAssistant(page); }
   else await expect(panel).toBeVisible();
-  await expect(personalInput).toHaveValue("未发送的助理草稿");
+  await expect(personalInput).toHaveText("未发送的助理草稿");
   await expect.poll(() => historyReads).toBe(info.project.name === "mobile" ? 3 : 2);
   await page.keyboard.press("Escape");
   await expect(panel).not.toBeVisible();
@@ -239,7 +239,7 @@ test("the independent dock preserves two drafts across tasks, settings and minim
   if (info.project.name === "mobile") await expect(page.locator(".personal-launcher-slot .personal-dock-launcher")).toBeVisible();
   else expect(page.viewportSize()!.height - settingsEntry!.y - settingsEntry!.height).toBeLessThanOrEqual(32);
   await openAssistant(page);
-  await expect(personalInput).toHaveValue("未发送的助理草稿");
+  await expect(personalInput).toHaveText("未发送的助理草稿");
   await page.screenshot({ path: info.outputPath("02-dock-in-settings.png") });
   await panel.getByRole("button", { name: "收起个人助理", exact: true }).click();
   await page.getByRole("link", { name: "返回工作区", exact: true }).first().click();
@@ -247,13 +247,13 @@ test("the independent dock preserves two drafts across tasks, settings and minim
   if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
   await page.getByRole("link", { name: "新任务", exact: true }).click();
   await expect(page).toHaveURL("/app/p/fixture-project");
-  await expect(taskInput).toHaveValue("未发送的任务草稿");
+  await expect(taskInput).toHaveText("未发送的任务草稿");
   await openAssistant(page);
-  await expect(personalInput).toHaveValue("未发送的助理草稿");
+  await expect(personalInput).toHaveText("未发送的助理草稿");
   if (info.project.name === "desktop") {
     await page.setViewportSize({ width: 834, height: 1112 });
     await expect.poll(() => panel.evaluate(element => element.matches(":modal"))).toBe(true);
-    await expect(personalInput).toHaveValue("未发送的助理草稿");
+    await expect(personalInput).toHaveText("未发送的助理草稿");
     await page.screenshot({ path: info.outputPath("04-assistant-tablet.png") });
   }
   await expect(page).toHaveTitle(/Lester/);
@@ -281,7 +281,7 @@ test("assistant replies preserve task focus when minimized or open beside it", a
     const task = page.getByRole("textbox", { name: "消息输入框", exact: true });
     await task.fill("我仍在写任务"); release();
     await expect(page.getByLabel("有更新", { exact: true })).toBeVisible();
-    await expect(task).toBeFocused(); await expect(task).toHaveValue("我仍在写任务");
+    await expect(task).toBeFocused(); await expect(task).toHaveText("我仍在写任务");
     await expect(panel).not.toBeVisible();
     await openAssistant(page);
     await expect(panel.getByText("我在这里，随时接着聊。", { exact: true })).toBeVisible();
@@ -338,7 +338,7 @@ test("persistent assistant remembers, corrects, forgets and undoes without creat
   await input.fill("记住我喜欢极简设计"); await input.press("Enter");
   await expect(page.getByText("已记住：设计风格", { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/app$/);
-  await expect(input).toHaveValue("");
+  await expect(input).toHaveText("");
   await page.reload();
   await openAssistant(page);
   await expect(page.getByText("我会记住你的设计偏好。", { exact: true })).toBeVisible();
@@ -355,8 +355,8 @@ test("persistent assistant remembers, corrects, forgets and undoes without creat
   await expect(dialog.getByText("喜欢温暖的极简设计", { exact: true })).toBeVisible();
   await dialog.getByRole("button", { name: "忘记", exact: true }).click();
   await expect(dialog.getByText("还没有记忆。聊天时告诉我“记住这个”就好。", { exact: true })).toBeVisible();
-  await dialog.getByRole("checkbox", { name: /自动记住重要信息/ }).uncheck();
-  await expect(dialog.getByRole("checkbox")).not.toBeChecked();
+  await dialog.getByRole("switch", { name: /自动记住重要信息/ }).uncheck();
+  await expect(dialog.getByRole("switch", { name: /自动记住重要信息/ })).not.toBeChecked();
   await page.screenshot({ path: info.outputPath("personal-memory.png") });
   await dialog.getByRole("button", { name: "关闭记忆", exact: true }).click();
   await page.getByRole("button", { name: "撤销记忆 设计风格", exact: true }).click();
@@ -394,7 +394,7 @@ test("a lost reply is recovered by its original receipt and task cards show proj
   await expect(card).toBeVisible(); expect(posts).toBe(1);
   await input.fill("还没发送的补充");
   const newPage = await context.newPage(); await newPage.goto("/app"); await openAssistant(newPage);
-  await expect(newPage.getByRole("textbox", { name: "个人助理消息", exact: true })).toHaveValue("还没发送的补充");
+  await expect(newPage.getByRole("textbox", { name: "个人助理消息", exact: true })).toHaveText("还没发送的补充");
   expect(posts).toBe(1);
   await page.screenshot({ path: info.outputPath("personal-task-queue.png") });
   await newPage.close();
@@ -412,7 +412,7 @@ test("assistant loading failure retries reads and the memory dialog fits a short
   await page.getByRole("button", { name: "管理记忆", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Lester 的记忆", exact: true });
   await expect(dialog).toBeVisible();
-  await expect(dialog.getByRole("checkbox", { name: /自动记住重要信息/ })).toBeVisible();
+  await expect(dialog.getByRole("switch", { name: /自动记住重要信息/ })).toBeVisible();
   const box = await dialog.boundingBox(); expect(box!.y).toBeGreaterThanOrEqual(0); expect(box!.y + box!.height).toBeLessThanOrEqual(page.viewportSize()!.height + 1);
   await page.keyboard.press("Escape");
   await expect(dialog).toHaveCount(0);

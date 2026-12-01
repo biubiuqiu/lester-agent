@@ -24,14 +24,6 @@
 .workspace-shell .conversation-header { height: 60px; }
 .workspace-shell .conversation-header .agent-heading strong { font-size: var(--lester-font-size-md); font-weight: 550; }
 .workspace-shell .conversation-header .agent-heading small { font-size: var(--lester-font-size-xs); font-weight: var(--lester-font-weight-regular); }
-.workspace-shell .compose-box {
-  border-color: var(--lester-color-border); border-radius: var(--lester-radius-panel);
-  padding: 14px 14px var(--lester-space-2-5); box-shadow: var(--lester-shadow-control);
-  transition: border-color var(--lester-duration-standard) ease, box-shadow var(--lester-duration-standard) ease;
-}
-.workspace-shell .compose-box:focus-within { border-color: var(--lester-color-focus); box-shadow: var(--lester-shadow-focus); }
-.workspace-shell .new-chat-composer .compose-box { padding: var(--lester-space-5) 18px var(--lester-space-3); border-radius: var(--lester-radius-composer); box-shadow: var(--lester-shadow-composer); }
-.workspace-shell .compose-actions { gap: var(--lester-space-1); padding-top: 6px; }
 .workspace-shell .compose-actions :is(.icon-button,.context-add) {
   width: var(--control-size); height: var(--control-size); flex-basis: var(--control-size);
   border: 0; background: transparent;
@@ -79,8 +71,6 @@
 @media (max-width:700px) {
   .workspace-shell { --control-size: var(--lester-control-size-touch); }
   .workspace-shell .conversation-header { height: 64px; }
-  .workspace-shell .compose-box { padding: var(--lester-space-3) var(--lester-space-2-5) var(--lester-space-2); }
-  .workspace-shell .new-chat-composer .compose-box { padding: var(--lester-space-4) var(--lester-space-3) var(--lester-space-2-5); }
   .workspace-shell .compose-actions .send-button { width: 40px; height: 40px; }
   .workspace-shell .file-preview-header { gap: var(--lester-space-1); }
   .workspace-shell .open-file-tabs button[role=tab] { height: 40px; max-width: 170px; }

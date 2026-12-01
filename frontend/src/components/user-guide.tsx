@@ -1,4 +1,9 @@
 "use client";
+import { Card } from "@astryxdesign/core/Card";
+import { Dialog } from "@astryxdesign/core/Dialog";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+
+import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
@@ -23,7 +28,7 @@ export function GuideLauncher({ label = "新手引导" }: { label?: string }) {
 
   const guide = useContext(GuideContext);
   if (!guide) return null;
-  return <button className="guide-launcher" type="button" aria-label={t(label)} title={t(label)} onClick={guide.open}><BookOpen size={16} /><span>{t(label)}</span></button>;
+  return <ContentButton className="guide-launcher" type="button" aria-label={t(label)} title={t(label)} onClick={guide.open}><BookOpen size={16} /><span className="guide-button-label">{t(label)}</span></ContentButton>;
 }
 
 export function GuideProvider({ children }: { children: ReactNode }) {
@@ -117,19 +122,19 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   return <GuideContext.Provider value={{ open: () => { if (!pending.current) { setSaveError(""); setTopic(null); setHub(true); } } }}>
     {children}
     {showHint && <aside className="guide-feature-hint" aria-label={t("功能教学提示")}>
-      <ProductGlyph kind={guideGlyphs[featureTopic]} size={24} /><div><strong>{featureRecord ? t("继续了解") : t("第一次使用")}{t(guideFor(featureTopic).title)}<T>{"？"}</T></strong><p>{t(guideFor(featureTopic).description)}</p><button type="button" disabled={busy} onClick={() => start(featureTopic)}>{featureRecord ? t("继续教学") : t("看看操作步骤")}<ChevronRight size={14} /></button>{saveError && <p role="alert">{t(saveError)}</p>}</div>
-      <button className="guide-icon-button" type="button" disabled={busy} aria-label={t("暂时关闭功能教学提示")} onClick={() => { void save({ topic: featureTopic, step: featureRecord?.step || 0, status: "skipped" }, () => setHiddenHint(featureTopic)); }}><X size={16} /></button>
+      <ProductGlyph kind={guideGlyphs[featureTopic]} size={24} /><div><strong>{featureRecord ? t("继续了解") : t("第一次使用")}{t(guideFor(featureTopic).title)}<T>{"？"}</T></strong><p>{t(guideFor(featureTopic).description)}</p><ContentButton type="button" disabled={busy} onClick={() => start(featureTopic)}>{featureRecord ? t("继续教学") : t("看看操作步骤")}<ChevronRight size={14} /></ContentButton>{saveError && <p role="alert">{t(saveError)}</p>}</div>
+      <ContentButton className="guide-icon-button" type="button" disabled={busy} aria-label={t("暂时关闭功能教学提示")} onClick={() => { void save({ topic: featureTopic, step: featureRecord?.step || 0, status: "skipped" }, () => setHiddenHint(featureTopic)); }}><X size={16} /></ContentButton>
     </aside>}
     {(hub || (currentGuide && currentStep)) && <GuideDialog step={currentStep} title={hub ? t("随用随学，认识你的工作区") : t(currentStep!.title)} onClose={close} busy={busy}>
       {hub ? <>
         <div className="guide-heading-icon"><ProductGlyph kind="onboarding" size={28} /></div>
         <p className="guide-eyebrow">LESTER GUIDE</p><h2 id="guide-title" tabIndex={-1}><T>{"随用随学，认识你的工作区"}</T></h2>
         <p className="guide-description"><T>{"每个功能都有逐步教学。可以继续上次的进度，也可以重新看一遍。"}</T></p>
-        {loadError ? <div className="guide-error" role="alert"><p>{t(loadError)}</p><button type="button" onClick={() => { setLoadError(""); setLoaded(false); setAttempt(value => value + 1); }}><T>{"重新加载"}</T></button></div> : !loaded ? <p role="status"><T>{"正在加载进度…"}</T></p> : <div className="guide-topic-grid">{guides.map(item => {
+        {loadError ? <div className="guide-error" role="alert"><p>{t(loadError)}</p><ContentButton type="button" onClick={() => { setLoadError(""); setLoaded(false); setAttempt(value => value + 1); }}><T>{"重新加载"}</T></ContentButton></div> : !loaded ? <p role="status"><T>{"正在加载进度…"}</T></p> : <div className="guide-topic-grid">{guides.map(item => {
           const record = records.find(progress => progress.topic === item.topic);
-          return <button key={item.topic} type="button" disabled={busy} onClick={() => start(item.topic)}><ProductGlyph kind={guideGlyphs[item.topic]} size={24} className="guide-topic-glyph" /><span className="guide-topic-copy"><strong>{t(item.title)}</strong><small>{t(item.description)}</small></span><span className={`guide-topic-status ${record?.status || ""}`}>{record?.status === "completed" ? <><Check size={13} /><T>{"再看一遍"}</T></> : record ? t("继续 {0}/{1}", [Math.min(record.step + 1, item.steps.length), item.steps.length]) : t("{0} 步", [item.steps.length])}<ChevronRight size={14} /></span></button>;
+          return <ContentButton key={item.topic} type="button" disabled={busy} onClick={() => start(item.topic)}><ProductGlyph kind={guideGlyphs[item.topic]} size={24} className="guide-topic-glyph" /><span className="guide-topic-copy"><strong>{t(item.title)}</strong><small>{t(item.description)}</small></span><span className={`guide-topic-status ${record?.status || ""}`}>{record?.status === "completed" ? <><Check size={13} /><T>{"再看一遍"}</T></> : record ? t("继续 {0}/{1}", [Math.min(record.step + 1, item.steps.length), item.steps.length]) : t("{0} 步", [item.steps.length])}<ChevronRight size={14} /></span></ContentButton>;
         })}</div>}
-        <footer className="guide-hub-footer"><a href="/docs/usage" target="_blank" rel="noopener noreferrer"><T>{"阅读帮助文档"}</T></a><button type="button" className="primary-button" disabled={busy} onClick={close}><T>{"返回工作区"}</T></button></footer>
+        <footer className="guide-hub-footer"><a href="/docs/usage" target="_blank" rel="noopener noreferrer"><T>{"阅读帮助文档"}</T></a><ActionButton label={t("返回工作区")} variant="primary" type="button" isDisabled={busy} onClick={close} /></footer>
       </> : <>
         <p className="guide-eyebrow">{t(currentGuide!.title)} <span>{step + 1} / {currentGuide!.steps.length}</span></p>
         <h2 id="guide-title" tabIndex={-1} aria-live="polite">{t(currentStep!.title)}</h2>
@@ -137,11 +142,11 @@ export function GuideProvider({ children }: { children: ReactNode }) {
         {currentStep!.visual === "journey" && <div className="guide-journey" aria-label={t("从目标到成果")}><span><ProductGlyph kind="onboarding" size={22} /><T>{"描述目标"}</T></span><ArrowRight size={17} /><span><ProductGlyph kind="agent" size={22} /><T>{"交给 Agent"}</T></span><ArrowRight size={17} /><span><ProductGlyph kind="publish" size={22} /><T>{"查看成果"}</T></span></div>}
         {currentStep!.visual === "files" && <div className="guide-file-example" aria-label={t("文件标签示意")}><div><span><Code size={14} />index.html</span><span><FileText size={14} />report.md</span></div><p><T>{"网页预览"}</T><ArrowLeftRight size={16} aria-hidden="true" /> <T>{"源码"}</T></p><small><T>{"操作示意 · 实际文件在任务中生成"}</T></small></div>}
         {currentStep!.hint && <p className="guide-hint">{t(currentStep!.hint)}</p>}
-        {currentGuide!.path && pathname !== currentGuide!.path && <button className="guide-page-link" type="button" disabled={busy} onClick={openPage}>{t("打开 {0} 页面，稍后继续", [t(currentGuide!.title)])}<ArrowRight size={15} /></button>}
-        <div className="guide-progress" role="progressbar" aria-label={t("教学进度")} aria-valuemin={0} aria-valuemax={currentGuide!.steps.length} aria-valuenow={step + 1}>{currentGuide!.steps.map((_, index) => <i key={index} className={index <= step ? "done" : ""} />)}</div>
-        <footer className="guide-step-footer"><button type="button" className="guide-skip" disabled={busy} onClick={close}><T>{"稍后再学"}</T></button><div>{step > 0 && <button className="secondary-button" type="button" disabled={busy} onClick={() => { void save({ topic: topic!, step: step - 1, status: "in_progress" }, () => setStep(step - 1)); }}><ArrowLeft size={15} /><T>{"上一步"}</T></button>}<button type="button" className="primary-button" disabled={busy} onClick={next}>{busy ? t("保存中…") : step === currentGuide!.steps.length - 1 ? t("完成教学") : step === 0 && topic === "welcome" ? t("开始了解") : t("下一步")}{!busy && <ArrowRight size={15} />}</button></div></footer>
+        {currentGuide!.path && pathname !== currentGuide!.path && <ContentButton className="guide-page-link" type="button" disabled={busy} onClick={openPage}>{t("打开 {0} 页面，稍后继续", [t(currentGuide!.title)])}<ArrowRight size={15} /></ContentButton>}
+        <ProgressBar className="guide-progress" label={t("教学进度")} isLabelHidden max={currentGuide!.steps.length} value={step + 1} />
+        <footer className="guide-step-footer"><ContentButton type="button" className="guide-skip" disabled={busy} onClick={close}><T>{"稍后再学"}</T></ContentButton><div>{step > 0 && <ActionButton label={t("上一步")} variant="secondary" icon={<ArrowLeft size={15} />} type="button" isDisabled={busy} onClick={() => { void save({ topic: topic!, step: step - 1, status: "in_progress" }, () => setStep(step - 1)); }} />}<ActionButton variant="primary" isDisabled={busy} onClick={next} label={busy ? t("保存中…") : step === currentGuide!.steps.length - 1 ? t("完成教学") : step === 0 && topic === "welcome" ? t("开始了解") : t("下一步")} endContent={!busy && <ArrowRight size={15} />} /></div></footer>
       </>}
-      {saveError && <div className="guide-error" role="alert"><p>{t(saveError)}</p><button type="button" disabled={busy} onClick={() => { setTopic(null); setHub(false); setSaveError(""); }}><T>{"仅关闭本次"}</T></button></div>}
+      {saveError && <div className="guide-error" role="alert"><p>{t(saveError)}</p><ContentButton type="button" disabled={busy} onClick={() => { setTopic(null); setHub(false); setSaveError(""); }}><T>{"仅关闭本次"}</T></ContentButton></div>}
     </GuideDialog>}
   </GuideContext.Provider>;
 }
@@ -149,18 +154,15 @@ export function GuideProvider({ children }: { children: ReactNode }) {
 function GuideDialog({ step, title, busy, onClose, children }: { step?: GuideStep; title: string; busy: boolean; onClose: () => void; children: ReactNode }) {
   const t = useT();
 
-  const dialog = useRef<HTMLDialogElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
   const spotlight = useRef<HTMLDivElement>(null);
-  const card = useRef<HTMLElement>(null);
+  const card = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const node = dialog.current;
-    if (!node) return;
-    node.showModal();
-    return () => node.close();
-  }, []);
+    const frame = requestAnimationFrame(() => stage.current?.querySelector<HTMLElement>("#guide-title")?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [step, title]);
   useLayoutEffect(() => {
-    dialog.current?.querySelector<HTMLElement>("#guide-title")?.focus();
-    const shade = spotlight.current, panel = card.current, modal = dialog.current;
+    const shade = spotlight.current, panel = card.current, modal = stage.current;
     if (!shade || !panel || !modal) return;
     const reset = () => { shade.hidden = true; modal.classList.remove("guide-has-target"); panel.style.removeProperty("left"); panel.style.removeProperty("top"); panel.style.removeProperty("position"); };
     reset();
@@ -194,11 +196,13 @@ function GuideDialog({ step, title, busy, onClose, children }: { step?: GuideSte
     return () => { observer.disconnect(); window.removeEventListener("resize", measure); window.removeEventListener("scroll", measure, true); reset(); };
   }, [step, title]);
 
-  return <dialog ref={dialog} className="guide-dialog" aria-labelledby="guide-title" onKeyDown={event => { if (event.key === "Escape") event.stopPropagation(); }} onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
+  return <Dialog isOpen variant="fullscreen" padding={0} className="guide-dialog" aria-labelledby="guide-title"
+    purpose={busy ? "required" : "form"} onOpenChange={open => { if (!open && !busy) onClose(); }}>
+    <div ref={stage} className="guide-stage">
     <div ref={spotlight} hidden className="guide-spotlight" aria-hidden="true" />
-    <section ref={card} className={`guide-card ${step ? "guide-card-step" : "guide-card-hub"}`}>
-      <button type="button" className="guide-close guide-icon-button" disabled={busy} onClick={onClose} aria-label={t("关闭新手引导")}><X size={18} /></button>
+    <Card ref={card} padding={0} className={`guide-card ${step ? "guide-card-step" : "guide-card-hub"}`}>
+      <ContentButton type="button" className="guide-close guide-icon-button" disabled={busy} onClick={onClose} aria-label={t("关闭新手引导")}><X size={18} /></ContentButton>
       <div className="guide-card-content">{children}</div>
-    </section>
-  </dialog>;
+    </Card></div>
+  </Dialog>;
 }

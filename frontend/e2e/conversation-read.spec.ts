@@ -28,7 +28,7 @@ test("a visible reply end is acknowledged without sending the draft or changing 
   await expect.poll(() => api.readAcks).toEqual([{ conversationId, messageId: firstReply, seq: 2 }]);
   await expect(page).toHaveTitle(/Lester/);
   await expect(page.locator("nextjs-portal")).toHaveCount(0);
-  await expect(input).toHaveValue("保留我的未发送草稿");
+  await expect(input).toHaveText("保留我的未发送草稿");
   expect(api.mutations).toEqual([]);
   await page.screenshot({ path: info.outputPath("visible-reply-read-draft-preserved.png") });
 });
@@ -63,7 +63,7 @@ test("opening a long reply at a saved reading position does not mark its unseen 
   await context.addInitScript(key => sessionStorage.setItem(key, JSON.stringify({ version: 1, thread: { top: 0, following: false } })), `lester.view.v1.${userId}.fixture-workspace.${conversationId}`);
   await page.goto(`/app/c/${conversationId}`);
   await expect(page.locator(".conversation-stream")).toContainText("第 65 段");
-  await expect.poll(() => page.locator(".thread").evaluate(node => node.scrollTop)).toBeLessThan(10);
+  await expect.poll(() => page.locator(".session-chat").evaluate(node => node.scrollTop)).toBeLessThan(10);
   await frames(page);
   expect(api.readAcks).toEqual([]);
   await page.locator(`[data-reply-read-id="${firstReply}"]`).scrollIntoViewIfNeeded();

@@ -1,4 +1,10 @@
 "use client";
+import { useTreeFocus } from "@astryxdesign/core/hooks";
+import { Badge } from "@astryxdesign/core/Badge";
+import { usePopover } from "@astryxdesign/core/Popover";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
@@ -36,7 +42,6 @@ import { PublishFileButton } from "./artifact-manager";
 import { FileError } from "./file-error";
 import { MessageContent } from "./message-content";
 import { buildHTMLPreview } from "@/lib/html-preview";
-import { CopyButton } from "./copy-button";
 
 type DirectoryState = {
   entries: FileEntry[];
@@ -75,12 +80,12 @@ export function FileExplorer({ conversationId, view = "preview", filePath, activ
   const { storageKey, directories, signature, selected: lastSelected, changes, files, loading, error, limited, open, markFileRead, panelOpen, refresh, loadDirectory, setExpanded, setReference, setPanelOpen, modes, fileRevisions, setPreviewMode: setWorkspacePreviewMode } = useFileWorkspace();
   const selected = view === "browser" ? null : filePath ? files.find(file => file.path === filePath) ?? Object.values(directories).flatMap(directory => directory.entries).find(file => !file.is_dir && file.path === filePath) ?? null : lastSelected;
   const [expanded, setTreeExpanded] = useState<Set<string>>(() => new Set(readView(storageKey).directories));
-  const changesMenu = useRef<HTMLDetailsElement>(null);
+  const { triggerRef, triggerProps, toggle, isOpen: changesOpen, hide: hideChanges, render: renderChanges } = usePopover({
+    dialogLabel: t("文件变化"), isModal: false, hasCloseButton: false, padding: 3,
+  });
   useEffect(() => {
-    const closeOutside = (event: PointerEvent) => { if (changesMenu.current && !changesMenu.current.contains(event.target as Node)) changesMenu.current.open = false; };
-    document.addEventListener("pointerdown", closeOutside);
-    return () => document.removeEventListener("pointerdown", closeOutside);
-  }, []);
+    if (!active && changesOpen) hideChanges();
+  }, [active, changesOpen, hideChanges]);
   const previewMode = selected ? modes[selected.path] ?? "preview" : "preview";
   const setPreviewMode = (mode: "preview" | "source") => {
     if (!selected) return;
@@ -135,6 +140,12 @@ export function FileExplorer({ conversationId, view = "preview", filePath, activ
     if (!directories[path]) void loadDirectory(path);
   }, [directories, loadDirectory, storageKey]);
 
+  const { treeRef, handleKeyDown, handleFocus } = useTreeFocus<HTMLDivElement>({
+    hasRovingTabIndex: true,
+    onToggleExpand: toggleDirectory,
+    onActivate: item => { item.click(); return true; },
+  });
+
   const selectFile = useCallback((file: FileEntry) => {
     open(file);
   }, [open]);
@@ -143,15 +154,28 @@ export function FileExplorer({ conversationId, view = "preview", filePath, activ
     {view === "browser" ? <section className="file-tree-pane" aria-label={t("会话文件资源管理器")}>
       <header className="file-explorer-toolbar">
         <span className="file-browser-heading"><Folder /><strong><T>{"目录"}</T></strong></span>
-        {changes.length || limited ? <details ref={changesMenu} className="file-changes" onKeyDown={(event) => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; event.currentTarget.querySelector("summary")?.focus(); } }}><summary aria-label={t("查看文件变化")}><T>{"变化"}</T>{changes.length ? ` · ${changes.length}` : ""}</summary>
-      <div className="file-changes-popover"><strong><T>{"文件变化"}</T></strong><p><T>{"包含本轮文件操作及本次打开期间检测到的变化；不是完整历史或回滚快照。"}</T>{limited ? t("目录较大或部分读取失败，仅展示已同步范围。") : ""}</p>
-      <div>{changes.map((change) => <button key={change.path} type="button" disabled={change.kind === "deleted" || !files.some((file) => file.path === change.path)} onClick={() => { const file = files.find((file) => file.path === change.path); if (file) selectFile(file); if (changesMenu.current) changesMenu.current.open = false; }}><span data-kind={change.kind}>{change.kind === "added" ? t("新增") : change.kind === "deleted" ? t("删除") : t("更新")}</span><span>{change.path}</span></button>)}</div>
-    </div></details> : null}
+        {changes.length || limited ? <>
+          <ActionButton {...triggerProps} ref={triggerRef} label={t("查看文件变化")} className="file-browser-changes-trigger" variant="ghost" size="sm" type="button" onClick={toggle}>
+            {t("变化")}{changes.length ? ` · ${changes.length}` : ""}
+          </ActionButton>
+          {renderChanges(<div className="file-changes-popover">
+            <strong>{t("文件变化")}</strong>
+            <p>{t("包含本轮文件操作及本次打开期间检测到的变化；不是完整历史或回滚快照。")}{limited ? t("目录较大或部分读取失败，仅展示已同步范围。") : ""}</p>
+            {changes.map(change => {
+              const file = change.kind !== "deleted" ? files.find(file => file.path === change.path) : undefined;
+              return <ContentButton key={change.path} type="button" disabled={!file} title={change.path} onClick={() => {
+                if (!file) return;
+                hideChanges();
+                selectFile(file);
+              }}><Badge variant={change.kind === "deleted" ? "warning" : change.kind === "added" ? "success" : "neutral"} label={t(change.kind === "added" ? "新增" : change.kind === "deleted" ? "删除" : "更新")} /><span>{change.path}</span></ContentButton>;
+            })}
+          </div>, { placement: "below", alignment: "start", offset: 4, style: { width: "min(340px, calc(100vw - 24px))" } })}
+        </> : null}
         <span className="file-sync-label" title={t("工具执行后同步；运行时每 5 秒、空闲时每 15 秒检查")}><T>{"自动同步"}</T></span>
-        <button type="button" onClick={refresh} title={t("刷新文件")} aria-label={t("刷新文件")}><RefreshCw /></button>
+        <ContentButton type="button" onClick={refresh} title={t("刷新文件")} aria-label={t("刷新文件")}><RefreshCw /></ContentButton>
       </header>
-      <div className="file-tree-scroll" role="tree" aria-label="Files">
-        {loading ? <div className="file-tree-status"><T>{"正在同步文件…"}</T></div> : <FileTreeItems directoryPath="" depth={0} directories={directories} expanded={expanded} selectedPath={lastSelected?.path || ""} onToggle={toggleDirectory} onSelect={selectFile} />}
+      <div className="file-tree-scroll" role="tree" aria-label={t("文件")} ref={treeRef} onKeyDown={handleKeyDown} onFocus={handleFocus}>
+        {loading ? <div className="file-tree-status" role="status"><Spinner size="sm" shade="subtle" aria-hidden /><T>{"正在同步文件…"}</T></div> : <FileTreeItems directoryPath="" depth={0} directories={directories} expanded={expanded} selectedPath={lastSelected?.path || ""} onToggle={toggleDirectory} onSelect={selectFile} />}
       </div>
     </section> : null}
     {error ? <FileError detail={t(error)} onRetry={refresh} /> : null}
@@ -177,7 +201,7 @@ function FileTreeItems({
   onSelect: (file: FileEntry) => void;
 }) {
   const state = directories[directoryPath];
-  if (!state || state.loading) return <div className="file-tree-status" style={{ paddingLeft: 12 + depth * 14 }}><LoaderCircle /><T>{"正在读取…"}</T></div>;
+  if (!state || state.loading) return <div className="file-tree-status" role="status" style={{ paddingInlineStart: 12 + depth * 14 }}><Spinner size="sm" shade="subtle" aria-hidden /><T>{"正在读取…"}</T></div>;
   if (state.error) return <div className="file-tree-status error" style={{ paddingLeft: 12 + depth * 14 }}>{state.error}</div>;
   if (state.entries.length === 0) return <div className="file-tree-status" style={{ paddingLeft: 12 + depth * 14 }}><T>{"空目录"}</T></div>;
 
@@ -185,9 +209,12 @@ function FileTreeItems({
     const path = normalizePath(entry.path);
     const open = entry.is_dir && expanded.has(path);
     return <div className="file-tree-node" key={path}>
-      <button
+      <ContentButton
         type="button"
         role="treeitem"
+        aria-level={depth + 1}
+        data-tree-id={path}
+        tabIndex={-1}
         aria-expanded={entry.is_dir ? open : undefined}
         aria-selected={!entry.is_dir && selectedPath === path}
         className={`file-tree-row ${selectedPath === path ? "selected" : ""}`}
@@ -199,7 +226,7 @@ function FileTreeItems({
         <FileGlyph file={entry} open={open} />
         <span className="file-tree-name">{entry.name}</span>
         {!entry.is_dir ? <small>{formatBytes(entry.size)}</small> : null}
-      </button>
+      </ContentButton>
       {open ? <FileTreeItems
         directoryPath={path}
         depth={depth + 1}
@@ -255,11 +282,12 @@ function FilePreview({
   const url = `${conversationFilePreviewURL(conversationId, file.path)}?v=${encodeURIComponent(file.modified_at + ":" + file.size)}`;
   return <section className="file-preview">
     <header className="file-preview-header" title={file.path}>
-      {kind === "html" || kind === "markdown" ? <nav className="file-preview-tabs" aria-label={t("文件查看方式")}>
-        <button type="button" aria-pressed={mode === "preview"} className={mode === "preview" ? "active" : ""} onClick={() => onModeChange("preview")}><Eye /><T>{"预览"}</T></button>
-        <button type="button" aria-pressed={mode === "source"} className={mode === "source" ? "active" : ""} onClick={() => onModeChange("source")}><Code2 /><T>{"源码"}</T></button>
-      </nav> : <span className="file-preview-format"><FileGlyph file={file} />{fileExtension(file.name).toUpperCase() || t("文本")}<small>{formatBytes(file.size)}</small></span>}
-      <div className="file-preview-actions">{(kind === "text" || mode === "source") && !preview.loading && !preview.error ? <CopyButton text={preview.content} label={t("复制源码")} compact /> : null}{preview.updatedAt ? <RecentFileUpdate key={preview.updatedAt} /> : null}<button type="button" className="file-ask-agent" onClick={onReference} title={t("让 Agent 修改此文件")} aria-label={t("让 Agent 修改此文件")}><MessageSquare /><span><T>{"修改"}</T></span></button>{kind === "html" ? <PublishFileButton conversationId={conversationId} path={file.path}/> : null}<FileDownload conversationId={conversationId} file={file} />{kind === "html" ? <a href={`/preview/${conversationId}?path=${encodeURIComponent(file.path)}`} target="_blank" rel="noopener noreferrer" title={t("在新页面打开 HTML 预览")} aria-label={t("在新页面预览 {0}", [file.name])}><ExternalLink /></a> : null}</div>
+      {kind === "html" || kind === "markdown" ? <SegmentedControl size="sm" label={t("文件查看方式")} value={mode}
+        onChange={value => onModeChange(value === "source" ? "source" : "preview")}>
+        <SegmentedControlItem value="preview" label={t("预览")} icon={<Eye />} />
+        <SegmentedControlItem value="source" label={t("源码")} icon={<Code2 />} />
+      </SegmentedControl> : <span className="file-preview-format"><FileGlyph file={file} />{fileExtension(file.name).toUpperCase() || t("文本")}<small>{formatBytes(file.size)}</small></span>}
+      <div className="file-preview-actions">{preview.updatedAt ? <RecentFileUpdate key={preview.updatedAt} /> : null}<ContentButton type="button" className="file-ask-agent" onClick={onReference} title={t("让 Agent 修改此文件")} aria-label={t("让 Agent 修改此文件")}><MessageSquare /><span><T>{"修改"}</T></span></ContentButton>{kind === "html" ? <PublishFileButton conversationId={conversationId} path={file.path}/> : null}<FileDownload conversationId={conversationId} file={file} />{kind === "html" ? <a href={`/preview/${conversationId}?path=${encodeURIComponent(file.path)}`} target="_blank" rel="noopener noreferrer" title={t("在新页面打开 HTML 预览")} aria-label={t("在新页面预览 {0}", [file.name])}><ExternalLink /></a> : null}</div>
     </header>
     <div ref={kind === "markdown" && mode === "preview" ? markdownScroll : undefined} className={`file-preview-body ${kind}`}>
       {preview.loading && preview.content ? <span className="preview-syncing" role="status"><T>{"正在同步最新版本…"}</T></span> : null}

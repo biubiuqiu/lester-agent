@@ -35,10 +35,20 @@ for (const existing of [false, true]) {
         await page.setViewportSize({ width: testInfo.project.use.viewport!.width, height: 480 });
       }
       await composer.fill("保留这个草稿 ");
-      await page.getByRole("button", { name: "添加内容", exact: true }).click();
+
       await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
       const options = page.getByRole("listbox", { name: "引用对象" }).getByRole("option");
       await expect(options).toHaveCount(8);
+      const rows = await options.evaluateAll(elements => elements.map(element => {
+        const row = element.getBoundingClientRect();
+        const text = document.createRange();
+        text.selectNodeContents(element);
+        return { top: row.top, bottom: row.bottom, text: text.getBoundingClientRect().bottom };
+      }));
+      for (const [index, row] of rows.entries()) {
+        expect(row.text).toBeLessThanOrEqual(row.bottom + 1);
+        if (index) expect(rows[index - 1].bottom).toBeLessThanOrEqual(row.top + 1);
+      }
       await page.screenshot({ path: testInfo.outputPath("context-picker.png") });
       await exposed(options.first());
       if (!existing) {
@@ -55,17 +65,18 @@ for (const existing of [false, true]) {
         await options.last().click();
       }
       await expect(page.locator(".context-references")).toContainText("@项目背景8");
-      await expect(composer).toHaveValue("保留这个草稿 ");
+      await expect(composer).toHaveText("保留这个草稿 ");
       await expect(options).toHaveCount(0);
       await composer.fill("保留这个草稿 @项目背景2");
       await expect(options).toHaveCount(1); await exposed(options.first());
       await composer.press("Escape");
       await expect(options).toHaveCount(0);
-      await expect(composer).toHaveValue("保留这个草稿 @项目背景2");
-      await page.getByRole("button", { name: "添加内容", exact: true }).click();
+      await expect(composer).toHaveText("保留这个草稿 @项目背景2");
+
       await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
       await expect(options).toHaveCount(7);
-      await page.locator(".conversation-header").click({ position: { x: 1, y: 1 } });
+      const outside = page.getByRole("toolbar", { name: "会话", exact: true });
+      await outside.click({ position: { x: 1, y: 1 } });
       await expect(options).toHaveCount(0);
       expect(consoleErrors).toEqual([]);
       expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(existing ? 1 : 0);

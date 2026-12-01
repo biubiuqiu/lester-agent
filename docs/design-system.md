@@ -62,6 +62,14 @@ For a design change:
 - Preserve the folded **L** and terminal arrow in the Logo. Use an ivory stem and richer champagne fold/arrow on the deep graphite tile. Its colors come from the same brand tokens as the interface; status colors retain their independent meanings.
 - Decorative icons remain hidden from assistive technologies beside their real text labels. Icons must not introduce remote asset requests, task actions or permissions.
 
+## Astryx components
+
+The public workspace links, login form, workspace actions and settings panels use Astryx Core 0.7.17 and its Neutral theme. Import individual components from their package subpaths. Use `ActionButton` for web actions that participate in Lester's form submission and focus restoration. Keep labels in the existing locale dictionaries. Lester tokens and product glyphs supply brand colors, layout and artwork.
+
+Web task chat, the personal assistant, the Agent builder and desktop local conversations share Astryx ChatComposer, ChatMessageList, ChatMessage and ChatMessageBubble. The editor slot keeps native text selection, IME and draft handling. Task attachments and references use the composer drawer. Single and grouped tool calls appear inline in the transcript. Expanding a call shows its input and observed output in CodeBlock. Interrupted and unconfirmed calls use Collapsible and Badge. Approval, plan and result cards use Card. Action controls and labeled fields use Button and Field.
+
+Desktop builds its React controls into local renderer assets during start, packaging and renderer tests. The native forms and IPC handlers handle submission. The standalone gallery documents Lester tokens and glyphs. To review the integrated components, open `/login`, `/app/new` or desktop Settings. [Astryx](https://github.com/meta/astryx)
+
 ## Current coverage
 
 This extraction covers the foundation, shared control styling and SVG presentation. The reference states which values are connected to the product. It does **not** claim that every historical CSS color has been migrated.

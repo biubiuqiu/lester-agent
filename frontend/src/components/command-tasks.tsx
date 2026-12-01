@@ -1,4 +1,9 @@
 "use client";
+import { Banner } from "@astryxdesign/core/Banner";
+
+import { CodeBlock } from "@astryxdesign/core/CodeBlock";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { ActionButton, ContentButton } from "@/components/action-button";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { T, useT } from "@/components/i18n";
@@ -53,10 +58,10 @@ function TaskRow({ conversationId, initial, onObserved }: { conversationId: stri
   }
   return <article className="command-task-row">
     <div><strong>{task.description || task.task_id.slice(0, 8)}</strong><small>{[t(labels[task.status] || labels.unknown), task.exit_code != null ? t("退出码 {0}", [task.exit_code]) : "", task.shell || ""].filter(Boolean).join(" · ")}</small></div>
-    <div className="command-task-actions"><button type="button" disabled={busy} onClick={() => void inspect()}><T>{"查看日志"}</T></button>{running && <button type="button" disabled={busy || task.status === "stopping"} onClick={() => void inspect(0, true)}><T>{"停止命令"}</T></button>}</div>
-    {error && <p role="alert" className="settings-error">{t(error)}</p>}
+    <div className="command-task-actions"><ContentButton type="button" disabled={busy} onClick={() => void inspect()}><T>{"查看日志"}</T></ContentButton>{running && <ContentButton type="button" disabled={busy || task.status === "stopping"} onClick={() => void inspect(0, true)}><T>{"停止命令"}</T></ContentButton>}</div>
+    {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}
     {task.truncated && <p className="field-help"><T>{"日志已达到 64 MiB 上限，超出的输出没有保存。"}</T></p>}
-    {text != null && <div className="command-task-log"><pre aria-label={t("命令输出日志")}>{text || t("暂时没有输出。")}</pre><div className="command-task-actions"><button type="button" disabled={busy} onClick={() => void inspect()}><T>{"从头查看"}</T></button>{task.page?.has_more && <button type="button" disabled={busy} onClick={() => void inspect(task.page?.next_offset)}><T>{"下一页日志"}</T></button>}<button type="button" disabled={busy} onClick={() => void download()}><T>{"下载已保存日志"}</T></button></div></div>}
+    {text != null && <div className="command-task-log"><CodeBlock title={t("命令输出日志")} aria-label={t("命令输出日志")} code={text || t("暂时没有输出。")} width="100%" maxHeight={280} isWrapped /><div className="command-task-actions"><ContentButton type="button" disabled={busy} onClick={() => void inspect()}><T>{"从头查看"}</T></ContentButton>{task.page?.has_more && <ContentButton type="button" disabled={busy} onClick={() => void inspect(task.page?.next_offset)}><T>{"下一页日志"}</T></ContentButton>}<ContentButton type="button" disabled={busy} onClick={() => void download()}><T>{"下载已保存日志"}</T></ContentButton></div></div>}
   </article>;
 }
 
@@ -99,8 +104,8 @@ export function CommandTasks({ conversationId, revision }: { conversationId: str
   if (!tasks.length && !error) return null;
   const unsettled = tasks.filter(needsAttention);
   return <>
-    {error ? <p className="conversation-records-error" role="status"><T>{"命令任务状态同步失败。"}</T><button type="button" className="text-button" onClick={() => setRetry(value => value + 1)}><T>{"重新同步状态"}</T></button></p> : null}
-    {unsettled.length && presentation ? <div className="background-command-notice" role="status"><span>{t("后台命令仍需检查 · {0}", [unsettled.length])}</span><button type="button" onClick={() => presentation.reveal("commands")}>{t("查看后台命令")}</button></div> : null}
-    {tasks.length ? <ConversationRecord slot="commands"><details className="command-tasks"><summary>{t("命令任务 · {0}", [tasks.length])}</summary><p className="field-help"><T>{"后台命令可在 Agent 回复后继续运行。停止生成不会停止这些命令。"}</T></p>{tasks.map(task => <TaskRow key={task.task_id} initial={task} conversationId={conversationId} onObserved={remember} />)}</details></ConversationRecord> : null}
+    {error ? <p className="conversation-records-error" role="status"><T>{"命令任务状态同步失败。"}</T><ActionButton label={t("重新同步状态")} variant="ghost" type="button" className="text-button" onClick={() => setRetry(value => value + 1)} /></p> : null}
+    {unsettled.length && presentation ? <div className="background-command-notice" role="status"><span>{t("后台命令仍需检查 · {0}", [unsettled.length])}</span><ContentButton type="button" onClick={() => presentation.reveal("commands")}>{t("查看后台命令")}</ContentButton></div> : null}
+    {tasks.length ? <ConversationRecord slot="commands"><Collapsible className="command-tasks" chevronPosition="start" defaultIsOpen={false} trigger={t("命令任务 · {0}", [tasks.length])}><p className="field-help"><T>{"后台命令可在 Agent 回复后继续运行。停止生成不会停止这些命令。"}</T></p>{tasks.map(task => <TaskRow key={task.task_id} initial={task} conversationId={conversationId} onObserved={remember} />)}</Collapsible></ConversationRecord> : null}
   </>;
 }

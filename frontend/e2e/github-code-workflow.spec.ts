@@ -34,14 +34,14 @@ test("GitHub code access is explicit and ordinary reconnect retains it", async (
   await context.route("**/api/v1/connectors/github/callback?**", route => { rows[0] = { ...rows[0], github_code_enabled: true, revision: 4 }; return route.fulfill({ status: 303, headers: { location: "/app/settings/connectors?connected=github" } }); });
   await page.goto("/app/settings/connectors");
   await expect(page.locator(".app-github-code")).toHaveCount(1);
-  await expect(page.locator(".app-github-code")).not.toHaveAttribute("open");
-  await page.locator(".app-github-code > summary").click();
+  await expect(page.getByRole("button", { name: /^代码任务/ })).toHaveAttribute("aria-expanded", "false");
+  await page.getByRole("button", { name: /^代码任务/ }).click();
   await expect(page.locator(".app-github-code")).toContainText("实际可用范围以安装授权和仓库权限为准");
   await page.getByRole("button", { name: "授权代码任务", exact: true }).click();
   await expect(page).toHaveURL(/^https:\/\/github.com\/login\/oauth\/authorize/);
   await page.getByRole("link", { name: "Authorize code tasks fixture" }).click();
-  await expect(page.locator(".app-github-code > summary")).toContainText("已开启");
-  await page.locator(".app-github-code > summary").click();
+  await expect(page.getByRole("button", { name: /^代码任务/ })).toContainText("已开启");
+  await page.getByRole("button", { name: /^代码任务/ }).click();
   await expect(page.getByRole("button", { name: "重新授权代码任务", exact: true })).toBeVisible();
   await page.screenshot({ path: info.outputPath("github-code-authorized.png"), fullPage: true });
   await page.locator(".app-connection-card").first().getByRole("button", { name: "重新连接", exact: true }).click();
@@ -52,11 +52,11 @@ test("GitHub code access is explicit and ordinary reconnect retains it", async (
 test("unconfigured and native environments cannot start code authorization", async ({ page, context }) => {
   const rows = connections(); rows[0].configured = false;
   await context.route("**/api/v1/connectors", route => route.fulfill({ json: { connections: rows } }));
-  await page.goto("/app/settings/connectors"); await page.locator(".app-github-code > summary").click();
+  await page.goto("/app/settings/connectors"); await page.getByRole("button", { name: /^代码任务/ }).click();
   await expect(page.getByRole("button", { name: "授权代码任务", exact: true })).toBeDisabled();
   rows[0].configured = true;
   await context.addInitScript(() => { Object.defineProperty(window, "__LESTER_NATIVE__", { value: { version: 1, platform: "android" } }); Object.defineProperty(window, "LesterAndroid", { value: { postMessage: () => {} } }); });
-  await page.reload(); await page.locator(".app-github-code > summary").click();
+  await page.reload(); await page.getByRole("button", { name: /^代码任务/ }).click();
   await expect(page.getByRole("button", { name: "授权代码任务", exact: true })).toBeDisabled();
   await expect(page.getByText("请在浏览器版中授权应用，完成后 App 会同步连接。", { exact: true })).toBeVisible();
 });
@@ -74,11 +74,11 @@ test("full access still shows the exact GitHub target and lost publish approval 
   await expect(card).not.toContainText("不会扩大 Computer 范围");
   await expect(card.getByRole("button", { name: "本次任务完全访问", exact: true })).toHaveCount(0);
   await expect(card.getByRole("button", { name: "本次任务允许此类操作", exact: true })).toHaveCount(0);
-  await expect(card.locator(".github-publish-details")).not.toHaveAttribute("open");
-  await card.locator(".github-publish-details > summary").click(); await expect(card.locator(".github-publish-details")).toContainText(permission.summary.digest);
+  await expect(card.getByRole("button", { name: "发布详情", exact: true })).toHaveAttribute("aria-expanded", "false");
+  await card.getByRole("button", { name: "发布详情", exact: true }).click(); await expect(card.locator(".github-publish-details")).toContainText(permission.summary.digest);
   await page.screenshot({ path: info.outputPath("github-publish-approval.png"), fullPage: true });
   await card.getByRole("button", { name: "允许一次", exact: true }).click();
-  await expect(card).toHaveCount(0); await expect(input).toHaveValue("保留我的修改意见"); expect(posts).toBe(1);
+  await expect(card).toHaveCount(0); await expect(input).toHaveText("保留我的修改意见"); expect(posts).toBe(1);
 });
 
 for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"]) {
@@ -87,7 +87,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"]) {
     await context.addCookies([{ name: "lester_locale", value: locale, url: origin }]);
     await context.route("**/api/v1/connectors", route => route.fulfill({ json: { connections: connections(true) } }));
     await page.setViewportSize({ width: 320, height: 760 }); await page.goto("/app/settings/connectors");
-    await page.locator(".app-github-code > summary").click();
+    await page.locator(".app-github-code").getByRole("button", { name: new RegExp(dictionary["代码任务"]) }).click();
     await expect(page.getByRole("button", { name: dictionary["重新授权代码任务"], exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.goto("/docs/connections#github-code");
@@ -137,8 +137,8 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"]) {
     await expect(failures).toHaveCount(workflowErrors.length);
     for (let index = 0; index < workflowErrors.length; index++) {
       const failure = failures.nth(index);
-      await failure.locator(":scope > summary").click();
-      await expect(failure.locator(".tool-activity-details")).toContainText(dictionary[workflowErrors[index]]);
+      await failure.getByRole("button").click();
+      await expect(failure.locator(".astryx-code-block")).toContainText(dictionary[workflowErrors[index]]);
     }
     await expect(page.locator(".chat-message.user")).toContainText(`保留原文：${workflowErrors[0]}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

@@ -54,7 +54,7 @@ test("budget-only saves preserve model settings and disclose a failed list refre
     return route.fulfill({ status: 204 });
   });
   await page.goto("/app/settings/models");
-  await page.locator(".model-budget-settings>summary").click();
+  await page.locator(".model-budget-settings .astryx-collapsible-trigger").click();
   const form = page.getByRole("form", { name: "上下文预算", exact: true });
   await form.getByLabel("模型上下文窗口（tokens）", { exact: true }).fill("200000");
   await form.getByLabel("输出预留（tokens）", { exact: true }).fill("12000");

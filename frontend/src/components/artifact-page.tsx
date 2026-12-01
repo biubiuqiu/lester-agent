@@ -1,4 +1,5 @@
 "use client";
+import { ContentButton } from "@/components/action-button";
 import { AssistantLauncherSlot } from "@/components/personal-assistant-dock";
 import { T, useT } from "@/components/i18n";
 
@@ -62,7 +63,7 @@ export function ArtifactPage({ returnTo = "/app", initialProject = "" }: { retur
       ) : error ? (
         <div className="artifact-page-error" role="alert">
           {t(error)}
-          <button type="button" onClick={() => { setError(""); setLoading(true); setAttempt(value => value + 1); }}><T>{"重新加载"}</T></button>
+          <ContentButton type="button" onClick={() => { setError(""); setLoading(true); setAttempt(value => value + 1); }}><T>{"重新加载"}</T></ContentButton>
         </div>
       ) : (
         <ArtifactManager projects={projects} conversations={conversations} initialProject={initialProject} />

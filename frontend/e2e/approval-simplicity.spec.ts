@@ -44,7 +44,7 @@ test("approval has one primary action and broader authority requires opening its
   expect(posts).toBe(0);
   await card.getByRole("button", { name: "本次任务完全访问", exact: true }).click();
   await expect(card).toHaveCount(0);
-  await expect(input).toHaveValue("保留我的后续要求");
+  await expect(input).toHaveText("保留我的后续要求");
   await expect(page.getByRole("button", { name: "权限设置", exact: true })).toContainText("完全访问权限");
   expect(posts).toBe(1);
 });
@@ -59,7 +59,7 @@ test("keyboard approval hands focus back without repeating Enter into a queued m
   await expect(page.locator(".permission-card")).toHaveCount(0);
   await expect(input).toBeFocused();
   await page.keyboard.down("Enter");
-  await expect(input).toHaveValue("尚未发送的文字");
+  await expect(input).toHaveText("尚未发送的文字");
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
   expect(api.mutations.filter(item => item.path.endsWith("/inputs"))).toHaveLength(0);
   await page.keyboard.up("Enter"); expect(posts).toBe(1);
@@ -76,7 +76,7 @@ test("a pending approval does not steal focus when the user keeps typing elsewhe
     await input.fill("审批过程中继续写的草稿");
     release();
     await expect(page.locator(".permission-card")).toHaveCount(0);
-    await expect(input).toBeFocused(); await expect(input).toHaveValue("审批过程中继续写的草稿");
+    await expect(input).toBeFocused(); await expect(input).toHaveText("审批过程中继续写的草稿");
   } finally { release(); }
 });
 
@@ -105,8 +105,8 @@ test("new approvals stay behind the current decision and require viewing the nex
   expect(posts).toBe(1);
   await page.getByRole("button", { name: "查看下一项", exact: true }).click();
   await expect(page.locator(".permission-card pre")).toHaveText("git status");
-  await expect(page.locator(".permission-grants")).not.toHaveAttribute("open");
-  await expect(input).toHaveValue("审批队列中保留的草稿"); expect(posts).toBe(1);
+  await expect(page.locator(".permission-grants > button")).toHaveAttribute("aria-expanded", "false");
+  await expect(input).toHaveText("审批队列中保留的草稿"); expect(posts).toBe(1);
 });
 
 test("GitHub publication has no broader authorization choice", async ({ page, context, api }) => {
@@ -117,5 +117,10 @@ test("GitHub publication has no broader authorization choice", async ({ page, co
   await expect(card).toContainText("example/project"); await expect(card).toContainText("lester/review");
   await expect(card.getByRole("button", { name: "允许一次", exact: true })).toBeVisible();
   await expect(card.getByText("更多授权", { exact: true })).toHaveCount(0);
-  await expect(card.getByRole("button")).toHaveCount(2);
+  const before = api.mutations.length;
+  const details = card.getByRole("button", { name: "发布详情", exact: true });
+  await details.click();
+  await expect(details).toHaveAttribute("aria-expanded", "true");
+  await expect(card.locator(".permission-actions").getByRole("button")).toHaveCount(2);
+  expect(api.mutations).toHaveLength(before);
 });

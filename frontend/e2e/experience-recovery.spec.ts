@@ -17,7 +17,7 @@ test("keyboard account navigation returns from settings to the original task and
   if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
   const trigger = page.locator(".user-menu-trigger");
   await trigger.focus(); await page.keyboard.press("ArrowDown");
-  const items = page.locator('.user-menu-items [role="menuitem"]');
+  const items = page.getByRole("menu", { name: "账户与设置" }).getByRole("menuitem");
   await expect(items.first()).toBeFocused();
   await page.keyboard.press("ArrowDown"); await expect(items.nth(1)).toBeFocused();
   await page.keyboard.press("End"); await expect(page.locator(".user-menu-logout")).toBeFocused();
@@ -28,7 +28,7 @@ test("keyboard account navigation returns from settings to the original task and
   await page.locator(".settings-sidebar nav").getByRole("button", { name: "Skill 广场", exact: true }).click();
   await expect(page).toHaveURL(`/app/settings/skills?returnTo=${encodeURIComponent(source)}`);
   await page.getByRole("button", { name: "返回工作区", exact: true }).click();
-  await expect(page).toHaveURL(source); await expect(draft).toHaveValue("调整之前的网页，暂未发送");
+  await expect(page).toHaveURL(source); await expect(draft).toHaveText("调整之前的网页，暂未发送");
   await page.screenshot({ path: info.outputPath("01-settings-return-to-task.png") });
   expect(api.mutations).toEqual([]);
 });
@@ -48,7 +48,7 @@ test("reopening the assistant refreshes other-window changes and recovers a fail
   await page.locator(".personal-dock-launcher").click();
   await expect(panel.getByText("已经记下最新安排", { exact: true })).toBeVisible();
   await expect(panel.getByRole("alert")).toHaveCount(0);
-  await expect(input).toHaveValue("留着下次发送的助理草稿");
+  await expect(input).toHaveText("留着下次发送的助理草稿");
   await expect(panel.getByRole("button", { name: "发送给个人助理", exact: true })).toBeEnabled();
   expect(reads).toBe(2); expect(api.mutations).toEqual([]);
   await page.screenshot({ path: info.outputPath("02-assistant-refreshed.png") });

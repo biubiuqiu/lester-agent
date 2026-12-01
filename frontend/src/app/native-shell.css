@@ -2,11 +2,11 @@
 html[data-lester-native] .workspace-shell{grid-template-columns:minmax(0,1fr);width:100%;max-width:none}
 html[data-lester-native] .conversation-sidebar,
 html[data-lester-native] .sidebar-restore-button,
-html[data-lester-native] .conversation-header .mobile-menu,
-html[data-lester-native] .conversation-header .mobile-new{display:none!important}
+html[data-lester-native] .session-toolbar .mobile-menu,
+html[data-lester-native] .session-toolbar .mobile-new{display:none!important}
 html[data-lester-native] .workspace-tools{display:none}
 html[data-lester-native] .conversation-main{min-width:0}
-html[data-lester-native] .conversation-header{padding-inline:16px}
+html[data-lester-native] .session-toolbar{padding-inline:16px}
 html[data-lester-native] .question-dock{min-height:0}
 html[data-lester-native] .compose-box textarea{font-size:16px}
 @media(min-width:1001px){html[data-lester-native] .workspace-shell.workspace-panel-open{grid-template-columns:minmax(0,1fr) minmax(340px,var(--computer-panel-width))}}

@@ -29,7 +29,6 @@
 .cloud-task-meta { margin:4px 0 9px;color:var(--lester-color-text-muted);font-size:12px;overflow-wrap:anywhere; }
 .cloud-task-facts { display:flex;flex-wrap:wrap;gap:6px 14px;font-size:11px;color:var(--lester-color-text-muted);line-height:1.6; }
 .cloud-task-usage { margin-top:12px;font-size:12px;color:var(--lester-color-text-muted); }
-.cloud-task-usage > summary { min-height:30px;padding:6px 0;cursor:pointer; }
 .cloud-usage-content { padding:10px 14px;margin-top:4px;border:1px solid var(--lester-color-border);border-radius:10px;background:var(--lester-color-surface-subtle); }
 .cloud-usage-content dl { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;margin:2px 0 14px; }
 .cloud-usage-content dt { font-size:11px;line-height:1.5; }
@@ -39,11 +38,7 @@
 .cloud-tasks-dialog > footer { flex:none;border-top:1px solid var(--lester-color-border);padding:14px 22px;color:var(--lester-color-text-muted);font-size:11px;line-height:1.6; }
 .recent-conversations-dialog { width:min(660px,calc(100vw - 32px));height:min(680px,calc(100dvh - 48px)); }
 .cloud-tasks-dialog > header .recent-task-status { display:flex;gap:6px;width:auto;padding:0 10px;font-size:12px; }
-.recent-conversation-search { display:flex;align-items:center;gap:9px;flex:none;margin:2px 22px 12px;padding:10px 12px;border:1px solid var(--lester-color-border);border-radius:10px;color:var(--lester-color-text-muted); }
-.recent-conversation-search:focus-within { border-color:var(--lester-color-focus);box-shadow:0 0 0 2px color-mix(in srgb, var(--lester-color-focus) 7.84%, transparent); }
-.recent-conversation-search input { width:100%;min-width:0;border:0;outline:0;background:transparent;color:inherit;font:inherit;font-size:13px; }
 .cloud-tasks-dialog .recent-conversation-search input:focus-visible { outline:0; }
-.recent-conversation-search svg { flex:none; }
 .recent-conversation-scroll { flex:1;min-height:140px;overflow:auto;overscroll-behavior:contain;padding:0 12px 14px; }
 .recent-conversation-list { margin:0;padding:0;list-style:none; }
 .recent-conversation-row { display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;min-height:74px;padding:12px 10px;border:0;border-radius:10px;background:transparent;color:inherit;text-align:left; }
@@ -55,12 +50,13 @@
 .recent-conversation-meta { display:flex;align-items:center;gap:8px;flex:none;color:var(--lester-color-text-muted);font-size:11px;font-variant-numeric:tabular-nums; }
 .recent-conversation-meta .conversation-run-mark { width:14px;height:14px; }
 .recent-conversation-empty { margin:28px 10px;color:var(--lester-color-text-muted);font-size:13px;line-height:1.6; }
+.recent-conversation-search { flex: none; margin: 2px 22px 12px; }
 @media(max-width:700px) { .recent-conversation-search { margin-inline:16px; }.recent-conversation-scroll { padding-inline:6px; }.recent-conversation-row { gap:10px; }.recent-conversation-meta { flex-direction:column;align-items:flex-end;gap:6px; }.recent-conversation-meta time { max-width:100px;text-align:right; } }
 @media(max-width:480px) {
- .recent-conversations-dialog > header { display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:2px 8px; }
- .recent-conversations-dialog > header > div { grid-column:1;grid-row:1; }
- .recent-conversations-dialog > header > button:last-child { grid-column:2;grid-row:1; }
- .recent-conversations-dialog > header .recent-task-status { grid-column:1 / -1;grid-row:2;justify-self:start;height:32px;padding-left:0; }
+ .recent-conversations-dialog header { display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:2px 8px; }
+ .recent-conversations-dialog header > div { grid-column:1;grid-row:1; }
+ .recent-conversations-dialog header > button:last-child { grid-column:2;grid-row:1; }
+ .recent-conversations-dialog header .recent-task-status { grid-column:1 / -1;grid-row:2;justify-self:start;height:32px;padding-left:0; }
  .recent-conversations-dialog h2 { font-size:17px;overflow-wrap:anywhere; }
 }
 @media(max-width:700px) { .cloud-tasks-dialog { max-height:calc(100dvh - 24px); }.cloud-tasks-dialog > header { padding:16px 16px 10px; }.cloud-task-filters { padding:0 16px 10px; }.cloud-task-list { padding:0 16px; }.cloud-tasks-dialog > footer { padding:12px 16px; }.cloud-tasks-dialog > header button { width:40px;height:40px; }.cloud-task-heading { gap:8px;font-size:10px; }.cloud-usage-content dl { gap:12px; } }

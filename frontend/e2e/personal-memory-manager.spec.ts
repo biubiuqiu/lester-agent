@@ -253,7 +253,7 @@ test("settings memory works independently of model and dialogue services, and pa
   await expect(manager.getByRole("button", { name: "恢复使用", exact: true })).toBeVisible();
   expect(fixture.writes[0].body).toEqual({ revision: 1, paused: true });
   expect(fixture.reads.filter(path => path.endsWith("/history"))).toHaveLength(0);
-  await manager.locator("summary").click();
+  await manager.getByRole("button", { name: "记忆来源 · 修改历史", exact: true }).click();
   await expect(manager.getByText("由你暂停", { exact: false })).toBeVisible();
   expect(fixture.reads.filter(path => path.endsWith("/history"))).toHaveLength(1);
   await manager.getByRole("button", { name: "编辑", exact: true }).click();
@@ -265,7 +265,7 @@ test("settings memory works independently of model and dialogue services, and pa
   await expect(manager.locator("article")).toHaveCount(0);
   await manager.getByRole("combobox", { name: "筛选记忆状态", exact: true }).selectOption("paused");
   await expect(manager.locator("article")).toHaveCount(1);
-  await manager.locator("summary").click();
+  await manager.getByRole("button", { name: "记忆来源 · 修改历史", exact: true }).click();
   await expect(manager.locator(".personal-memory-version").first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
   await page.screenshot({ path: info.outputPath("memory-settings-paused-history.png") });
@@ -323,7 +323,7 @@ test("unknown pause responses only read the original memory and never invent an 
 
 test("unknown settings and manager undo responses reconcile through reads without replaying writes", async ({ page, context }) => {
   const fixture = await installMemory(context);
-  const dialog = await login(page), automatic = dialog.getByRole("checkbox", { name: /自动记住重要信息/ });
+  const dialog = await login(page), automatic = dialog.getByRole("switch", { name: /自动记住重要信息/ });
   fixture.loseNext = true;
   await automatic.uncheck();
   await expect(dialog.getByRole("alert")).toContainText("操作结果未确认");
@@ -370,7 +370,7 @@ test("memory history loads only on disclosure and appends older revisions withou
   }));
   const dialog = await login(page);
   expect(fixture.reads.some(path => path.endsWith("/history"))).toBe(false);
-  await dialog.locator("summary").click();
+  await dialog.getByRole("button", { name: "记忆来源 · 修改历史", exact: true }).click();
   await expect(dialog.locator(".personal-memory-version")).toHaveCount(30);
   await expect(dialog.locator(".personal-memory-version").first()).toContainText("版本 31");
   await dialog.getByRole("button", { name: "加载更多历史", exact: true }).click();
@@ -387,7 +387,7 @@ test("arriving history preserves editing focus and the same draft survives navig
   await context.route(`**/api/v1/personal/memories/${current.id}/history`, async route => { requested(); await historyGate; return route.fulfill({ json: { memory: current, changes: [{ id: "history-focus", memory_id: current.id, revision: 1, before: null, after: current, undone: false, turn_id: null, created_at: current.updated_at }], has_more: false } }); });
   try {
     const dialog = await login(page);
-    await dialog.locator("summary").click(); await historyReady;
+    await dialog.getByRole("button", { name: "记忆来源 · 修改历史", exact: true }).click(); await historyReady;
     await dialog.getByRole("button", { name: "编辑", exact: true }).click();
     const content = dialog.getByRole("textbox", { name: "编辑记忆内容", exact: true });
     await content.fill("历史到达时继续写作，切换语言也保留原文"); release();
@@ -428,9 +428,9 @@ test("reply memory references expose only the supplied topic, scope and version 
   const dialog = await login(page);
   await dialog.getByRole("button", { name: "关闭记忆", exact: true }).click();
   const receipt = page.locator(".personal-memory-context");
-  await expect(receipt.locator("summary")).toHaveText("本次参考 2 条记忆");
+  await expect(receipt.getByRole("button", { name: "本次参考 2 条记忆", exact: true })).toHaveText("本次参考 2 条记忆");
   await expect(receipt.getByText("沟通习惯", { exact: true })).not.toBeVisible();
-  await receipt.locator("summary").click();
+  await receipt.getByRole("button", { name: "本次参考 2 条记忆", exact: true }).click();
   await expect(receipt).toContainText("沟通习惯"); await expect(receipt).toContainText("版本 4");
   await expect(receipt).toContainText("个人范围"); await expect(receipt).toContainText("个人项目");
   expect(fixture.writes).toHaveLength(0);

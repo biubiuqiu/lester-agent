@@ -21,8 +21,8 @@ test("cards have logos, honest availability and keyboard-friendly scope disclosu
   await expect(cards.nth(1).getByRole("button", { name: "连接", exact: true })).toBeDisabled();
   await expect(cards.nth(2)).toContainText("需要重新授权");
   const scopes = cards.first().locator(".app-connection-scopes");
-  await expect(scopes).not.toHaveAttribute("open", "");
-  await scopes.locator("summary").focus(); await page.keyboard.press("Enter");
+  await expect(scopes.getByRole("button")).toHaveAttribute("aria-expanded", "false");
+  await scopes.getByRole("button").focus(); await page.keyboard.press("Enter");
   await expect(cards.first().getByText("contents:read · issues:read")).toBeVisible();
   await expect(page.getByRole("link", { name: "连接帮助" })).toHaveAttribute("href", "/docs/connections#app-connections");
   await page.screenshot({ path: info.outputPath("connections.png"), fullPage: true });
@@ -50,7 +50,7 @@ test("Connect opens a provider once and returns without confusing app grants wit
   await expect(page.getByRole("status")).toContainText("GitHub 已连接"); expect(starts).toBe(1);
   await expect(page).toHaveURL(`/app/settings/connectors?returnTo=${encodeURIComponent(source)}`);
   await page.getByRole("button", { name: "返回工作区", exact: true }).click();
-  await expect(page).toHaveURL(source); await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveValue("保留未发送的任务草稿");
+  await expect(page).toHaveURL(source); await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("保留未发送的任务草稿");
   expect(api.mutations).toEqual([]);
 });
 

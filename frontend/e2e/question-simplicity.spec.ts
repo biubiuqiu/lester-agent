@@ -48,7 +48,7 @@ test("a simple choice keeps optional writing closed and does not take composer f
   expect(responses).toBe(0);
   await card.getByRole("button", { name: "提交回答", exact: true }).click();
   await expect(card).toHaveCount(0); expect(responses).toBe(1);
-  await expect(input).toHaveValue("回答问题时保留的聊天草稿123");
+  await expect(input).toHaveText("回答问题时保留的聊天草稿123");
 });
 
 test("optional notes survive collapsing, answer changes and reload without being sent", async ({ page, context, api }, info) => {
@@ -67,7 +67,7 @@ test("optional notes survive collapsing, answer changes and reload without being
   await page.reload();
   await expect(notes).toHaveValue("网页也要方便打印。");
   await expect(card.getByRole("radio", { name: /网页.*推荐.*可以直接预览/ })).toBeChecked();
-  await expect(input).toHaveValue("回答问题时保留的聊天草稿");
+  await expect(input).toHaveText("回答问题时保留的聊天草稿");
   expect(api.mutations.filter(value => value.path.endsWith("/respond"))).toHaveLength(0);
   await page.screenshot({ path: info.outputPath("question-notes-restored.png") });
 });
@@ -98,5 +98,5 @@ test("free-text questions remain directly editable and multiple answers still re
   expect(responses).toBe(0);
   await card.getByRole("button", { name: "提交回答", exact: true }).click();
   await expect(card).toHaveCount(0); expect(responses).toBe(1);
-  await expect(input).toHaveValue("回答问题时保留的聊天草稿");
+  await expect(input).toHaveText("回答问题时保留的聊天草稿");
 });

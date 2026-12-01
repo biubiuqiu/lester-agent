@@ -1,10 +1,18 @@
 "use client";
+
+import { Banner } from "@astryxdesign/core/Banner";
+
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Step, Stepper } from "@astryxdesign/core/Stepper";
+import { NativeSelect } from "@/components/ui/native-select";
+import { FormCheckbox, FormTextArea, FormTextInput } from "@/components/form-field";
+import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Plus, ShieldCheck } from "lucide-react";
+import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
 import { ProductGlyph } from "./product-glyph";
 import { ModelEditor } from "@/components/model-editor";
 import { ModelDeploymentControls } from "@/components/model-deployment-controls";
@@ -36,6 +44,8 @@ export function ModelSettings({ admin = false, requestedReturn = "/app" }: { adm
 
   const returnTo = workspaceReturnPath(requestedReturn);
   const [step, setStep] = useState<"connection" | "model" | "list">("connection");
+  const [connectionRevision, setConnectionRevision] = useState(0);
+  const [deploymentRevision, setDeploymentRevision] = useState(0);
   const [selectedConnectionID, setSelectedConnectionID] = useState("");
   const base = admin ? "/api/v1/admin" : "/api/v1";
   const pending = useRef(false);
@@ -105,7 +115,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app" }: { adm
           config: parseJSON(String(data.get("config") || "{}")),
         }),
       });
-      form.reset();
+      setConnectionRevision(revision => revision + 1);
       setConnections(previous => [...previous, saved]);
       setSelectedConnectionID(saved.id);
       setStep("model");
@@ -138,7 +148,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app" }: { adm
           is_default: data.get("default") === "on",
         }),
       });
-      form.reset();
+      setDeploymentRevision(revision => revision + 1);
       setMessage("模型已保存，可以返回工作区开始任务。");
       try {
         await load();
@@ -161,8 +171,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app" }: { adm
   const hasAvailableModel = deployments.some(item => item.enabled !== false);
 
   const savedConnections = (
-        <details className="saved-connections" open={admin ? true : undefined}>
-        <summary><T>{"服务商连接 ·"}</T>{connections.length}</summary>
+        <Collapsible className="saved-connections" defaultIsOpen={admin} trigger={<><T>{"服务商连接 ·"}</T>{connections.length}</>}>
         <div className="provider-list">
           {connections.length === 0 ? (
             <p className="muted-block">{loading ? t("正在载入…") : t("还没有配置模型连接。")}</p>
@@ -174,13 +183,13 @@ export function ModelSettings({ admin = false, requestedReturn = "/app" }: { adm
                   <strong>{item.name}</strong>
                   <small>{providers.find((providerItem) => providerItem[0] === item.provider)?.[1] || item.provider}</small>
                 </div>
-                {admin && <button type="button" className="admin-edit" onClick={() => setEditing(item)}><T>{"编辑连接"}</T></button>}
+                {admin && <ContentButton type="button" className="admin-edit" onClick={() => setEditing(item)}><T>{"编辑连接"}</T></ContentButton>}
               </article>
             ))
           )}
         </div>
-        {!admin ? <button type="button" className="text-button" disabled={loading || busy !== ""} onClick={() => showSetup("connection")}><Plus size={15} /><T>{"添加连接"}</T></button> : null}
-        </details>
+        {!admin ? <ActionButton label={t("添加连接")} variant="ghost" icon={<Plus size={15} />} type="button" className="text-button" isDisabled={loading || busy !== ""} onClick={() => showSetup("connection")} /> : null}
+        </Collapsible>
   );
   const savedDeployments = (
         <div className="deployment-list">
@@ -191,7 +200,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app" }: { adm
                 <small>{item.model_id}</small>
                 {item.source === "device" ? <small>{item.device_name ? <>{item.device_name} · </> : null}{t(item.online ? "在线" : "离线")}</small> : null}
               </div>
-              <div className="admin-model-actions">{item.shared && !admin && <span><T>{"共享"}</T></span>}{item.is_default && <span><T>{"默认"}</T></span>}{item.enabled === false && <span><T>{"已停用"}</T></span>}{admin && !item.read_only && item.source !== "device" && <button type="button" className="admin-edit" onClick={() => setEditing(item)}><T>{"编辑模型"}</T></button>}</div>
+              <div className="admin-model-actions">{item.shared && !admin && <span><T>{"共享"}</T></span>}{item.is_default && <span><T>{"默认"}</T></span>}{item.enabled === false && <span><T>{"已停用"}</T></span>}{admin && !item.read_only && item.source !== "device" && <ContentButton type="button" className="admin-edit" onClick={() => setEditing(item)}><T>{"编辑模型"}</T></ContentButton>}</div>
               <ModelDeploymentControls key={[item.id,item.model_id,item.connection_id,item.enabled].join(":")} item={item} admin={admin} onSaved={load} />
             </article>
           ))}
@@ -210,26 +219,30 @@ export function ModelSettings({ admin = false, requestedReturn = "/app" }: { adm
           <ShieldCheck /><T>{"凭证加密保存"}</T></span>
       </header>
       {message && (
-        <p className="success-banner" role="status">
-          <Check />
-          {t(message)}
-        </p>
+        <Banner className="success-banner" status="success" role="status" title={t(message)} />
       )}
-      {error ? <div className="settings-error" role="alert">{t(error)}<button type="button" className="text-button" disabled={busy !== ""} onClick={async () => { setError(""); try { await load(); } catch { setError("配置刷新失败，请稍后重试。"); } }}><T>{"刷新配置"}</T></button></div> : null}
+      {error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} endContent={<ActionButton label={t("刷新配置")} variant="ghost" type="button" className="text-button" isDisabled={busy !== ""} onClick={async () => { setError(""); try { await load(); } catch { setError("配置刷新失败，请稍后重试。"); } }} />} /> : null}
       {!admin && <>
         {step !== "list" && !loading ? <div className="model-setup-navigation">
-        <ol className="model-setup-steps" aria-label={t("模型配置步骤")}>
-          <li><button type="button" aria-current={step === "connection" ? "step" : undefined} disabled={busy !== "" || loading} onClick={() => showSetup("connection")}><span>{connections.length ? <Check size={15} /> : "1"}</span><T>{"连接服务商"}</T></button></li>
-          <li><button type="button" aria-current={step === "model" ? "step" : undefined} disabled={!connections.length || busy !== "" || loading} onClick={() => showSetup("model")}><span>{hasAvailableModel ? <Check size={15} /> : "2"}</span><T>{"添加模型"}</T></button></li>
-          <li className={hasAvailableModel ? "complete" : ""}><span>3</span><T>{"开始任务"}</T></li>
-        </ol>
-        {hasAvailableModel ? <button type="button" className="text-button" disabled={busy !== ""} onClick={showList}><T>{"返回模型列表"}</T></button> : null}
+        <Stepper className="model-setup-steps" label={t("模型配置步骤")} density="compact"
+          activeStep={step === "connection" ? 0 : 1}
+          horizontalOptions={{ minimumStepWidth: 140, collapsedVariant: "withLabelAndControls" }}
+          onStepClick={index => {
+            if (busy) return;
+            if (index === 0) showSetup("connection");
+            else if (index === 1 && connections.length) showSetup("model");
+          }}>
+          <Step step={0} label={t("连接服务商")} status={connections.length ? "success" : undefined} isDisabled={Boolean(busy)} />
+          <Step step={1} label={t("添加模型")} status={hasAvailableModel ? "success" : undefined} isDisabled={Boolean(busy) || !connections.length} />
+          <Step step={2} label={t("开始任务")} isDisabled />
+        </Stepper>
+        {hasAvailableModel ? <ActionButton label={t("返回模型列表")} variant="ghost" type="button" className="text-button" isDisabled={busy !== ""} onClick={showList} /> : null}
         </div> : null}
         {hasAvailableModel && step === "list" && <div className="model-ready"><div><strong><T>{"可以开始任务了"}</T></strong><p><T>{"配置已保存；实际调用将在任务运行时确认。"}</T></p></div><Link className="primary-button" href={returnTo}><T>{"返回工作区"}</T><ArrowRight size={16} /></Link></div>}
       </>}
       {loading && <p role="status" className="field-help"><T>{"正在加载模型配置…"}</T></p>}
       <section className={admin ? "settings-grid" : "settings-grid model-setup-grid"}>
-        <form className="settings-card" onSubmit={addConnection} hidden={loading || (!admin && step !== "connection")} aria-label={t("服务商连接")} aria-busy={busy === "connection"}>
+        <form key={`connection-${connectionRevision}`} className="settings-card" onSubmit={addConnection} hidden={loading || (!admin && step !== "connection")} aria-label={t("服务商连接")} aria-busy={busy === "connection"}>
           <header>
             <span className="card-icon">
               <ProductGlyph kind="connections" size={28} />
@@ -240,33 +253,31 @@ export function ModelSettings({ admin = false, requestedReturn = "/app" }: { adm
             </div>
           </header>
           <label className="field">
-            <T>{"模型服务商"}</T><select ref={connectionInput} value={provider} disabled={busy !== "" || loading} onChange={(event) => setProvider(event.target.value)}>
+            <T>{"模型服务商"}</T><NativeSelect ref={connectionInput} value={provider} disabled={busy !== "" || loading} onChange={(event) => setProvider(event.target.value)}>
               {providers.map(([value, label, protocol]) => (
                 <option key={value} value={value}>
                   {label} · {protocol}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
-          <label className="field">
-            <T>{"连接名称（可选）"}</T><input name="name" maxLength={120} disabled={busy !== "" || loading} placeholder={providers.find(item => item[0] === provider)?.[1]} />
-          </label>
-          {needsEndpoint && <label className="field"><T>{"服务地址（Endpoint）"}</T><input name="endpoint" type="url" required disabled={busy !== "" || loading} placeholder={t("https://你的模型服务地址")} /><small className="field-help"><T>{"填写服务商提供的完整接口地址。"}</T></small></label>}
-          <label className="field">
-            {structuredCredential ? t("服务商凭证（JSON）") : provider === "vertex" ? "Access Token" : "API Key"}
-            {structuredCredential ? <textarea name="credential" required rows={4} disabled={busy !== "" || loading} autoComplete="off" placeholder={t("填写服务商要求的 JSON 凭证")} /> : <input name="credential" type="password" required disabled={busy !== "" || loading} autoComplete="off" placeholder={t("粘贴你的 API Key")} />}
-            <small className="field-help"><T>{"凭证加密保存，仅用于调用你配置的模型服务。"}</T></small>
-          </label>
-          <details className="model-advanced" key={provider} open={cloudConfiguration ? true : undefined}>
-            <summary><T>{"高级设置"}</T><span><T>{"自定义地址与服务商参数"}</T></span></summary>
-            {!needsEndpoint && <label className="field"><T>{"自定义服务地址（可选）"}</T><input name="endpoint" type="url" disabled={busy !== "" || loading} placeholder={cloudConfiguration ? t("留空由服务商参数生成") : t("留空使用官方地址")} /></label>}
-            <label className="field"><T>{"服务商参数（JSON）"}</T><textarea name="config" rows={3} defaultValue="{}" disabled={busy !== "" || loading} /><small className="field-help"><T>{"按服务商要求填写，例如云服务的区域、项目或 API 版本；无需额外参数时保留空对象。"}</T></small></label>
-          </details>
-          <button className="primary-button" disabled={busy !== "" || loading}>
-            <Plus />{busy === "connection" ? t("保存中…") : admin ? t("保存连接") : t("保存连接，继续")}
-          </button>
+          <FormTextInput fieldClassName="field" label={t("连接名称（可选）")} name="name" maxLength={120} disabled={busy !== "" || loading} placeholder={providers.find(item => item[0] === provider)?.[1]} />
+          {needsEndpoint && <FormTextInput fieldClassName="field" label={t("服务地址（Endpoint）")} description={t("填写服务商提供的完整接口地址。")} name="endpoint" type="url" required disabled={busy !== "" || loading} placeholder={t("https://你的模型服务地址")} />}
+          {structuredCredential
+            ? <FormTextArea fieldClassName="field" label={t("服务商凭证（JSON）")} description={t("凭证加密保存，仅用于调用你配置的模型服务。")} name="credential" required rows={4} disabled={busy !== "" || loading} autoComplete="off" placeholder={t("填写服务商要求的 JSON 凭证")} />
+            : <FormTextInput fieldClassName="field" label={provider === "vertex" ? "Access Token" : "API Key"} description={t("凭证加密保存，仅用于调用你配置的模型服务。")} name="credential" type="password" required disabled={busy !== "" || loading} autoComplete="off" placeholder={t("粘贴你的 API Key")} />}
+          <Collapsible className="model-advanced" key={provider} defaultIsOpen={cloudConfiguration} trigger={
+            <span className="model-advanced-label">
+              <span><T>{"高级设置"}</T></span>{" "}
+              <small><T>{"自定义地址与服务商参数"}</T></small>
+            </span>
+          }>
+            {!needsEndpoint && <FormTextInput fieldClassName="field" label={t("自定义服务地址（可选）")} name="endpoint" type="url" disabled={busy !== "" || loading} placeholder={cloudConfiguration ? t("留空由服务商参数生成") : t("留空使用官方地址")} />}
+            <FormTextArea fieldClassName="field" label={t("服务商参数（JSON）")} description={t("按服务商要求填写，例如云服务的区域、项目或 API 版本；无需额外参数时保留空对象。")} name="config" rows={3} defaultValue="{}" disabled={busy !== "" || loading} />
+          </Collapsible>
+          <ActionButton label={busy === "connection" ? t("保存中…") : admin ? t("保存连接") : t("保存连接，继续")} variant="primary" icon={<Plus />} isDisabled={busy !== "" || loading} type="submit" />
         </form>
-        <form className="settings-card" onSubmit={addDeployment} hidden={loading || (!admin && step !== "model")} aria-label={t("添加模型")} aria-busy={busy === "deployment"}>
+        <form key={`deployment-${deploymentRevision}`} className="settings-card" onSubmit={addDeployment} hidden={loading || (!admin && step !== "model")} aria-label={t("添加模型")} aria-busy={busy === "deployment"}>
           <header>
             <span className="card-icon">
               <ProductGlyph kind="model" size={28} />
@@ -277,33 +288,24 @@ export function ModelSettings({ admin = false, requestedReturn = "/app" }: { adm
             </div>
           </header>
           <label className="field">
-            <T>{"连接"}</T><select name="connection" required disabled={busy !== "" || loading} value={selectedConnection?.id || ""} onChange={event => setSelectedConnectionID(event.target.value)}>
+            <T>{"连接"}</T><NativeSelect name="connection" required disabled={busy !== "" || loading} value={selectedConnection?.id || ""} onChange={event => setSelectedConnectionID(event.target.value)}>
               <option value=""><T>{"选择连接"}</T></option>
               {connections.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
-          <label className="field">
-            <T>{"显示名称（可选）"}</T><input name="name" maxLength={120} disabled={busy !== "" || loading} placeholder={t("留空使用 Model ID，例如 Claude Sonnet")} />
-          </label>
-          <label className="field">
-            Model ID
-            <input ref={modelInput} name="model" required maxLength={240} disabled={busy !== "" || loading} placeholder={t("填写服务商提供的模型标识")} />
-            <small className="field-help"><T>{"从服务商控制台复制模型标识。Azure OpenAI 使用部署名称；它与上面的显示名称不同。"}</T></small>
-          </label>
-          <label className="check-field">
-            <input key={deployments.length === 0 ? "first-model" : "additional-model"} type="checkbox" name="default" defaultChecked={deployments.length === 0} disabled={busy !== "" || loading} />{admin ? t("设为系统默认模型") : t("设为个人默认模型")}
-          </label>
-          <button className="primary-button" disabled={busy !== "" || loading || connections.length === 0}>
-            <Plus />{busy === "deployment" ? t("保存中…") : t("保存模型")}
-          </button>
+          <FormTextInput fieldClassName="field" label={t("显示名称（可选）")} name="name" maxLength={120} disabled={busy !== "" || loading} placeholder={t("留空使用 Model ID，例如 Claude Sonnet")} />
+          <FormTextInput fieldClassName="field" label="Model ID" ref={modelInput} name="model" required maxLength={240} disabled={busy !== "" || loading} placeholder={t("填写服务商提供的模型标识")} description={t("从服务商控制台复制模型标识。Azure OpenAI 使用部署名称；它与上面的显示名称不同。")} />
+          <FormCheckbox key={deployments.length === 0 ? "first-model" : "additional-model"} name="default"
+            label={admin ? t("设为系统默认模型") : t("设为个人默认模型")} defaultChecked={deployments.length === 0} disabled={busy !== "" || loading} />
+          <ActionButton label={busy === "deployment" ? t("保存中…") : t("保存模型")} variant="primary" icon={<Plus />} isDisabled={busy !== "" || loading || connections.length === 0} type="submit" />
         </form>
       </section>
       <section className={`saved-section ${admin ? "" : "personal-model-list"}`}>
-        <header className="model-list-toolbar"><h2>{admin ? t("已保存的配置") : t("已保存的模型")}</h2>{!admin && step === "list" ? <button type="button" className="primary-button" disabled={loading || busy !== ""} ref={addModelButton} onClick={() => showSetup(connections.length ? "model" : "connection")}><Plus size={16} /><T>{"添加模型"}</T></button> : null}</header>
+        <header className="model-list-toolbar"><h2>{admin ? t("已保存的配置") : t("已保存的模型")}</h2>{!admin && step === "list" ? <ActionButton label={t("添加模型")} variant="primary" icon={<Plus size={16} />} type="button" isDisabled={loading || busy !== ""} ref={addModelButton} onClick={() => showSetup(connections.length ? "model" : "connection")} /> : null}</header>
         {admin ? savedConnections : null}
         {savedDeployments}
         {!admin ? savedConnections : null}

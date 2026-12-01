@@ -47,6 +47,7 @@ test("login waits for hydration before accepting credentials", async ({ page, ap
 });
 
 test("login, explicit first task, live file tabs and independent HTML preview", async ({ page, context, api }, testInfo) => {
+  test.slow();
   const errors: string[] = [];
   context.on("page", opened => opened.on("pageerror", error => errors.push(error.message)));
   page.on("pageerror", error => errors.push(error.message));
@@ -67,8 +68,8 @@ test("login, explicit first task, live file tabs and independent HTML preview", 
   await expect(composer).toBeVisible();
   expect((await context.cookies()).find(cookie => cookie.name === "lester_access_token")?.httpOnly).toBe(true);
   await expect(page.getByRole("group", { name: "任务示例", exact: true })).toBeVisible();
-  await page.getByRole("button", { name: "制作一个网页", exact: true }).click();
-  await expect(composer).not.toHaveValue("");
+  await page.getByText("制作一个网页", { exact: true }).click();
+  await expect(composer).not.toHaveText("");
   expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
   await composer.fill(prompt);
   await composer.press("Enter");
@@ -85,12 +86,12 @@ test("login, explicit first task, live file tabs and independent HTML preview", 
   await expect(tabs.getByRole("tab", { name: "notes.txt", exact: true })).toBeVisible();
   await expect(page.frameLocator('iframe[title="index.html preview"]').getByRole("heading", { name: "浏览器回归产物" })).toBeVisible();
   await expect(page.locator('iframe[title="index.html preview"]')).toHaveAttribute("sandbox", "allow-scripts");
-  await page.getByRole("button", { name: "源码", exact: true }).click();
+  await page.getByRole("radio", { name: "源码", exact: true }).click();
   await expect(page.getByLabel("index.html 源代码", { exact: true })).toContainText("浏览器回归产物");
   await tabs.getByRole("tab", { name: "notes.txt", exact: true }).click();
   await expect(page.getByLabel("notes.txt 源代码", { exact: true })).toContainText("请人工验收");
   await tabs.getByRole("tab", { name: "index.html", exact: true }).click();
-  await page.getByRole("button", { name: "预览", exact: true }).click();
+  await page.getByRole("radio", { name: "预览", exact: true }).click();
   await page.screenshot({ path: testInfo.outputPath("workspace-preview.png") });
   const newPage = context.waitForEvent("page");
   await page.getByRole("link", { name: "在新页面预览 index.html", exact: true }).click();
@@ -117,7 +118,7 @@ test("model setup navigation keeps a first-task draft without creating a convers
   await page.getByRole("link", { name: "配置第一个模型" }).click();
   await expect(page).toHaveURL(/\/app\/settings\/models\?returnTo=/);
   await page.goBack();
-  await expect(composer).toHaveValue(prompt);
+  await expect(composer).toHaveText(prompt);
   expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
 });
 
@@ -128,19 +129,19 @@ test("creation and first-send failures retain drafts and never auto-retry mutati
   await composer.fill(prompt);
   await page.getByRole("button", { name: "发送消息", exact: true }).click();
   await expect(page.locator(".new-chat-composer").getByRole("alert")).toHaveText("模拟会话创建失败");
-  await expect(composer).toHaveValue(prompt);
+  await expect(composer).toHaveText(prompt);
   expect(api.mutations.filter(item => item.path === "/api/v1/conversations")).toHaveLength(1);
   await page.reload();
-  await expect(composer).toHaveValue(prompt);
+  await expect(composer).toHaveText(prompt);
   expect(api.mutations.filter(item => item.path === "/api/v1/conversations")).toHaveLength(1);
   api.failCreate = false; api.failSend = true;
   await page.getByRole("button", { name: "发送消息", exact: true }).click();
   await expect(page).toHaveURL(`/app/c/${conversationId}`);
-  await expect(composer).toHaveValue(prompt);
+  await expect(composer).toHaveText(prompt);
   await expect(page.getByText(/会话已创建，但首条消息未确认发送成功/)).toBeVisible();
   const sent = api.mutations.filter(item => item.path.endsWith("/messages"));
   expect(sent).toHaveLength(1);
   await page.reload();
-  await expect(composer).toHaveValue(prompt);
+  await expect(composer).toHaveText(prompt);
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
 });

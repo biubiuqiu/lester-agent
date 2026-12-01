@@ -15,7 +15,7 @@ test("SVG language menu supports keyboard selection, Escape and remembered prefe
   await expect(options.first()).toBeFocused();
   await expect(options.first()).toHaveAttribute("aria-checked", "true");
   await page.screenshot({ path: testInfo.outputPath("language-menu.png") });
-  const menu = page.locator(".language-picker");
+  const menu = page.getByRole("menu");
   expect(await menu.evaluate(element => {
     const rect = element.getBoundingClientRect();
     return rect.top >= 0 && rect.bottom <= innerHeight && rect.left >= 0 && rect.right <= innerWidth;

@@ -1,5 +1,7 @@
 "use client";
 
+import { FormTextInput } from "@/components/form-field";
+import { ContentButton } from "@/components/action-button";
 import { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import type { Conversation, Project } from "@/lib/api";
@@ -17,18 +19,18 @@ export function RecentConversationList({ conversations, projects, currentId, unr
   }, [conversations, projectNames, query]);
   const formatter = useMemo(() => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }), [locale]);
   return <>
-    <label className="recent-conversation-search"><Search size={16} aria-hidden="true" /><input type="search" value={query} onChange={event => { setQuery(event.target.value); setLimit(20); }} placeholder={t("搜索会话或项目")} aria-label={t("搜索会话或项目")} /></label>
+    <FormTextInput className="recent-conversation-search" startIcon={<Search size={16} aria-hidden="true" />} label={t("搜索会话或项目")} isLabelHidden type="search" value={query} onChange={event => { setQuery(event.target.value); setLimit(20); }} placeholder={t("搜索会话或项目")} />
     <div className="recent-conversation-scroll">
       <ul className="recent-conversation-list" aria-label={t("最近会话")}>
         {items.slice(0, limit).map(conversation => <li key={conversation.id}>
-          <button type="button" className="recent-conversation-row" aria-current={conversation.id === currentId ? "page" : undefined} onClick={() => onOpen(conversation.id)}>
+          <ContentButton type="button" className="recent-conversation-row" aria-current={conversation.id === currentId ? "page" : undefined} onClick={() => onOpen(conversation.id)}>
             <span className="recent-conversation-identity"><strong title={conversation.title}>{conversation.title}</strong><small title={projectNames.get(conversation.project_id)}>{projectNames.get(conversation.project_id) ?? t("项目不可用")}</small></span>
             <span className="recent-conversation-meta"><ConversationRunMark status={conversation.run_status} unread={unread[conversation.id]} /><time dateTime={conversation.updated_at}>{formatter.format(new Date(conversation.updated_at))}</time></span>
-          </button>
+          </ContentButton>
         </li>)}
       </ul>
       {!items.length ? <p className="recent-conversation-empty" role="status">{t(query.trim() ? "没有找到匹配的会话" : "还没有会话，发送一个目标开始吧。")}</p> : null}
-      {items.length > limit ? <button type="button" className="cloud-task-more" onClick={() => setLimit(value => value + 20)}>{t("显示更多会话")}</button> : null}
+      {items.length > limit ? <ContentButton type="button" className="cloud-task-more" onClick={() => setLimit(value => value + 20)}>{t("显示更多会话")}</ContentButton> : null}
     </div>
   </>;
 }

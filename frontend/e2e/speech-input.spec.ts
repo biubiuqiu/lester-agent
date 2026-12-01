@@ -112,14 +112,14 @@ test("configured speech appends to the latest draft, preserves attachments and s
     await expect.poll(() => posts).toBe(1);
     await input.fill("转写过程中继续输入的内容");
     release();
-    await expect(input).toHaveValue("转写过程中继续输入的内容\n语音补充 GitHub API 的细节");
+    await expect(input).toHaveText("转写过程中继续输入的内容\n语音补充 GitHub API 的细节");
     await expect(page.locator(".pending-attachments")).toContainText("brief.txt");
     await expect(page.getByText("转写已加入草稿，请确认后发送。", { exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(() => (window as unknown as VoiceWindow).__voiceMedia.stopped)).toBe(1);
     expect(api.mutations).toEqual([]);
     await page.screenshot({ path: info.outputPath("speech-text-is-an-editable-draft.png") });
     await page.reload();
-    await expect(input).toHaveValue("转写过程中继续输入的内容\n语音补充 GitHub API 的细节");
+    await expect(input).toHaveText("转写过程中继续输入的内容\n语音补充 GitHub API 的细节");
     expect(posts).toBe(1);
     expect(api.mutations).toEqual([]);
     await expect(page).toHaveTitle(/Lester/); await expect(page.locator("nextjs-portal")).toHaveCount(0);
@@ -136,7 +136,7 @@ test("cancel and backgrounding stop microphone tracks without uploading or disca
   await recorder(page);
   await page.getByRole("button", { name: "取消录音", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as VoiceWindow).__voiceMedia.stopped)).toBe(1);
-  await expect(input).toHaveValue("保留未发送内容");
+  await expect(input).toHaveText("保留未发送内容");
   await recorder(page);
   await page.evaluate(() => { Object.defineProperty(document, "visibilityState", { configurable: true, value: "hidden" }); document.dispatchEvent(new Event("visibilitychange")); });
   await expect.poll(() => page.evaluate(() => (window as unknown as VoiceWindow).__voiceMedia.stopped)).toBe(2);
@@ -157,7 +157,7 @@ test("navigation rejects a late microphone permission result and retains the ori
   await page.evaluate(() => (window as unknown as VoiceWindow).__voiceMedia.release());
   await expect.poll(() => page.evaluate(() => (window as unknown as VoiceWindow).__voiceMedia.stopped)).toBe(1);
   await page.getByRole("link", { name: "返回工作区", exact: true }).first().click();
-  await expect(input).toHaveValue("不应丢失的任务草稿");
+  await expect(input).toHaveText("不应丢失的任务草稿");
   expect(api.mutations).toEqual([]);
 });
 
@@ -171,7 +171,7 @@ test("lost transcription response reads the original receipt instead of uploadin
   });
   await page.goto("/app/new"); await recorder(page);
   await page.getByRole("button", { name: "停止并转写", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveValue("恢复原来的转写结果");
+  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("恢复原来的转写结果");
   expect(posts).toBe(1); expect(reads).toBe(1); expect(api.mutations).toEqual([]);
 });
 
@@ -196,13 +196,13 @@ test("unknown receipts offer read-only inspection and a confirmed missing reques
   await expect.poll(() => reads).toBe(2); expect(posts).toBe(1);
   mode = "completed";
   await page.getByRole("button", { name: "检查转写状态", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveValue("核对回执得到的文字");
+  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("核对回执得到的文字");
   mode = "missing";
   await recorder(page); await page.getByRole("button", { name: "停止并转写", exact: true }).click();
   await expect(page.getByRole("button", { name: "重试转写", exact: true })).toBeVisible();
   mode = "retry";
   await page.getByRole("button", { name: "重试转写", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveValue("核对回执得到的文字\n明确重试后的文字");
+  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("核对回执得到的文字\n明确重试后的文字");
   expect(posts).toBe(3); expect(ids[1]).toBe(ids[2]); expect(ids[0]).not.toBe(ids[1]); expect(api.mutations).toEqual([]);
 });
 
@@ -227,7 +227,7 @@ for (const kind of ["expired", "configuration"] as const) {
     await expect(page.locator(".speech-feedback").getByRole("alert")).toContainText(message);
     await expect(page.getByRole("button", { name: "重试转写", exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "检查转写状态", exact: true })).toHaveCount(0);
-    await expect(input).toHaveValue("转写失败仍要保留的文字");
+    await expect(input).toHaveText("转写失败仍要保留的文字");
     expect(posts).toBe(1); expect(reads).toBe(1); expect(api.mutations).toEqual([]);
   });
 }
@@ -244,15 +244,15 @@ test("personal dictation stays in its own draft and minimizing cancels an unfini
   await personal.fill("个人对话草稿");
   await panel.getByRole("button", { name: "语音输入", exact: true }).click();
   await panel.getByRole("button", { name: "停止并转写", exact: true }).click();
-  await expect(personal).toHaveValue("个人对话草稿\n先讨论我的工作安排");
-  await expect(task).toHaveValue("独立的工程任务草稿");
+  await expect(personal).toHaveText("个人对话草稿\n先讨论我的工作安排");
+  await expect(task).toHaveText("独立的工程任务草稿");
   expect(api.mutations).toEqual([]);
   await panel.getByRole("button", { name: "语音输入", exact: true }).click();
   await expect(panel.getByText("正在录音", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "收起个人助理", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as VoiceWindow).__voiceMedia.stopped)).toBe(2);
   await page.locator(".personal-dock-launcher").click();
-  await expect(personal).toHaveValue("个人对话草稿\n先讨论我的工作安排");
+  await expect(personal).toHaveText("个人对话草稿\n先讨论我的工作安排");
   expect(posts).toBe(1); expect(api.mutations).toEqual([]);
 });
 
@@ -269,11 +269,11 @@ test("dictation during a run does not send or interrupt until the user explicitl
   await page.goto(`/app/c/${conversationId}`);
   await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
   await recorder(page); await page.getByRole("button", { name: "停止并转写", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveValue("下一步增加测试覆盖");
+  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("下一步增加测试覆盖");
   expect(accepted).toEqual([]); expect(api.mutations).toEqual([]);
   await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
   await page.getByRole("button", { name: "发送到队列", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveValue("");
+  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("");
   expect(accepted).toHaveLength(1); expect(accepted[0]).toMatchObject({ kind: "next", content: "下一步增加测试覆盖" });
 });
 
@@ -285,7 +285,7 @@ for (const [mode, message] of [["deny", "无法访问麦克风，请检查浏览
     await page.getByRole("button", { name: "语音输入", exact: true }).click();
     if (mode === "empty") { await expect(page.getByText("正在录音", { exact: true })).toBeVisible(); await page.getByRole("button", { name: "停止并转写", exact: true }).click(); }
     await expect(page.locator(".speech-feedback").getByRole("alert")).toContainText(message);
-    await expect(input).toHaveValue("失败时保留输入"); expect(api.mutations).toEqual([]);
+    await expect(input).toHaveText("失败时保留输入"); expect(api.mutations).toEqual([]);
   });
 }
 
@@ -305,7 +305,7 @@ test("disabled speech stays hidden and MP4-capable devices use a matching upload
   expect(await page.evaluate(() => (window as unknown as VoiceWindow).__voiceMedia.requests)).toBe(0);
   enabled = true; await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   await recorder(page); await page.getByRole("button", { name: "停止并转写", exact: true }).click();
-  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveValue("来自 MP4 录音格式的文字");
+  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("来自 MP4 录音格式的文字");
   expect(posts).toBe(1); expect(api.mutations).toEqual([]);
 });
 

@@ -44,12 +44,12 @@ test("typing preserves running drafts; adjustment is explicit and receipt loss n
   await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
   await page.locator(".composer-dock > .compose-box").screenshot({ path: info.outputPath("empty-running-composer.png") });
   await input.fill("只优化颜色");
-  expect(posts).toBe(0); await expect(input).toHaveValue("只优化颜色");
+  expect(posts).toBe(0); await expect(input).toHaveText("只优化颜色");
   await expect(page.getByRole("button", { name: "补充当前任务", exact: true })).toBeVisible();
   await expect(page.locator(".composer-motion-ghost")).toHaveCount(0);
   await page.locator(".composer-dock > .compose-box").screenshot({ path: info.outputPath("current-task-supplement.png") });
   await page.getByRole("button", { name: "补充当前任务", exact: true }).click();
-  await expect(input).toHaveValue("");
+  await expect(input).toHaveText("");
   expect(posts).toBe(1); expect(reads).toBe(1);
   await expect(input).toBeFocused();
   await expect(page.getByRole("button", { name: "补充当前任务", exact: true })).toHaveCount(0);
@@ -64,7 +64,7 @@ test("unknown acceptance preserves draft and shows an honest error", async ({ co
   await input.fill("不要丢掉这个调整");
   await page.getByRole("button", { name: "补充当前任务", exact: true }).click();
   await expect(page.locator(".compose-error")).toContainText("结果待确认");
-  await expect(input).toHaveValue("不要丢掉这个调整");
+  await expect(input).toHaveText("不要丢掉这个调整");
   expect(posts).toBe(1);
 });
 test("supplements keep selected attachments in the draft and require the queue", async ({ page, api }, info) => {
@@ -82,7 +82,7 @@ test("supplements keep selected attachments in the draft and require the queue",
   expect(api.mutations.filter(item => item.path.endsWith("/inputs"))).toHaveLength(0);
   await page.getByRole("button", { name: "移除 brief.txt", exact: true }).click();
   await expect(supplement).toBeEnabled();
-  await expect(input).toHaveValue("这份材料请留给下一任务");
+  await expect(input).toHaveText("这份材料请留给下一任务");
   await input.fill("   ");
   await expect(supplement).toHaveCount(0);
   await expect(page.getByRole("button", { name: "发送到队列", exact: true })).toHaveCount(0);
@@ -98,7 +98,7 @@ test("queued task starts normally so the Agent can choose planning independently
   const input = await start(page, api);
   await input.fill("接下来先审查代码");
   await page.getByRole("button", { name: "发送到队列", exact: true }).click();
-  await expect(input).toHaveValue("");
+  await expect(input).toHaveText("");
   await expect(page.locator(".composer-queue")).toContainText("等待下一任务");
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
 });
@@ -112,8 +112,8 @@ test("Enter and the queue send button accept follow-ups without stopping the cur
     return route.fulfill({ status: 202, json: accepted.at(-1) });
   });
   const input = await start(page, api);
-  await input.fill("第一条排队消息"); await input.press("Enter"); await expect(input).toHaveValue("");
-  await input.fill("第二条排队消息"); await page.getByRole("button", { name: "发送到队列", exact: true }).click(); await expect(input).toHaveValue("");
+  await input.fill("第一条排队消息"); await input.press("Enter"); await expect(input).toHaveText("");
+  await input.fill("第二条排队消息"); await page.getByRole("button", { name: "发送到队列", exact: true }).click(); await expect(input).toHaveText("");
   expect(accepted.map(item => item.content)).toEqual(["第一条排队消息", "第二条排队消息"]);
   expect(accepted[0].id).not.toBe(accepted[1].id);
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
@@ -133,14 +133,14 @@ test("a closed window's unfinished draft restores and an accepted queue survives
   const reopened = await context.newPage();
   await reopened.goto(`/app/c/${conversationId}`);
   const restored = reopened.getByRole("textbox", { name: "消息输入框", exact: true });
-  await expect(restored).toHaveValue("写了一半，还没有发");
+  await expect(restored).toHaveText("写了一半，还没有发");
   await expect(reopened.locator(".draft-attachment-notice")).toContainText("draft.txt");
   expect(accepted).toHaveLength(0);
   await reopened.getByRole("button", { name: "知道了", exact: true }).click();
-  await restored.press("Enter"); await expect(restored).toHaveValue(""); expect(accepted).toHaveLength(1);
+  await restored.press("Enter"); await expect(restored).toHaveText(""); expect(accepted).toHaveLength(1);
   await reopened.close();
   const again = await context.newPage(); await again.goto(`/app/c/${conversationId}`);
-  await expect(again.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveValue("");
+  await expect(again.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("");
   await expect(again.locator(".composer-queue")).toContainText("写了一半，还没有发"); expect(accepted).toHaveLength(1);
 });
 
@@ -156,8 +156,8 @@ test("a lost queue receipt survives window closure and cannot become a duplicate
   await page.close();
   receiptAvailable = true; accepted!.status = "held"; api.failRun();
   const reopened = await context.newPage(); await reopened.goto(`/app/c/${conversationId}`);
-  const restored = reopened.getByRole("textbox", { name: "消息输入框", exact: true }); await expect(restored).toHaveValue("受理不确定时保存的消息");
-  await restored.press("Enter"); await expect(restored).toHaveValue("");
+  const restored = reopened.getByRole("textbox", { name: "消息输入框", exact: true }); await expect(restored).toHaveText("受理不确定时保存的消息");
+  await restored.press("Enter"); await expect(restored).toHaveText("");
   expect(posted).toBe(1); expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
   await expect(reopened.locator(".composer-queue")).toContainText("已暂停，等待处理");
 });
@@ -200,17 +200,17 @@ test("queued messages attach to the composer immediately, survive scrolling, and
   };
   await attached();
   await page.screenshot({ path: info.outputPath("composer-queue-compact.png") });
-  await queue.locator(".queue-remainder > summary").click();
-  await queue.locator("article").last().locator("summary").click();
+  await queue.locator(".queue-remainder > button").click();
+  await queue.locator("article").last().locator(".queue-message > button").click();
   await attached(); // Long text scrolls in the queue rather than pushing input offscreen.
-  await page.locator(".thread").evaluate(el => { el.scrollTop = 0; });
+  await page.locator(".session-chat").evaluate(el => { el.scrollTop = 0; });
   await attached();
   await expect(page).toHaveTitle("Lester");
   await page.screenshot({ path: info.outputPath("composer-queue-attached.png") });
   await queue.locator("article").first().getByRole("button", { name: "取消", exact: true }).click();
-  await expect(queue.locator("article")).toHaveCount(1); await expect(input).toHaveValue("还没发出的草稿");
+  await expect(queue.locator("article")).toHaveCount(1); await expect(input).toHaveText("还没发出的草稿");
   expect(cancelled).toBe(1);
-  await openConversationRecords(page); await page.locator(".run-input-receipts>summary").click();
+  await openConversationRecords(page); await page.locator(".run-input-receipts > button").click();
   await expect(page.locator(".queue-history")).toContainText("已取消");
   await attached();
   expect(consoleErrors).toEqual([]);
@@ -220,6 +220,6 @@ test("an attachment-only queued message has a readable label", async ({ context,
   const item = { id: "77777777-7777-4777-8777-777777777777", after_run_id: "fixture-run", kind: "next", status: "queued", revision: 1, content: "", accepted_order: 1, request: { attachment_ids: ["fixture-attachment"] } };
   await context.route(`**${prefix}`, route => route.fulfill({ json: { inputs: [item] } }));
   await start(page, api);
-  await expect(page.locator(".composer-queue .queue-message summary")).toHaveText("1 个附件");
+  await expect(page.locator(".composer-queue .queue-message > button")).toHaveText("1 个附件");
   await expect(page.locator(".composer-queue-item")).toContainText("等待下一任务");
 });

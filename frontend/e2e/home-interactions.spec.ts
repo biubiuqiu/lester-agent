@@ -12,6 +12,9 @@ for (const javaScriptEnabled of [true, false]) {
       await page.goto("/");
       await expect(page).toHaveTitle("Lester Agent · 想清楚。做出来。");
       await expect(page.getByRole("heading", { level: 1 })).toContainText("想清楚。");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /^Figtree,/);
+      expect(await page.evaluate(async () =>
+        (await document.fonts.load("600 32px Figtree", "Lester")).some(face => face.status === "loaded"))).toBe(true);
       const sketch = page.getByRole("group", { name: "成果示例", exact: true });
       await expect(sketch.getByText("index.html", { exact: true })).toBeVisible();
       await expect(sketch.locator(".site-sample-web")).toBeVisible();
@@ -26,7 +29,7 @@ for (const javaScriptEnabled of [true, false]) {
       await page.emulateMedia({ reducedMotion: "reduce" });
       await sketch.getByRole("radio", { name: "网页", exact: true }).check();
       await expect(sketch.getByText("index.html", { exact: true })).toBeVisible();
-      expect(await page.locator(".site-home").evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
+      await expect.poll(() => page.locator(".site-home").evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
       if (info.project.name === "mobile") await page.setViewportSize({ width: 320, height: 839 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath("landing-home.png"), fullPage: true });
@@ -51,48 +54,45 @@ test("new-task entry, example disclosure and focus feedback preserve explicit su
     await page.getByRole("button", { name: "登录", exact: true }).click();
     const composer = page.getByRole("textbox", { name: "消息输入框", exact: true });
     await expect(composer).toBeVisible();
-    expect(await page.locator(".new-chat-content h1").evaluate(element => getComputedStyle(element).animationName)).toBe("workspace-home-enter");
+    await expect(composer).toHaveCSS("font-family", /^Figtree,/);
+    expect(await page.locator(".chat-landing-content h1").evaluate(element => getComputedStyle(element).animationName)).toBe("workspace-home-enter");
     const suggestions = page.getByRole("group", { name: "任务示例", exact: true });
     await expect(suggestions.getByRole("button")).toHaveCount(3);
     await composer.fill("保留我的输入草稿");
     await expect(suggestions).toHaveCount(0);
     const disclosure = page.locator(".task-examples");
     const before = (await disclosure.boundingBox())!.height;
-    // Start at the actual pointer event: Playwright may wait for the entrance
-    // animation to stabilize before clicking, longer than the sampling window.
-    // Still use a real click and require an observed intermediate height.
+    // Astryx animates the entering content with opacity and translation.
+    // The layout takes its final height at the start of the transition.
     await disclosure.evaluate(element => {
-      const target = element as HTMLElement & { transitionSamples?: Promise<{ points: number[]; supported: boolean }> };
-      target.transitionSamples = new Promise(resolve => {
-        element.querySelector("summary")!.addEventListener("pointerdown", () => {
-          const points: number[] = [], start = performance.now();
-          function frame() {
-            points.push(element.getBoundingClientRect().height);
-            if (performance.now() - start >= 500) resolve({ points, supported: CSS.supports("interpolate-size", "allow-keywords") });
-            else requestAnimationFrame(frame);
-          }
-          requestAnimationFrame(frame);
-        }, { once: true });
-      });
+      const trigger = element.querySelector("button[aria-expanded]")!;
+      const content = element.querySelector(".astryx-collapsible-content")!;
+      trigger.addEventListener("pointerdown", () => {
+        const started = performance.now();
+        function sample() {
+          const opacity = Number(getComputedStyle(content).opacity);
+          if (opacity > 0 && opacity < 1) element.setAttribute("data-observed-entrance", "true");
+          else if (performance.now() - started < 750) requestAnimationFrame(sample);
+        }
+        requestAnimationFrame(sample);
+      }, { once: true });
     });
-    await disclosure.locator("summary").click();
-    const heights = await disclosure.evaluate(element => (element as HTMLElement & { transitionSamples: Promise<{ points: number[]; supported: boolean }> }).transitionSamples);
-    const expanded = (await disclosure.boundingBox())!.height;
-    expect(expanded).toBeGreaterThan(before);
-    if (heights.supported) expect(heights.points.some(height => height > before + 1 && height < expanded - 1)).toBe(true);
+    await disclosure.getByRole("button", { name: "试试一个任务" }).click();
+    await expect(disclosure).toHaveAttribute("data-observed-entrance", "true");
+    expect((await disclosure.boundingBox())!.height).toBeGreaterThan(before);
     await page.getByRole("button", { name: "整理需求文档", exact: true }).click();
     await expect(composer).toBeFocused();
-    await expect(composer).toHaveValue(/验收标准/);
-    await expect(disclosure).not.toHaveAttribute("open", "");
+    await expect(composer).toHaveText(/验收标准/);
+    await expect(disclosure.getByRole("button", { name: "试试一个任务" })).toHaveAttribute("aria-expanded", "false");
     expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
-    await disclosure.locator("summary").press("Escape");
-    await expect(disclosure).not.toHaveAttribute("open", "");
+    await disclosure.getByRole("button", { name: "试试一个任务" }).press("Escape");
+    await expect(disclosure.getByRole("button", { name: "试试一个任务" })).toHaveAttribute("aria-expanded", "false");
     await page.emulateMedia({ reducedMotion: "reduce" });
     // Media-query change events are delivered asynchronously to Web Animations listeners.
-    await expect.poll(() => page.locator(".new-chat-content").evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
-    await disclosure.locator("summary").click();
+    await expect.poll(() => page.locator(".chat-landing-content").evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
+    await disclosure.getByRole("button", { name: "试试一个任务" }).click();
     await page.getByRole("button", { name: "制作一个网页", exact: true }).click();
-    await expect(composer).toHaveValue("帮我制作一个产品介绍网页，先和我确认目标用户、内容和视觉风格。");
+    await expect(composer).toHaveText("帮我制作一个产品介绍网页，先和我确认目标用户、内容和视觉风格。");
     await page.locator('.new-chat-composer input[type="file"]').setInputFiles({ name: "材料.txt", mimeType: "text/plain", buffer: Buffer.from("示例材料") });
     await expect(page.locator(".pending-attachments")).toContainText("材料.txt");
     await composer.fill("");

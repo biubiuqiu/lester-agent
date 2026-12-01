@@ -1,4 +1,7 @@
 "use client";
+import { Card } from "@astryxdesign/core/Card";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { ContentButton } from "@/components/action-button";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronRight, LoaderCircle, ShieldCheck } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
@@ -21,13 +24,13 @@ export function PermissionApprovals({ conversationId, runId, active, revision }:
   const [pending, setPending] = useState(false), refresh = useRef(() => {}), submitting = useRef(false);
   const owner = `${conversationId}:${runId ?? ""}`, ownerRef = useRef(owner);
   const [selection, setSelection] = useState<{ owner: string; id: string } | null>(null);
-  const handoff = useRef<{ origin: HTMLElement; target: HTMLTextAreaElement | null } | null>(null);
+  const handoff = useRef<{ origin: HTMLElement; target: HTMLElement | null } | null>(null);
   useLayoutEffect(() => { ownerRef.current = owner; }, [owner]);
   useLayoutEffect(() => {
     const next = handoff.current;
     handoff.current = null;
     if (!next || next.origin.isConnected || document.activeElement !== document.body || document.visibilityState !== "visible" || !document.hasFocus()) return;
-    if (next.target?.isConnected && !next.target.disabled) next.target.focus({ preventScroll: true });
+    if (next.target?.isConnected && next.target.getAttribute("aria-disabled") !== "true") next.target.focus({ preventScroll: true });
   }, [items]);
   useEffect(() => {
     let alive = true, loading = false;
@@ -61,7 +64,7 @@ export function PermissionApprovals({ conversationId, runId, active, revision }:
   async function respond(item: Permission, decision: "once" | "run" | "reject" | "full") {
     if (submitting.current || !active || item.run_id !== runId) return;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const focusAfter = focused?.closest(".permission-card") ? { origin: focused, target: focused.closest(".composer")?.querySelector<HTMLTextAreaElement>(".compose-box textarea") ?? null } : null;
+    const focusAfter = focused?.closest(".permission-card") ? { origin: focused, target: focused.closest(".composer")?.querySelector<HTMLElement>('.astryx-chat-composer [role="textbox"]') ?? null } : null;
     submitting.current = true; setPending(true); setError("");
     try {
       let confirmedPermission: Permission;
@@ -83,24 +86,24 @@ export function PermissionApprovals({ conversationId, runId, active, revision }:
   const history = items.filter(item => !unresolved(item));
   if (!items.length && !error) return null;
   return <>{error || waiting.length || reviewing.length ? <section className="permission-approvals" aria-label={t("操作审批")}>
-    {error ? <p role="alert">{error}<button type="button" onClick={() => refresh.current()}>{t("检查状态")}</button></p> : null}
-    {reviewing.map(item => <article className="permission-card permission-reviewing" key={item.id} role="status"><header><LoaderCircle size={16} /><strong>{t("AI 正在审批命令")}</strong></header><pre>{operation(item)}</pre></article>)}
-    {!selectedPermission && waiting.length ? <div className="permission-next"><ShieldCheck size={16} aria-hidden="true" /><span>{t("另有 {0} 项待确认", [waiting.length])}</span><button type="button" disabled={pending} onClick={() => setSelection({ owner, id: waiting[0].id })}>{t("查看下一项")}<ChevronRight size={14} aria-hidden="true" /></button></div> : null}
-    {selectedPermission ? <article className="permission-card" key={selectedPermission.id}>
+    {error ? <p role="alert">{error}<ContentButton type="button" onClick={() => refresh.current()}>{t("检查状态")}</ContentButton></p> : null}
+    {reviewing.map(item => <Card className="permission-card permission-reviewing" key={item.id} role="status"><header><LoaderCircle size={16} /><strong>{t("AI 正在审批命令")}</strong></header><pre>{operation(item)}</pre></Card>)}
+    {!selectedPermission && waiting.length ? <div className="permission-next"><ShieldCheck size={16} aria-hidden="true" /><span>{t("另有 {0} 项待确认", [waiting.length])}</span><ContentButton type="button" disabled={pending} onClick={() => setSelection({ owner, id: waiting[0].id })}>{t("查看下一项")}<ChevronRight size={14} aria-hidden="true" /></ContentButton></div> : null}
+    {selectedPermission ? <Card role="article" className="permission-card" key={selectedPermission.id}>
       <header><ShieldCheck size={16} aria-hidden="true" /><strong>{t(selectedPermission.tool === "github_publish" ? "推送 GitHub" : selectedPermission.tool === "github_checkout" ? "拉取 GitHub 仓库" : selectedPermission.tool === "bash" ? "执行命令" : selectedPermission.tool === "write" || selectedPermission.tool === "edit" ? "修改文件" : selectedPermission.tool === "read" ? "读取敏感文件" : "需要你的确认")}</strong>{waiting.length > 1 ? <small className="permission-remaining">{t("另有 {0} 项待确认", [waiting.length - 1])}</small> : null}</header>
       {selectedPermission.tool === "github_publish" ? <>
         <dl className="github-publish-target"><div><dt>{t("仓库")}</dt><dd>{String(selectedPermission.summary.repository || "—")}</dd></div><div><dt>{t("分支")}</dt><dd>{String(selectedPermission.summary.branch || "—")}</dd></div></dl>
         {selectedPermission.summary.summary ? <pre>{String(selectedPermission.summary.summary)}</pre> : null}
-        <details className="github-publish-details"><summary>{t("发布详情")}</summary><code>{String(selectedPermission.summary.proposal_id || "")}<br />{String(selectedPermission.summary.digest || "")}</code></details>
+        <Collapsible className="github-publish-details" trigger={t("发布详情")} defaultIsOpen={false}><code>{String(selectedPermission.summary.proposal_id || "")}<br />{String(selectedPermission.summary.digest || "")}</code></Collapsible>
       </> : <pre>{operation(selectedPermission)}</pre>}
       {selectedPermission.review_reason ? <p className="permission-review-reason">{t(selectedPermission.review_reason)}</p> : null}
       {selectedPermission.tool === "github_publish" ? <p>{t("此操作将发布已预览的变更，并可能创建 PR；请确认仓库和分支。")}</p> : <div className="permission-operation-meta"><small>{t("仅允许这次操作")}</small>{typeof selectedPermission.summary.content_bytes === "number" ? <small>{t("将写入 {0} 字节", [selectedPermission.summary.content_bytes])}</small> : null}</div>}
-      <div className="permission-actions"><button type="button" className="permission-primary" disabled={pending} onClick={() => void respond(selectedPermission, "once")}>{t("允许一次")}</button>
-        <button type="button" disabled={pending} onClick={() => void respond(selectedPermission, "reject")}>{t("拒绝")}</button>
-        {selectedPermission.tool !== "github_publish" && (selectedPermission.allow_run || selectedPermission.tool === "bash") ? <details className="permission-grants"><summary aria-disabled={pending} onClick={event => { if (pending) event.preventDefault(); }}>{t("更多授权")}<ChevronRight size={13} aria-hidden="true" /></summary><div><p>{t("以下授权仅用于当前任务。")}</p>{selectedPermission.allow_run ? <button type="button" disabled={pending} onClick={() => void respond(selectedPermission, "run")}>{t("本次任务允许此类操作")}</button> : null}{selectedPermission.tool === "bash" ? <button type="button" disabled={pending} onClick={() => void respond(selectedPermission, "full")}>{t("本次任务完全访问")}</button> : null}</div></details> : null}
+      <div className="permission-actions"><ContentButton type="button" className="permission-primary" disabled={pending} onClick={() => void respond(selectedPermission, "once")}>{t("允许一次")}</ContentButton>
+        <ContentButton type="button" disabled={pending} onClick={() => void respond(selectedPermission, "reject")}>{t("拒绝")}</ContentButton>
+        {selectedPermission.tool !== "github_publish" && (selectedPermission.allow_run || selectedPermission.tool === "bash") ? <Collapsible className="permission-grants" trigger={t("更多授权")} defaultIsOpen={false} isDisabled={pending}><div className="permission-grants-actions"><p>{t("以下授权仅用于当前任务。")}</p>{selectedPermission.allow_run ? <ContentButton type="button" disabled={pending} onClick={() => void respond(selectedPermission, "run")}>{t("本次任务允许此类操作")}</ContentButton> : null}{selectedPermission.tool === "bash" ? <ContentButton type="button" disabled={pending} onClick={() => void respond(selectedPermission, "full")}>{t("本次任务完全访问")}</ContentButton> : null}</div></Collapsible> : null}
       </div>
-    </article> : null}
+    </Card> : null}
   </section> : null}
-    {history.length ? <ConversationRecord slot="permissions"><details className="permission-history"><summary>{t("审批记录")} · {history.length}</summary>{history.map(item => <p key={item.id}><code>{operation(item)}</code> · {item.decision_source === "llm" ? t("AI 审批") : t("操作审批")} · {t(item.status === "approved" ? "已允许" : item.status === "rejected" ? "已拒绝" : "已取消")}{item.review_reason ? <small className="permission-review-reason">{t(item.review_reason)}</small> : null}</p>)}</details></ConversationRecord> : null}
+    {history.length ? <ConversationRecord slot="permissions"><Collapsible className="permission-history" chevronPosition="start" trigger={`${t("审批记录")} · ${history.length}`} defaultIsOpen={false}>{history.map(item => <p key={item.id}><code>{operation(item)}</code> · {item.decision_source === "llm" ? t("AI 审批") : t("操作审批")} · {t(item.status === "approved" ? "已允许" : item.status === "rejected" ? "已拒绝" : "已取消")}{item.review_reason ? <small className="permission-review-reason">{t(item.review_reason)}</small> : null}</p>)}</Collapsible></ConversationRecord> : null}
   </>;
 }

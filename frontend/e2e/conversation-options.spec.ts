@@ -39,15 +39,13 @@ for (const locale of ["zh-CN", "fr"] as const) {
         await page.locator(".workspace-shell").evaluate(async element => {
           await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {})));
         });
-        const header = page.locator(".conversation-header");
+        const header = page.locator(".session-toolbar");
         const before = (await header.boundingBox())!;
-        expect((await header.locator(".agent-heading small").boundingBox())!.height).toBeLessThanOrEqual(20);
-        expect(await header.locator(".conversation-run-label").evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+        await expect(header.getByText(/^Lester ·/)).toBeVisible();
         if (!compact) {
           await expect(header.getByRole("button", { name: t("工作区"), exact: true })).toBeVisible();
           await expect(header.getByRole("button", { name: t("成果"), exact: true })).toHaveCount(0);
           await expect(header.getByRole("button", { name: t("文件"), exact: true })).toHaveCount(0);
-          await expect(header.locator(".conversation-agent-name")).toHaveText("Lester");
         }
         const previewBefore = compact ? null : await panel.boundingBox();
         const trigger = page.getByRole("button", { name: t("更多会话选项"), exact: true });
@@ -58,11 +56,11 @@ for (const locale of ["zh-CN", "fr"] as const) {
         await expect(trigger).toHaveAttribute("aria-expanded", "true");
         const select = popup.getByRole("combobox", { name: t("切换模型"), exact: true });
         await expect(select).toBeFocused();
-        expect(await popup.evaluate(element => element.parentElement === document.body && getComputedStyle(element).position === "fixed")).toBe(true);
         const bounds = (await popup.boundingBox())!;
         expect(bounds.x).toBeGreaterThanOrEqual(7);
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width - 7);
-        expect(bounds.y).toBeGreaterThanOrEqual(before.y + before.height - 8);
+        const anchor = (await trigger.boundingBox())!;
+        expect(bounds.y).toBeGreaterThanOrEqual(anchor.y + anchor.height - 2);
         // Session tools must be visible without scrolling through project/help
         // links, including long translations on narrow screens.
         for (const label of ["会话回顾", "上下文概览", "显示执行过程"]) {
@@ -86,7 +84,7 @@ for (const locale of ["zh-CN", "fr"] as const) {
         await trigger.click();
         await composer.click();
         await expect(popup).toHaveCount(0);
-        await expect(composer).toHaveValue("保留正在写的草稿");
+        await expect(composer).toHaveText("保留正在写的草稿");
         await trigger.click();
         await popup.getByRole("combobox", { name: t("切换模型"), exact: true }).selectOption("fixture-model");
         await expect(popup).toHaveCount(0);

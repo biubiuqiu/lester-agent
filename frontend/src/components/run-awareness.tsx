@@ -1,8 +1,16 @@
 "use client";
+import { ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
-
-
-import { AlertCircle, ArrowRight, Bell, LoaderCircle, RotateCcw, X } from "lucide-react";
+import { Button } from "@astryxdesign/core/Button";
+import { Toast } from "@astryxdesign/core/Toast";
+import { StatusDot } from "@astryxdesign/core/StatusDot";
+import { Card } from "@astryxdesign/core/Card";
+import { ChatSystemMessage } from "@astryxdesign/core/Chat";
+import { CodeBlock } from "@astryxdesign/core/CodeBlock";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Text } from "@astryxdesign/core/Text";
+import { AlertCircle, ArrowRight, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ConversationRunStatus } from "@/lib/api";
 import { activityLabel } from "@/lib/activity-label";
@@ -24,11 +32,11 @@ export function ConversationRunMark({ status, unread }: { status: ConversationRu
   const t = useT();
 
   if (status === "running" || status === "cancelling") {
-    return <span className={`conversation-run-mark ${status}`} title={status === "cancelling" ? t("正在停止") : t("正在工作")}><LoaderCircle /></span>;
+    return <span className={`conversation-run-mark ${status}`} title={status === "cancelling" ? t("正在停止") : t("正在工作")}><Spinner size="sm" shade="subtle" aria-hidden /></span>;
   }
   if (unread) {
     const label = unread.kind === "failed" ? t("有一个后台任务需要查看") : t("有一个后台任务已完成");
-    return <span className={`conversation-unread-dot ${unread.kind}`} title={label} role="status" aria-label={label} />;
+    return <span role="status" aria-label={label}><StatusDot variant={unread.kind === "failed" ? "error" : "success"} label={label} /></span>;
   }
   return null;
 }
@@ -37,17 +45,13 @@ export function RunNoticeToast({ notice, onOpen, onDismiss }: { notice: RunNotic
   const t = useT();
 
   const failed = notice.kind === "failed";
-  return (
-    <aside className={`run-notice ${notice.kind}`} role={failed ? "alert" : "status"} aria-live={failed ? "assertive" : "polite"}>
-      <span className="run-notice-icon"><Bell /></span>
-      <button type="button" className="run-notice-copy" onClick={onOpen}>
-        <strong>{failed ? t("后台任务需要查看") : t("后台任务已完成")}</strong>
-        <small>{notice.title}</small>
-      </button>
-      <button type="button" className="run-notice-open" onClick={onOpen}><T>{"打开"}</T></button>
-      <button type="button" className="run-notice-dismiss" onClick={onDismiss} aria-label={t("关闭提醒")}><X /></button>
-    </aside>
-  );
+  return <aside className="run-notice" role={failed ? "alert" : "status"}>
+    <Toast type={failed ? "error" : "info"} isAutoHide autoHideDuration={7000} onDismiss={onDismiss}
+      body={<ContentButton type="button" className="run-notice-copy" onClick={onOpen}>
+        {t(failed ? "后台任务需要查看" : "后台任务已完成")} · {notice.title}
+      </ContentButton>}
+      endContent={<Button type="button" label={t("打开")} size="sm" variant="ghost" onClick={onOpen} />} />
+  </aside>;
 }
 
 export function AgentActivityIndicator({ agent, state, runId, events }: { agent: string; state: ActivityState; runId?: string; events: RunEvent[] }) {
@@ -67,10 +71,9 @@ export function AgentActivityIndicator({ agent, state, runId, events }: { agent:
   const label = useMemo(() => activityLabel(state, latest, t), [state, latest, t]);
 
   return (
-    <div className={`agent-activity-indicator ${state}`} >
-      <span className="activity-pulse" aria-hidden><i /><i /><i /></span>
-      <span className="agent-activity-copy"><strong role="status" aria-live="polite">{label}</strong><small aria-label={t("{0} 任务耗时", [agent])} aria-live="off">· {elapsed}</small></span>
-    </div>
+    <ChatSystemMessage className="agent-activity-indicator" icon={<Spinner size="sm" shade="subtle" aria-hidden />}>
+      <span role="status">{label}</span>{" · "}<span aria-label={t("{0} 任务耗时", [agent])}>{elapsed}</span>
+    </ChatSystemMessage>
   );
 }
 
@@ -80,17 +83,17 @@ export function RunFailureRecovery({ reason, lastPrompt, onPrepare, stopped }: {
   const retryPrompt = lastPrompt?.trim();
   const continuePrompt = t("请检查当前会话目录里已经产生的结果，从上次中断处继续；不要重复已经成功完成的步骤。");
   return (
-    <section className="run-recovery" aria-label={t("任务恢复选项")}>
-      <span className="run-recovery-icon"><AlertCircle /></span>
-      <div className="run-recovery-copy">
-        <strong>{t(stopped ? "已停止" : "这次任务没有完成")}</strong><p><T>{"先检查现有结果，再决定是否继续；重试可能重复已执行的操作。"}</T></p>
-        <details><summary><T>{"查看原因"}</T></summary><code>{reason}</code></details>
-      </div>
+    <Card variant="muted" className="run-recovery" role="region" aria-label={t("任务恢复选项")}>
+      <Text type="supporting" weight="semibold"><span className="tool-activity-label"><AlertCircle size={15} aria-hidden />{t(stopped ? "已停止" : "这次任务没有完成")}</span></Text>
+      <Text type="supporting"><T>{"先检查现有结果，再决定是否继续；重试可能重复已执行的操作。"}</T></Text>
+      <Collapsible defaultIsOpen={false} trigger={t("查看原因")}>
+        <CodeBlock code={reason} title={t("错误详情")} size="sm" width="100%" hasLanguageLabel={false} hasLineNumbers={false} maxHeight={180} />
+      </Collapsible>
       <div className="run-recovery-actions">
-        {retryPrompt ? <button type="button" onClick={() => onPrepare(retryPrompt)} title={t("填入输入框，确认后再发送")}><RotateCcw /><T>{"重试原任务"}</T></button> : null}
-        <button type="button" onClick={() => onPrepare(continuePrompt)} title={t("填入输入框，确认后再发送")}><T>{"从当前结果继续"}</T><ArrowRight /></button>
+        {retryPrompt ? <ContentButton type="button" onClick={() => onPrepare(retryPrompt)} title={t("填入输入框，确认后再发送")}><RotateCcw /><T>{"重试原任务"}</T></ContentButton> : null}
+        <ContentButton type="button" onClick={() => onPrepare(continuePrompt)} title={t("填入输入框，确认后再发送")}><T>{"从当前结果继续"}</T><ArrowRight /></ContentButton>
       </div>
-    </section>
+    </Card>
   );
 }
 

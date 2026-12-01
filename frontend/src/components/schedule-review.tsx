@@ -1,5 +1,6 @@
 "use client";
 
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { CalendarClock } from "lucide-react";
 import Link from "next/link";
 import { useI18n } from "./i18n";
@@ -27,13 +28,13 @@ export function ScheduleReview({ preview, action, receipt = false }: { preview: 
     <p className="schedule-timing">{cadence}<span>{preview.timezone}</span></p>
     <p className="schedule-project">{t("项目")} · {preview.project_name}</p>
     {!receipt && (preview.next_run_at || !preview.enabled) ? <p className="schedule-next">{preview.enabled ? t("下次：{0}", [stamp(preview.next_run_at!)]) : t("已暂停")}</p> : null}
-    <details className="schedule-config"><summary>{t("任务内容与配置")}</summary><p>{preview.prompt}</p><dl>
+    <Collapsible className="schedule-config" defaultIsOpen={false} trigger={<>{t("任务内容与配置")}</>}><p>{preview.prompt}</p><dl>
       <dt>{t("模型")}</dt><dd>{preview.model_name}</dd>
       <dt>Agent</dt><dd>{preview.agent_slug}</dd>
       <dt>{t("权限")}</dt><dd>{t(({ standard: "默认权限", auto: "自动审批", full: "完全访问权限" })[preview.permission_mode])}</dd>
       <dt>{t("确认后状态")}</dt><dd>{t(preview.enabled ? "已启用" : "已暂停")}</dd>
       {preview.cron ? <><dt>Cron</dt><dd><code>{preview.cron}</code></dd></> : null}
-    </dl></details>
+    </dl></Collapsible>
     {!receipt ? <p className="schedule-note">{t(action === "pause" ? "暂停会取消尚未开始的触发，已启动的任务继续执行。" : !preview.enabled ? "任务将保持暂停，启用后才会触发。" : "到时在独立会话中执行；不会继承当前聊天的文件、附件或引用。")}</p> : <Link href="/app/settings/automations">{t("管理定时任务")}</Link>}
   </div>;
 }

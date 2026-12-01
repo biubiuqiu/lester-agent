@@ -1,6 +1,11 @@
+import { loadAstryxMessages } from "@/lib/i18n/astryx";
 import { getI18n } from "@/lib/i18n/server";
 import { I18nProvider } from "@/components/i18n";
 import type { Metadata } from "next";
+import "@astryxdesign/core/reset.css";
+import "@astryxdesign/core/astryx.css";
+import "@astryxdesign/theme-neutral/theme.css";
+import "@astryxdesign/theme-neutral/fonts.css";
 import "./design-tokens.css";
 import "./globals.css";
 import "./native-shell.css";
@@ -37,4 +42,4 @@ import "./project-workbench.css";
 import "./conversation-focus.css";
 import "@xterm/xterm/css/xterm.css";
 export const metadata:Metadata={title:"Lester",description:"Open-source AI Agent Workspace"};
-export default async function RootLayout({children}:{children:React.ReactNode}){const {locale,messages}=await getI18n();return <html lang={locale} suppressHydrationWarning><body><I18nProvider locale={locale} messages={messages}><NativeShellBridge />{children}</I18nProvider></body></html>}
+export default async function RootLayout({children}:{children:React.ReactNode}){const {locale,messages}=await getI18n();const astryxMessages=await loadAstryxMessages(locale);return <html lang={locale} data-astryx-theme="neutral" data-theme="light" suppressHydrationWarning><body><I18nProvider locale={locale} messages={messages} astryxMessages={astryxMessages}><NativeShellBridge />{children}</I18nProvider></body></html>}

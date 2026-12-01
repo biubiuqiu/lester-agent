@@ -1,7 +1,13 @@
 "use client";
+import { Banner } from "@astryxdesign/core/Banner";
+
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Dialog } from "@astryxdesign/core/Dialog";
+import { ActionButton, ContentButton } from "@/components/action-button";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { BookOpen, Check, ChevronRight, ExternalLink, LoaderCircle, RefreshCw, X } from "lucide-react";
+import { BookOpen, Check, ExternalLink, LoaderCircle, RefreshCw, X } from "lucide-react";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import { appAuthorizationURL, appProviders, parseAppConnections, type AppConnection, type AppProvider } from "@/lib/app-connections";
@@ -32,7 +38,7 @@ export function AppConnections() {
   const [connections, setConnections] = useState<AppConnection[] | null>(null), [loading, setLoading] = useState(true);
   const [error, setError] = useState(""), [loadError, setLoadError] = useState(""), [notice, setNotice] = useState<{ kind: "connected" | "disconnected"; provider: AppProvider } | null>(null);
   const [busy, setBusy] = useState<AppProvider | "">(""), [selected, setSelected] = useState<AppConnection | null>(null), [dialogError, setDialogError] = useState(""), [invalidRevisions, setInvalidRevisions] = useState<Partial<Record<AppProvider, number>>>({});
-  const mounted = useRef(true), generation = useRef(0), pending = useRef(false), dialog = useRef<HTMLDialogElement>(null), trigger = useRef<HTMLElement | null>(null);
+  const mounted = useRef(true), generation = useRef(0), pending = useRef(false), trigger = useRef<HTMLElement | null>(null);
   const cards = useRef<Partial<Record<AppProvider, HTMLElement>>>({});
   const initialResult = useRef<{ connected: string; error: string } | null>(null);
   const resultCaptured = useRef(false);
@@ -83,14 +89,13 @@ export function AppConnections() {
   }, [load]);
   useEffect(() => {
     if (!selected) return;
-    const element = dialog.current, cardMap = cards.current; element?.showModal();
+    const cardMap = cards.current;
     return () => {
-      element?.close();
       const origin = trigger.current;
       const card = cardMap[selected.provider];
       // A successful disconnect removes its trigger. Keep keyboard users on
       // the same app; native shells may need the card when Connect is disabled.
-      const target = origin?.isConnected && !origin.hasAttribute("disabled") ? origin : card?.querySelector<HTMLButtonElement>("button:not(:disabled)") || card;
+      const target = origin?.isConnected && !origin.hasAttribute("disabled") ? origin : card?.querySelector<HTMLButtonElement>("footer button:not(:disabled)") || card;
       target?.focus({ preventScroll: true });
     };
   }, [selected]);
@@ -134,9 +139,9 @@ export function AppConnections() {
     } finally { pending.current = false; if (mounted.current) setBusy(""); }
   }
   return <div className="app-connections-page">
-    <header className="settings-heading"><div><h1>{t("应用连接")}</h1><p>{t("连接工作应用，按授权读取资料或开展 GitHub 代码任务。")}</p></div><button type="button" className="icon-button" aria-label={t("刷新连接状态")} title={t("刷新连接状态")} disabled={loading || !!busy} onClick={() => void refresh()}><RefreshCw size={17} /></button></header>
+    <header className="settings-heading"><div><h1>{t("应用连接")}</h1><p>{t("连接工作应用，按授权读取资料或开展 GitHub 代码任务。")}</p></div><ContentButton type="button" className="icon-button" aria-label={t("刷新连接状态")} title={t("刷新连接状态")} disabled={loading || !!busy} onClick={() => void refresh()}><RefreshCw size={17} /></ContentButton></header>
     <div className="app-connections-intro"><span className="app-readonly"><Check size={13} />{t("资料读取")}</span><Link href="/docs/connections#app-connections" target="_blank" rel="noopener noreferrer"><BookOpen size={14} />{t("连接帮助")}</Link></div>
-    {visibleError ? <p className="settings-error" role="alert">{t(visibleError)} <button type="button" className="text-button" disabled={loading || !!busy} onClick={() => void refresh()}>{t("刷新状态")}</button></p> : null}
+    {visibleError ? <Banner className="settings-error" status="error" role="alert" title={t(visibleError)} endContent={<ActionButton label={t("刷新状态")} variant="ghost" type="button" className="text-button" isDisabled={loading || !!busy} onClick={() => void refresh()} />} /> : null}
     {notice ? <p className="app-connection-notice" role="status"><Check size={15} />{t(notice.kind === "connected" ? "{0} 已连接" : "已断开 {0}", [t(names[notice.provider])])}</p> : null}
     {native ? <p className="app-connections-hint">{t("请在浏览器版中授权应用，完成后 App 会同步连接。")}</p> : null}
     {loading && !connections ? <p className="app-connections-loading" role="status"><LoaderCircle size={17} />{t("正在读取应用连接…")}</p> : connections ? <div className="app-connections-grid" aria-busy={loading}>
@@ -148,24 +153,24 @@ export function AppConnections() {
           <header><span className="app-connector-logo"><AppConnectorIcon provider={provider} /></span><div><h2>{t(names[provider])}</h2><span className={`app-connection-state${ready ? " connected" : ""}`}>{t(!item.configured ? "管理员配置后即可连接" : ready ? "已连接" : item.status === "reauthorization_required" ? "需要重新授权" : "未连接")}</span></div></header>
           <p className="app-connection-description">{t(descriptions[provider])}</p>
           {linked && item.account_name ? <p className="app-connection-account" title={item.account_name}>{item.account_name}</p> : null}
-          <footer><button type="button" className={ready ? "text-button" : "secondary-button"} disabled={!!busy || invalid || !item.configured || native} onClick={() => void connect(item)}>{busy === provider ? <LoaderCircle size={14} className="spin" /> : <ExternalLink size={14} />}{t(busy === provider ? "正在处理…" : linked ? "重新连接" : "连接")}</button>{linked ? <button type="button" className="text-button" disabled={!!busy || invalid} onClick={event => { trigger.current = event.currentTarget; setDialogError(""); setSelected(item); }}>{t("断开")}</button> : null}</footer>
-          {provider === "github" ? <details className="app-github-code">
-            <summary><ChevronRight className="app-disclosure-icon" size={13} aria-hidden="true" />{t("代码任务")}{ready && item.github_code_enabled ? <span><Check size={12} />{t("已开启")}</span> : null}</summary>
+          <footer><ActionButton label={t(busy === provider ? "正在处理…" : linked ? "重新连接" : "连接")} variant={ready ? "ghost" : "secondary"} icon={busy === provider ? <LoaderCircle size={14} className="spin" /> : <ExternalLink size={14} />} isDisabled={!!busy || invalid || !item.configured || native} onClick={() => void connect(item)} />{linked ? <ActionButton label={t("断开")} variant="ghost" type="button" className="text-button" isDisabled={!!busy || invalid} onClick={event => { trigger.current = event.currentTarget; setDialogError(""); setSelected(item); }} /> : null}</footer>
+          {provider === "github" ? <Collapsible className="app-github-code" defaultIsOpen={false} chevronPosition="start"
+            trigger={<>{t("代码任务")} {ready && item.github_code_enabled ? <Badge variant="success" label={t("已开启")} /> : null}</>}>
             <p>{t("在已授权仓库中修改代码、运行测试并推送分支或创建 PR。")}</p>
             <p>{t("代码任务需要 GitHub App 的仓库内容和 PR 读写权限；实际可用范围以安装授权和仓库权限为准。")}</p>
-            <div><button type="button" className="secondary-button" disabled={!!busy || invalid || !item.configured || native} onClick={() => void connect(item, true)}>{t(item.github_code_enabled ? "重新授权代码任务" : "授权代码任务")}</button><Link href="/docs/connections#github-code" target="_blank" rel="noopener noreferrer">{t("使用帮助")}</Link></div>
-          </details> : null}
-          {linked && item.scopes.length ? <details className="app-connection-scopes"><summary><ChevronRight className="app-disclosure-icon" size={13} aria-hidden="true" />{t("查看授权范围")}</summary><p>{item.scopes.join(" · ")}</p></details> : null}
+            <div className="app-github-code-actions"><ActionButton label={t(item.github_code_enabled ? "重新授权代码任务" : "授权代码任务")} variant="secondary" type="button" isDisabled={!!busy || invalid || !item.configured || native} onClick={() => void connect(item, true)} /><Link href="/docs/connections#github-code" target="_blank" rel="noopener noreferrer">{t("使用帮助")}</Link></div>
+          </Collapsible> : null}
+          {linked && item.scopes.length ? <Collapsible className="app-connection-scopes" defaultIsOpen={false} chevronPosition="start" trigger={t("查看授权范围")}><p>{item.scopes.join(" · ")}</p></Collapsible> : null}
         </article>;
       })}
     </div> : null}
     <p className="app-connections-hint">{t("应用授权独立于 Lester 登录。GitHub 可单独开启代码任务；其他应用仅搜索和读取，不会发送内容。")}</p>
-    {selected ? <dialog ref={dialog} className="app-disconnect-dialog" aria-labelledby="app-disconnect-title" onCancel={event => { event.preventDefault(); close(); }}>
-      <header><h2 id="app-disconnect-title">{t("断开 {0}？", [t(names[selected.provider])])}</h2><button type="button" className="icon-button" aria-label={t("关闭")} disabled={!!busy} onClick={close}><X size={17} /></button></header>
+    {selected ? <Dialog className="app-disconnect-dialog" isOpen purpose="form" width={460} maxHeight="calc(100dvh - 24px)" aria-label={t("断开 {0}？", [t(names[selected.provider])])} onOpenChange={open => { if (!open) close(); }}>
+      <header><h2>{t("断开 {0}？", [t(names[selected.provider])])}</h2><ContentButton type="button" className="icon-button" aria-label={t("关闭")} disabled={!!busy} onClick={close}><X size={17} /></ContentButton></header>
       {selected.account_name ? <p className="app-connection-account" title={selected.account_name}>{selected.account_name}</p> : null}
       <p>{t("Lester 将删除保存的授权凭证并停止新的读取，不会删除应用中的内容。")}</p><p className="app-connections-hint">{t("如需撤销服务商端的应用授权，请到该应用的授权设置中操作。")}</p>
-      {visibleDialogError ? <p className="settings-error" role="alert">{t(visibleDialogError)}</p> : null}
-      <footer><button type="button" className="secondary-button" disabled={!!busy} onClick={close}>{t(needsReview ? "关闭并查看" : "取消")}</button><button type="button" className="primary-button" disabled={!!busy || needsReview} onClick={() => void disconnect()}>{t(busy ? "正在处理…" : "确认断开")}</button></footer>
-    </dialog> : null}
+      {visibleDialogError ? <Banner className="settings-error" status="error" role="alert" title={t(visibleDialogError)} /> : null}
+      <footer><ActionButton label={t(needsReview ? "关闭并查看" : "取消")} variant="secondary" type="button" isDisabled={!!busy} onClick={close} /><ActionButton label={t(busy ? "正在处理…" : "确认断开")} variant="primary" type="button" isDisabled={!!busy || needsReview} onClick={() => void disconnect()} /></footer>
+    </Dialog> : null}
   </div>;
 }

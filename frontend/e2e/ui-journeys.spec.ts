@@ -59,8 +59,8 @@ test("continue modifying cannot overwrite a newer draft from another browser tab
     const other = await context.newPage(); await other.goto(source); await other.getByRole("textbox", { name: "消息输入框", exact: true }).fill("另一个标签页里刚写好的新草稿");
     await page.bringToFront(); await project(page, info.project.name === "mobile");
     await page.getByRole("button", { name: "继续修改项目成果 官网 0", exact: true }).click();
-    await expect(page).toHaveURL(source); await expect(input).toHaveValue("另一个标签页里刚写好的新草稿"); await expect(page.locator(".file-reference")).toContainText("index.html");
-    await other.close(); await page.reload(); await expect(input).toHaveValue("另一个标签页里刚写好的新草稿");
+    await expect(page).toHaveURL(source); await expect(input).toHaveText("另一个标签页里刚写好的新草稿"); await expect(page.locator(".file-reference")).toContainText("index.html");
+    await other.close(); await page.reload(); await expect(input).toHaveText("另一个标签页里刚写好的新草稿");
     expect(api.unexpected).toEqual([]); expect(api.mutations).toEqual([]);
   } finally { await api.close(); }
 });
@@ -77,7 +77,7 @@ test("failed conversation reads stop loading and retry only the read without los
     await expect(page.getByText("正在载入对话…", { exact: true })).toHaveCount(0);
     const retry = page.locator(".workspace-error").getByRole("button", { name: "重试", exact: true }); await expect(retry).toBeEnabled();
     await page.screenshot({ path: info.outputPath("conversation-retry.png") });
-    fail = false; const before = reads; await retry.click(); await expect(input).toHaveValue("重试后保留的草稿"); expect(reads).toBe(before + 1);
+    fail = false; const before = reads; await retry.click(); await expect(input).toHaveText("重试后保留的草稿"); expect(reads).toBe(before + 1);
     await expect(page.locator(".workspace-error")).toHaveCount(0); expect(api.mutations).toEqual([]); expect(api.unexpected).toEqual([]);
   } finally { await api.close(); }
 });
@@ -87,7 +87,15 @@ test("workspace bootstrap failures have a usable retry instead of a blank home",
   await context.route("**/api/v1/projects", route => route.fulfill(fail ? { status: 503, json: { error: "测试：项目服务暂时不可用" } } : { json: { projects: [{ id: "fixture-project", name: "个人项目", is_default: true, pinned: false, conversation_count: 1, created_at: "2026-10-17T09:00:00Z" }] } }));
   try {
     await page.goto("/app/new"); await expect(page.locator(".workspace-error")).toContainText("测试：项目服务暂时不可用"); await expect(page.getByText("正在载入对话…", { exact: true })).toHaveCount(0);
+    const outcome = (resource: string) => page.evaluate(resource => {
+      const entries = performance.getEntriesByName(`lester.workspace.${resource}`, "measure") as PerformanceMeasure[];
+      return entries.length === 1 && entries[0].duration >= 0 ? entries[0].detail.outcome : null;
+    }, resource);
+    for (const resource of ["projects", "bootstrap"]) expect(await outcome(resource)).toBe("error");
     fail = false; await page.locator(".workspace-error").getByRole("button", { name: "重试", exact: true }).click(); await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toBeVisible();
+    for (const resource of ["me", "conversations", "projects", "model-deployments", "bootstrap"]) {
+      expect(await outcome(resource)).toBe("ok");
+    }
     expect(api.mutations).toEqual([]); expect(api.unexpected).toEqual([]);
   } finally { await api.close(); }
 });
@@ -100,7 +108,7 @@ test("switching settings sections retains the original project and its draft", a
     await page.locator(".settings-sidebar nav").getByRole("button", { name: "Skill 广场", exact: true }).click();
     await expect(page).toHaveURL("/app/settings/skills?returnTo=%2Fapp%2Fp%2Ffixture-project");
     await page.locator(".settings-sidebar nav").getByRole("button", { name: "个人资料", exact: true }).click();
-    await page.getByRole("button", { name: "返回工作区", exact: true }).click(); await expect(page).toHaveURL("/app/p/fixture-project"); await expect(input).toHaveValue("属于这个项目的任务草稿");
+    await page.getByRole("button", { name: "返回工作区", exact: true }).click(); await expect(page).toHaveURL("/app/p/fixture-project"); await expect(input).toHaveText("属于这个项目的任务草稿");
     expect(api.mutations).toEqual([]); expect(api.unexpected).toEqual([]);
   } finally { await api.close(); }
 });
@@ -119,15 +127,15 @@ test("short viewport keeps question choices readable beside a queue and long mes
     // Check actual readable content rather than an arbitrary container height:
     // the heading and a complete choice must fit before any manual scrolling.
     await expect.poll(() => page.locator(".question-body").evaluate(node => {
-      const body = node.getBoundingClientRect(), heading = node.querySelector("h3")!.getBoundingClientRect(), choice = node.querySelector(".interaction-option")!.getBoundingClientRect();
+      const body = node.getBoundingClientRect(), heading = node.querySelector("h3")!.getBoundingClientRect(), choice = node.querySelector("[data-choice]")!.getBoundingClientRect();
       return heading.top >= body.top - 1 && choice.bottom <= body.bottom + 1;
     })).toBe(true);
-    for (const selector of [".question-footer", ".compose-actions", ".stop-button"]) {
-      const box = await page.locator(selector).boundingBox(); expect(box!.y).toBeGreaterThanOrEqual(0); expect(box!.y + box!.height).toBeLessThanOrEqual(521);
+    for (const control of [page.locator(".question-footer"), page.locator(".compose-actions"), page.getByRole("button", { name: "停止生成", exact: true })]) {
+      await expect(control).toBeInViewport({ ratio: 0.99 });
     }
     await page.screenshot({ path: info.outputPath("short-question-with-queue.png") });
     await page.getByRole("checkbox", { name: /消息队列/ }).check(); await page.getByRole("button", { name: "提交回答", exact: true }).click();
-    await expect(page.locator(".question-card")).toHaveCount(0); await expect(input).toHaveValue(draft); expect(answers).toBe(1); expect(api.mutations).toEqual([]); expect(api.unexpected).toEqual([]);
+    await expect(page.locator(".question-card")).toHaveCount(0); await expect(input).toHaveText(draft); expect(answers).toBe(1); expect(api.mutations).toEqual([]); expect(api.unexpected).toEqual([]);
   } finally { await api.close(); }
 });
 
@@ -136,15 +144,24 @@ test("avatar cropping supports cancel, keyboard adjustments and one explicit upl
   await context.route("**/api/v1/me/avatar", route => { uploads++; expect(route.request().method()).toBe("POST"); return route.fulfill({ json: { user_id: "22222222-2222-4222-8222-222222222222", workspace_id: "fixture-workspace", email: "browser@example.test", display_name: "浏览器测试", avatar_key: "forest", role: "member", email_verified: true, has_password: true } }); });
   try {
     await page.goto("/app/settings/profile"); await expect(page.getByLabel("称呼", { exact: true })).toHaveValue("浏览器测试");
+    const themes = page.getByRole("radiogroup", { name: "选择头像主题" });
+    const forest = themes.getByRole("radio", { name: "森林", exact: true });
+    const ocean = themes.getByRole("radio", { name: "海洋", exact: true });
+    await forest.press("ArrowRight");
+    await expect(ocean).toBeChecked();
+    await expect(ocean).toBeFocused();
+    await ocean.press("ArrowLeft");
+    await expect(forest).toBeChecked();
+    expect(uploads).toBe(0);
     const png = await page.evaluate(() => { const canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 320; const paint = canvas.getContext("2d")!; paint.fillStyle = "#34533c"; paint.fillRect(0, 0, 640, 320); paint.fillStyle = "#e4eadb"; paint.fillRect(320, 0, 320, 320); return canvas.toDataURL("image/png").split(",")[1]; });
-    const upload = page.getByLabel("上传头像图片", { exact: true }), photo = { name: "test-avatar.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") };
+    const upload = page.locator("input#avatar-upload"), photo = { name: "test-avatar.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") };
     await upload.setInputFiles(photo); const dialog = page.getByRole("dialog", { name: "裁剪头像", exact: true }); await expect(dialog.getByRole("button", { name: "保存头像", exact: true })).toBeEnabled();
     await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0); expect(uploads).toBe(0);
     await upload.setInputFiles(photo); await expect(dialog.getByRole("button", { name: "旋转", exact: true })).toBeEnabled();
     await dialog.getByRole("button", { name: "旋转", exact: true }).click();
-    await dialog.getByRole("slider", { name: "缩放", exact: true }).fill("2"); await dialog.getByRole("img").focus(); await page.keyboard.press("ArrowRight");
+    await dialog.getByRole("slider", { name: "缩放", exact: true }).press("ArrowRight"); await dialog.getByRole("img").focus(); await page.keyboard.press("ArrowRight");
     await page.screenshot({ path: info.outputPath("avatar-crop.png") });
-    await dialog.getByRole("button", { name: "保存头像", exact: true }).click(); await expect(dialog).toHaveCount(0); await expect(page.getByRole("status")).toContainText("图片头像已保存"); expect(uploads).toBe(1); expect(api.unexpected).toEqual([]);
+    await dialog.getByRole("button", { name: "保存头像", exact: true }).click(); await expect(dialog).toHaveCount(0); await expect(page.locator(".account-feedback")).toContainText("图片头像已保存"); expect(uploads).toBe(1); expect(api.unexpected).toEqual([]);
   } finally { await api.close(); }
 });
 
@@ -174,7 +191,7 @@ test("terminal input, control keys, focus escape and reconnection work inside th
     await page.screenshot({ path: info.outputPath("terminal-connected.png") });
     sockets[0].close({ code: 1000, reason: "Fixture shell ended" }); await expect(panel.locator(".terminal-connection")).toHaveText("已断开");
     await panel.getByRole("button", { name: "重新连接", exact: true }).click(); await expect(panel.locator(".terminal-connection")).toHaveText("已连接"); expect(sockets).toHaveLength(2);
-    await panel.getByRole("button", { name: info.project.name === "mobile" ? "返回对话" : "关闭工作区面板", exact: true }).click(); await expect(draft).toHaveValue("终端操作时保留的聊天草稿");
+    await panel.getByRole("button", { name: info.project.name === "mobile" ? "返回对话" : "关闭工作区面板", exact: true }).click(); await expect(draft).toHaveText("终端操作时保留的聊天草稿");
     expect(api.unexpected).toEqual([]); expect(api.mutations).toEqual([]);
   } finally { await api.close(); }
 });

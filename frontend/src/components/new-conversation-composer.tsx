@@ -1,21 +1,32 @@
 "use client";
+import { FileInput } from "@astryxdesign/core/FileInput";
+import { DraftSendButton } from "./chat-draft-input";
+
+import { ActionButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
+
 import { ContextInput, useContextReferences } from "./context-input";
-import { FloatingPopover } from "./floating-popover";
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { Text } from "@astryxdesign/core/Text";
+import { Grid } from "@astryxdesign/core/Grid";
+import { VStack, HStack } from "@astryxdesign/core/Layout";
+import { ClickableCard } from "@astryxdesign/core/ClickableCard";
+import { Selector } from "@astryxdesign/core/Selector";
+import { Check, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight, ChevronDown, Send } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { useAnimatedLayout } from "@astryxdesign/core/hooks";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { api, type Agent, type Conversation, type Deployment, type UserProfile } from "@/lib/api";
-import { pastedImageFiles } from "@/lib/clipboard";
 import { appendAttachments } from "@/lib/attachments";
 import { PendingAttachments } from "./pending-attachments";
 import { readView, updateView, viewKey } from "@/lib/conversation-view-state";
 import { mentionPayload } from "@/lib/mentions";
 import { startConversation } from "@/lib/start-conversation";
-import { useComposerDock, useComposerMotion } from "./composer-motion";
 import { PermissionMode } from "./permission-mode";
 import { ProductGlyph } from "./product-glyph";
 
@@ -38,34 +49,25 @@ export function NewConversationComposer({ deployments, user, projectId, projectN
   useEffect(() => { updateView(storageKey,{agentSlug}); }, [storageKey,agentSlug]);
   const selectedAgent = agents.find(a=>a.slug===agentSlug);
   const [busy, setBusy] = useState(false);
-  const composeBox = useRef<HTMLDivElement>(null);
-  const capturePosition = useComposerDock(busy, composeBox);
-  const { handoff } = useComposerMotion();
-  useEffect(() => {
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const cancel = () => { if (media.matches) composeBox.current?.getAnimations().forEach(animation => animation.cancel()); };
-    media.addEventListener("change", cancel);
-    return () => media.removeEventListener("change", cancel);
-  }, []);
   const [error, setError] = useState("");
   const [attachmentNotice, setAttachmentNotice] = useState("");
   const submitting = useRef(false);
   const mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   const input = useRef<HTMLInputElement>(null);
-  const messageInput = useRef<HTMLTextAreaElement>(null);
-  const examplesDisclosure = useRef<HTMLDetailsElement>(null);
+  const messageInput = useRef<HTMLDivElement>(null);
+  const landing = useRef<HTMLDivElement>(null);
+  const animatedLayout = useAnimatedLayout({ containerRef: landing });
+  const [examplesOpen, setExamplesOpen] = useState(false);
   useEffect(() => { if (!busy && error) messageInput.current?.focus({ preventScroll: true }); }, [busy, error]);
   const returnTo = projectId ? `/app/p/${encodeURIComponent(projectId)}` : "/app";
   const modelSettingsURL = `/app/settings/models?returnTo=${encodeURIComponent(returnTo)}`;
   function chooseExample(prompt: string) {
-    if (examplesDisclosure.current) examplesDisclosure.current.open = false;
+    setExamplesOpen(false);
     setText(prompt);
     updateView(storageKey, { text: prompt });
     messageInput.current?.focus();
-    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      try { composeBox.current?.animate([{ boxShadow: "0 0 0 5px #52755d18" }, { boxShadow: "0 0 0 0px #52755d00" }], { duration: 420, easing: "ease-out" }); } catch { /* Visual feedback never changes the draft or sends it. */ }
-    }
+
   }
   const hasDraft = Boolean(text.trim() || files.length || contexts.length || missing.length);
   const examples = [
@@ -86,7 +88,6 @@ export function NewConversationComposer({ deployments, user, projectId, projectN
     if (text.trim() === "/recap") { setError(t("请在已有会话中使用 /recap。")); return; }
     if (submitting.current || (!text.trim() && !files.length) || !model) return;
     submitting.current = true;
-    capturePosition();
     setBusy(true); setError("");
     let created: Conversation | undefined;
     const clear = () => {
@@ -105,7 +106,6 @@ export function NewConversationComposer({ deployments, user, projectId, projectN
       updateView(viewKey(user.user_id, user.workspace_id, conversation.id), { contexts: [], text: "", files: [], missingFiles: [], sendNotice: "" });
       clear();
       if (mounted.current) {
-        if (composeBox.current) handoff(conversation.id, composeBox.current);
         router.push(`/app/c/${conversation.id}`);
       }
     } catch (reason) {
@@ -114,32 +114,29 @@ export function NewConversationComposer({ deployments, user, projectId, projectN
         updateView(viewKey(user.user_id, user.workspace_id, created.id), { sendNotice: t("会话已创建，但首条消息未确认发送成功：{0}。草稿已保留，请先检查消息和运行状态，再决定是否重新发送。", [t(message)]) });
         clear();
         if (mounted.current) {
-          if (composeBox.current) handoff(created.id, composeBox.current);
           router.push(`/app/c/${created.id}`);
         }
       } else {
-        capturePosition();
         setError(message);
         submitting.current = false; setBusy(false);
       }
     }
   }
 
-  return <div className={`new-chat-home ${busy ? "composer-docked" : ""}`}><div className="new-chat-content">
-    {projectName?<p className="new-project-context"><Link href={`/app/p/${projectId}/overview`} aria-label={t("打开项目 {0}", [projectName])}>{projectName}</Link></p>:null}
-    <h1>{t("有什么想交给 {0}？", [selectedAgent?.builtin ? t(selectedAgent.name) : selectedAgent?.name || "Lester"])}</h1>
+  return <div className="new-chat-home" ref={landing}><VStack gap={8} className="chat-landing-content">
+    <VStack gap={1}><HStack gap={2} vAlign="center"><Sparkles size={20} />{projectName?<Text type="large"><Link href={`/app/p/${projectId}/overview`} aria-label={t("打开项目 {0}", [projectName])}>{projectName}</Link></Text>:null}</HStack>
+    <Text type="display-2" as="h1">{t("有什么想交给 {0}？", [selectedAgent?.builtin ? t(selectedAgent.name) : selectedAgent?.name || "Lester"])}</Text></VStack>
     <form className="composer new-chat-composer" onSubmit={submit} aria-label={t("开始新对话")} aria-busy={busy}>
       {busy ? <p role="status" className="composer-status active"><T>{"正在创建会话并发送消息…"}</T></p> : null}
-      <div className="compose-box" ref={composeBox}>
-        {missing.length ? <p className="draft-attachment-notice" role="status"><T>{"请重新选择刷新前的附件："}</T>{missing.join("、")}<button type="button" onClick={() => { setMissing([]); updateView(storageKey, { missingFiles: [] }); }}><T>{"知道了"}</T></button></p> : null}
-        <PendingAttachments files={files} disabled={busy} onRemove={index => { changeFiles(files.filter((_, i) => i !== index)); setAttachmentNotice(""); }} />
+      <div className="compose-box">
+        {missing.length ? <p className="draft-attachment-notice" role="status"><T>{"请重新选择刷新前的附件："}</T>{missing.join("、")}<ActionButton label={t("知道了")} variant="ghost" type="button" onClick={() => { setMissing([]); updateView(storageKey, { missingFiles: [] }); }} /></p> : null}
         {attachmentNotice ? <p className="attachment-notice" role="status">{attachmentNotice}</p> : null}
-        <ContextInput draftKey={storageKey} inputRef={messageInput} references={contexts} onReferences={setContexts} rows={3} autoFocus aria-label={t("消息输入框")} placeholder={t("描述你的目标，上传文件或粘贴图片…")} value={text} disabled={busy} onText={(value) => { setText(value); updateView(storageKey, { text: value }); }} onPaste={(event) => { const images = pastedImageFiles(event); if (images.length) { event.preventDefault(); addFiles(images); } }} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); event.currentTarget.form?.requestSubmit(); } }} onUpload={() => input.current?.click()} menuTools={<AgentPicker agents={agents} selected={agentSlug} disabled={busy} onSelect={value => { setAgentSlug(value); updateView(storageKey, { agentSlug: value }); }} />} tools={<>
+        <ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={busy} onRemove={index => { changeFiles(files.filter((_, i) => i !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} inputRef={messageInput} references={contexts} onReferences={setContexts} autoFocus aria-label={t("消息输入框")} placeholder={t("描述你的目标，上传文件或粘贴图片…")} value={text} disabled={busy} onText={(value) => { setText(value); updateView(storageKey, { text: value }); }} onFiles={addFiles} onUpload={() => input.current?.click()} menuTools={<AgentPicker agents={agents} selected={agentSlug} disabled={busy} onSelect={value => { setAgentSlug(value); updateView(storageKey, { agentSlug: value }); }} />} sendButton={<DraftSendButton aria-label={t("发送消息")} disabled={busy || !model || (!text.trim() && !files.length)} />} tools={<>
 
-          <input ref={input} type="file" multiple hidden onChange={(event) => { addFiles(Array.from(event.target.files || [])); event.target.value = ""; }} />
+          <div hidden><FileInput ref={input} label={t("添加附件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div>
           <PermissionMode mode={permissionMode} disabled={busy} onChange={mode => { setPermissionMode(mode); updateView(storageKey, { permissionMode: mode }); }} />
-          <label className="model-selector composer-model"><select aria-label={t("当前模型")} value={model} disabled={busy || !deployments.length} onChange={(event) => setModel(event.target.value)}>{!deployments.length ? <option value=""><T>{"请先配置模型"}</T></option> : null}{deployments.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select><ChevronDown /></label>
-          <button className="send-button" aria-label={t("发送消息")} disabled={busy || !model || (!text.trim() && !files.length)}><Send /></button>
+          <Selector label={t("当前模型")} containerClassName="composer-model-picker" isLabelHidden variant="ghost" size="sm" isDisabled={busy || !deployments.length} value={model} onChange={setModel} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} />
+
         </>} />
       </div>
       <div className="new-chat-options">
@@ -148,26 +145,28 @@ export function NewConversationComposer({ deployments, user, projectId, projectN
       {error ? <p role="alert" className="compose-error">{t(error)}</p> : null}
       {!deployments.length ? <div className="model-setup-prompt"><div><strong><T>{"再准备一个模型，就可以开始了"}</T></strong><p><T>{"连接你的模型服务，或使用管理员提供的共享模型。你的草稿会保留。"}</T></p></div><Link className="primary-button" href={modelSettingsURL}><T>{"配置第一个模型"}</T><ArrowRight size={16} /></Link></div> : null}
     </form>
-    <div className="home-task-examples">{hasDraft ? <details ref={examplesDisclosure} className="task-examples" onKeyDown={event => {
-      if (event.key === "Escape") {
-        event.preventDefault();
-        event.currentTarget.open = false;
-        event.currentTarget.querySelector("summary")?.focus();
-      }
-    }}><summary><T>{"试试一个任务"}</T><ChevronDown size={15} aria-hidden="true" /></summary><div aria-label={t("任务示例")}>{examples.map(({ title, prompt }) => <button type="button" key={title} disabled={busy} onClick={() => chooseExample(prompt)}>{title}</button>)}</div></details> : <div className="task-suggestions" role="group" aria-label={t("任务示例")}>{examples.map(({ title, label, prompt, icon }) => <button type="button" key={title} disabled={busy} aria-label={title} title={title} onClick={() => chooseExample(prompt)}><ProductGlyph kind={icon} size={18} />{label}</button>)}</div>}</div>
-  </div></div>;
+    <div className="home-task-examples">{hasDraft ? <Collapsible animatedLayout={animatedLayout} className="task-examples" trigger={t("试试一个任务")} isOpen={examplesOpen} onOpenChange={setExamplesOpen} onKeyDown={event => {
+      if (event.key !== "Escape" || !examplesOpen) return;
+      event.preventDefault();
+      event.stopPropagation();
+      setExamplesOpen(false);
+      event.currentTarget.querySelector<HTMLElement>(".astryx-collapsible-trigger")?.focus();
+    }}><div className="task-example-buttons" role="group" aria-label={t("任务示例")}>{examples.map(({ title, prompt }) => <ActionButton label={title} size="sm" key={title} isDisabled={busy} onClick={() => chooseExample(prompt)} />)}</div></Collapsible> : <Grid columns={{minWidth: 180}} gap={3} role="group" aria-label={t("任务示例")}>{examples.map(({ title, label, prompt, icon }) => <ClickableCard key={title} label={title} variant="muted" padding={3} onClick={() => chooseExample(prompt)}>
+      <VStack gap={1}><ProductGlyph kind={icon} size={18} /><Text type="label">{title}</Text><Text type="supporting" color="secondary">{label}</Text></VStack>
+    </ClickableCard>)}</Grid>}</div>
+  </VStack></div>;
 }
 
 function AgentPicker({ agents, selected, disabled, onSelect }: { agents: Agent[]; selected: string; disabled: boolean; onSelect: (slug: string) => void }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
-  const anchor = useRef<HTMLButtonElement>(null);
-  const id = useId();
+  const name = (agent: Agent) => agent.builtin ? t(agent.name) : agent.name;
   const agent = agents.find(item => item.slug === selected);
-  return <><button type="button" ref={anchor} className="composer-agent-picker" disabled={disabled || !agents.length} aria-label={t("选择 Agent")} aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen(value => !value)}><ProductGlyph kind="agent" size={17} />{agent?.builtin ? t(agent.name) : agent?.name || "Lester"}<ChevronDown size={13} /></button>
-    {open ? <FloatingPopover anchor={anchor} className="composer-agent-popover" onClose={reason => { setOpen(false); if (reason === "escape") anchor.current?.focus(); }}>
-      <div id={id}><label className="field"><T>{"选择 Agent"}</T><select autoFocus aria-label={t("选择 Agent")} value={selected} onChange={event => { onSelect(event.target.value); setOpen(false); anchor.current?.focus(); }}>{agents.map(item => <option key={item.id} value={item.slug}>{item.builtin ? t(item.name) : item.name}</option>)}</select></label>
-        <Link href={`/app/agents/${encodeURIComponent(selected)}`}><T>{"了解这个 Agent"}</T></Link><Link href="/app/agents"><T>{"管理 Agent"}</T></Link>
-      </div>
-    </FloatingPopover> : null}</>;
+  return <DropdownMenu placement="above" button={{ label: t("选择 Agent"), children: agent ? name(agent) : "Lester",
+    variant: "ghost", size: "sm", isDisabled: disabled || !agents.length, icon: <ProductGlyph kind="agent" size={17} /> }}
+    items={[
+      ...agents.map(item => ({ label: name(item), endContent: item.slug === selected ? <Check size={16} /> : undefined, onClick: () => onSelect(item.slug) })),
+      { type: "divider" },
+      { label: t("了解这个 Agent"), href: `/app/agents/${encodeURIComponent(selected)}` },
+      { label: t("管理 Agent"), href: "/app/agents" },
+    ]} />;
 }

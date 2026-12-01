@@ -14,7 +14,7 @@ function play(element: HTMLElement, frames: Keyframe[], options: KeyframeAnimati
 }
 
 type Handoff = { id: string; fromPath: string; ghost?: HTMLElement; source: HTMLElement; visibility: string; timer: number };
-type Motion = { handoff: (id: string, box: HTMLElement) => void; arrive: (id: string, box: HTMLElement, input: HTMLTextAreaElement | null) => void };
+type Motion = { handoff: (id: string, box: HTMLElement) => void; arrive: (id: string, box: HTMLElement, input: HTMLElement | null) => void };
 const MotionContext = createContext<Motion>({ handoff: () => {}, arrive: () => {} });
 
 // The app layout survives navigation. Keep only a noninteractive visual copy
@@ -61,7 +61,7 @@ export function ComposerMotionProvider({ children }: { children: ReactNode }) {
     }
     pending.current = { id, fromPath: window.location.pathname, ghost, source: box, visibility, timer: window.setTimeout(clear, 6000) };
   }, [clear]);
-  const arrive = useCallback((id: string, box: HTMLElement, input: HTMLTextAreaElement | null) => {
+  const arrive = useCallback((id: string, box: HTMLElement, input: HTMLElement | null) => {
     const entry = pending.current;
     if (!entry || entry.id !== id) return;
     const active = document.activeElement;
@@ -113,8 +113,14 @@ export function useComposerDock(busy: boolean, box: RefObject<HTMLDivElement | n
     previous.current = null;
     animation.current?.cancel();
     if (!element || !from || reducedMotion()) return;
-    animation.current = play(element, [{ transform: invert(from, element.getBoundingClientRect()) }, { transform: "none" }], { duration, easing });
-    return () => animation.current?.cancel();
+    const dock = play(element, [{ transform: invert(from, element.getBoundingClientRect()) }, { transform: "none" }], { duration, easing: "ease-in-out" });
+    if (!dock) return;
+    animation.current = dock;
+    // Hold the measured start position while React commits the input and its actions.
+    dock.pause();
+    dock.currentTime = 0;
+    const frame = requestAnimationFrame(() => dock.play());
+    return () => { cancelAnimationFrame(frame); dock.cancel(); };
   }, [busy, box]);
   return capture;
 }

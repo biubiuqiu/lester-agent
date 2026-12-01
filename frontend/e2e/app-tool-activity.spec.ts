@@ -1,6 +1,5 @@
 import { test as base, expect } from "@playwright/test";
 import { WorkspaceApi, conversationId } from "./workspace-api";
-import { openConversationRecords } from "./conversation-controls";
 
 const test = base.extend<{ api: WorkspaceApi }>({ api: async ({ context, page }, run) => {
  const api = new WorkspaceApi(), errors: string[] = [];
@@ -20,13 +19,42 @@ test("app tool progress names search and read accurately without cluttering the 
  await page.goto(`/app/c/${conversationId}`);
  const input = page.getByRole("textbox",{name:"消息输入框",exact:true}); await input.fill("保留我的追问草稿");
  await expect(page.locator(".conversation-stream")).toContainText("交付日期是 10 月 30 日");
- await expect(page.locator(".conversation-stream .tool-activity")).toHaveCount(0);
- await openConversationRecords(page);
- const records = page.locator(".conversation-records");
- const group = records.locator(".process-group"); if (await group.count()) await group.first().locator(":scope > summary").click();
- await expect(records.locator(".tool-activity > summary")).toHaveText(["已完成：查看应用连接","已完成：搜索应用","已完成：读取应用"]);
- const search = records.locator(".tool-activity").filter({hasText:"已完成：搜索应用"}); await search.locator(":scope > summary").click();
- await expect(search).toContainText("gmail · search · newer_than:7d"); await expect(search).toContainText("仅返回了部分资料。"); await expect(search).not.toContainText("命令输出已截断"); await expect(search.locator("pre")).toHaveCount(0);
- await expect(input).toHaveValue("保留我的追问草稿"); expect(api.mutations).toEqual([]);
+ const group = page.locator(".conversation-stream .astryx-chat-tool-calls");
+ const toggle = group.locator(":scope > [role=button]");
+ await expect(toggle).toBeVisible();
+ await expect(toggle).toHaveAttribute("aria-expanded", "false");
+ await toggle.press("Enter");
+ await expect(toggle).toContainText("工具操作 · 3");
+ await expect(group.getByText("已完成：查看应用连接", { exact: true })).toBeVisible();
+ const search = group.getByRole("button", { name: /已完成：搜索应用/ });
+ await search.press("Space");
+ await expect(group.locator(".astryx-code-block").filter({ hasText: "gmail · search · newer_than:7d" })).toBeVisible();
+ await expect(group).toContainText("仅返回了部分资料。"); await expect(group).not.toContainText("命令输出已截断");
+ await expect(page.locator(".conversation-records .astryx-chat-tool-calls")).toHaveCount(0);
+ await expect(input).toHaveText("保留我的追问草稿"); expect(api.mutations).toEqual([]);
  await page.screenshot({path:info.outputPath("app-tool-progress.png"),fullPage:true});
+});
+
+test("a live tool expands inline and receives streaming output without losing its selection or draft", async ({ page, api }, info) => {
+ await page.goto("/app/new");
+ const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+ await input.fill("检查项目说明");
+ await input.press("Enter");
+ await expect(page).toHaveURL(`/app/c/${conversationId}`);
+ await expect.poll(() => api.streamCount).toBeGreaterThan(0);
+ await input.fill("问题解决后再发送这条补充");
+ api.toolEvent("TOOL_STARTED", { tool: "bash", tool_call_id: "fixture-tool", arguments: '{"command":"printf fixture"}' });
+ const call = page.locator(".conversation-stream .astryx-chat-tool-calls");
+ await expect(call).toHaveClass(/running/);
+ const toggle = call.getByRole("button", { name: /正在：运行命令/ });
+ await toggle.press("Enter");
+ await expect(call.locator(".astryx-code-block")).toContainText("printf fixture");
+ api.toolEvent("COMMAND_OUTPUT", { tool_call_id: "fixture-tool", stdout: "fixture output\n", stderr: "" });
+ await expect(call.locator(".astryx-code-block").filter({ hasText: "fixture output" })).toBeVisible();
+ await expect(toggle).toBeFocused();
+ await page.screenshot({ path: info.outputPath("tool-running-inline.png") });
+ api.toolEvent("TOOL_COMPLETED", { tool: "bash", tool_call_id: "fixture-tool", result: { stdout: "fixture output\n", exit_code: 0 } });
+ await expect(call.getByRole("button", { name: /已完成：运行命令/ })).toBeFocused();
+ await expect(call.locator(".astryx-code-block").filter({ hasText: "fixture output" })).toHaveCount(1);
+ await expect(input).toHaveText("问题解决后再发送这条补充");
 });

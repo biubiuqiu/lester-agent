@@ -1,126 +1,51 @@
 "use client";
-import { useT } from "@/components/i18n";
 
-
-import { startTransition, useEffect, useMemo, useState, type CSSProperties } from "react";
-import type { ThemedToken } from "@shikijs/core";
-import { highlightSource, type SyntaxLanguage } from "@/lib/syntax-highlighter";
-import { usePreviewScroll } from "./use-preview-scroll";
+import { sourceLanguage } from "@/lib/source-language";
+import { CodeBlock } from "@astryxdesign/core/CodeBlock";
+import { useMemo } from "react";
+import { useT } from "./i18n";
+import { CopyButton } from "./copy-button";
 import { SelectionQuote } from "./selection-quote";
+import { usePreviewScroll } from "./use-preview-scroll";
 
 const maxRenderedLines = 3000;
-const languageByExtension: Record<string, SyntaxLanguage> = {
-  c: "c",
-  cc: "cpp",
-  conf: "ini",
-  cpp: "cpp",
-  css: "css",
-  env: "dotenv",
-  go: "go",
-  h: "c",
-  hpp: "cpp",
-  htm: "html",
-  html: "html",
-  ini: "ini",
-  java: "java",
-  js: "javascript",
-  jsx: "jsx",
-  json: "json",
-  md: "markdown",
-  mjs: "javascript",
-  php: "php",
-  properties: "properties",
-  py: "python",
-  rb: "ruby",
-  rs: "rust",
-  scss: "scss",
-  sh: "bash",
-  sql: "sql",
-  toml: "toml",
-  ts: "typescript",
-  tsx: "tsx",
-  xml: "xml",
-  yaml: "yaml",
-  yml: "yaml",
-};
+const codeViewport = "[data-scroll-axis]";
+
+function lineAt(node: Node) {
+  const element = node instanceof Element ? node : node.parentElement;
+  return element?.closest<HTMLElement>("[data-line]");
+}
+
+function selectionText(range: Range) {
+  const start = lineAt(range.startContainer), end = lineAt(range.endContainer);
+  if (!start || !end) return "";
+  const code = start.closest("code");
+  if (!code?.contains(end)) return "";
+  return Array.from(code.querySelectorAll("[data-line]"))
+    .filter(line => range.intersectsNode(line))
+    .map(line => {
+      const selected = document.createRange();
+      selected.selectNodeContents(line);
+      if (line === start) selected.setStart(range.startContainer, range.startOffset);
+      if (line === end) selected.setEnd(range.endContainer, range.endOffset);
+      return selected.toString();
+    }).join("\n");
+}
 
 export function SourcePreview({ content, fileName, storageKey = "", filePath = fileName, active = true }: { content: string; fileName: string; storageKey?: string; filePath?: string; active?: boolean }) {
   const t = useT();
-
-  const scroll = usePreviewScroll(storageKey, `source:${filePath}`, active);
+  const scroll = usePreviewScroll<HTMLPreElement>(storageKey, `source:${filePath}`, active, codeViewport);
   const lines = useMemo(() => content.split("\n"), [content]);
-  const source = useMemo(() => lines.slice(0, maxRenderedLines).join("\n"), [lines]);
-  const fallbackLines = useMemo<ThemedToken[][]>(() => source.split("\n").map((line) => [{ content: line, offset: 0 }]), [source]);
-  const language = languageByExtension[fileExtension(fileName)];
-  const [highlighted, setHighlighted] = useState<{ language: SyntaxLanguage; source: string; lines: ThemedToken[][] } | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    if (!language) return () => { active = false; };
-
-    const timer = window.setTimeout(() => {
-      void highlightSource(source, language)
-        .then((tokens) => {
-          if (active) startTransition(() => setHighlighted({ language, source, lines: tokens }));
-        })
-        .catch(() => {
-          // Plain text remains visible when a grammar cannot be loaded or parsed.
-        });
-    }, 0);
-
-    return () => {
-      active = false;
-      window.clearTimeout(timer);
-    };
-  }, [language, source]);
-
-  // A file may not have a registered syntax language. In that case `language`
-  // is undefined while the highlighter state is still empty; keep rendering
-  // the plain-text fallback instead of dereferencing `highlighted.source`.
-  const renderedLines =
-    highlighted && language && highlighted.language === language && highlighted.source === source
-      ? highlighted.lines
-      : fallbackLines;
+  const truncated = lines.length > maxRenderedLines;
+  const source = useMemo(() => truncated ? lines.slice(0, maxRenderedLines).join("\n") : content, [content, lines, truncated]);
   function selectionSource(range: Range) {
-    const element = (node: Node) => node.nodeType === Node.ELEMENT_NODE ? node as Element : node.parentElement;
-    const start = element(range.startContainer)?.closest<HTMLElement>(".file-source-line")?.dataset.line;
-    const end = element(range.endContainer)?.closest<HTMLElement>(".file-source-line")?.dataset.line;
+    const start = lineAt(range.startContainer)?.dataset.line, end = lineAt(range.endContainer)?.dataset.line;
     return start && end ? `${filePath}:${start}–${end}` : filePath;
   }
-  function selectionText(range: Range) {
-    const fragment = range.cloneContents();
-    fragment.querySelectorAll("[data-line-number]").forEach(node => node.remove());
-    fragment.querySelectorAll(".file-source-line").forEach(node => node.append(document.createTextNode("\n")));
-    return fragment.textContent || "";
-  }
-  return <SelectionQuote source={selectionSource} extractText={selectionText}><div ref={scroll} className="file-source-scroll" aria-label={t("{0} 源代码", [fileName])}>
-    <div className="file-source-code">
-      {renderedLines.map((tokens, lineIndex) => <div className="file-source-line" data-line={lineIndex + 1} key={lineIndex}>
-        <span data-line-number="true">{lineIndex + 1}</span>
-        <code>{tokens.length === 0
-          ? " "
-          : tokens.map((token, tokenIndex) => <span key={`${lineIndex}-${tokenIndex}`} style={tokenStyle(token)}>{token.content || " "}</span>)}</code>
-      </div>)}
-    </div>
-    {lines.length > maxRenderedLines ? <p className="file-source-truncated">{t("仅显示前 {0} 行，共 {1} 行。", [maxRenderedLines, lines.length])}</p> : null}
-  </div></SelectionQuote>;
-}
-
-function tokenStyle(token: ThemedToken): CSSProperties {
-  const decorations: string[] = [];
-  if (token.fontStyle && (token.fontStyle & 4) !== 0) decorations.push("underline");
-  if (token.fontStyle && (token.fontStyle & 8) !== 0) decorations.push("line-through");
-  return {
-    color: token.color,
-    backgroundColor: token.bgColor,
-    fontStyle: token.fontStyle && (token.fontStyle & 1) !== 0 ? "italic" : undefined,
-    fontWeight: token.fontStyle && (token.fontStyle & 2) !== 0 ? 700 : undefined,
-    textDecoration: decorations.length > 0 ? decorations.join(" ") : undefined,
-  };
-}
-
-function fileExtension(path: string) {
-  const name = path.split("/").at(-1) || "";
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
+  return <SelectionQuote source={selectionSource} extractText={selectionText}>
+    <CodeBlock ref={scroll} className="file-source-scroll" aria-label={t("{0} 源代码", [fileName])}
+      code={source} language={sourceLanguage(fileName)} hasLanguageLabel={false} title={fileName} container="section" width="100%" size="sm" hasLineNumbers hasCopyButton={!truncated}
+      endContent={truncated ? <CopyButton text={content} label={t("复制源码")} compact /> : undefined} />
+    {truncated && <p className="file-source-truncated">{t("仅显示前 {0} 行，共 {1} 行。", [maxRenderedLines, lines.length])}</p>}
+  </SelectionQuote>;
 }

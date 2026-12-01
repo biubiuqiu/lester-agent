@@ -1,9 +1,14 @@
 "use client";
+
+import { NativeSelect } from "@/components/ui/native-select";
+import { usePopover } from "@astryxdesign/core/Popover";
+import { FormTextInput } from "@/components/form-field";
+import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
-import { useId, useRef, useState, type ReactNode } from "react";
-import { ChevronRight, MoreHorizontal, Pin, Plus, Search, X } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ChevronRight, MoreHorizontal, Pin, Plus, Search } from "lucide-react";
 import { ProjectRulesEditor } from "./project-rules";
 import { ProjectIcon, ConversationIcon } from "./workspace-icons";
 import { ProductGlyph } from "./product-glyph";
@@ -122,8 +127,8 @@ export function ProjectRail({
   return (
     <div className="project-rail project-tree-rail">
       {rulesProject ? <ProjectRulesEditor project={rulesProject} onClose={() => setRulesProject(null)} /> : null}
-      <label className="conversation-search"><Search /><input value={search} onChange={e => onSearch(e.target.value)} placeholder={t("搜索会话")} aria-label={t("搜索会话")} />{search ? <button type="button" onClick={() => onSearch("")} aria-label={t("清空会话搜索")}><X /></button> : null}</label>
-      <div className="tree-section-heading"><span>{searching ? t("搜索结果") : t("项目与会话")}</span><button className="rail-icon" aria-label={t("新建项目")} disabled={!!busy} onClick={() => { setEditing(""); setName(""); setError(""); }}><Plus size={15} /></button></div>
+      <FormTextInput className="conversation-search" startIcon={<Search size={15} />} hasClear label={t("搜索会话")} isLabelHidden value={search} onChange={e => onSearch(e.target.value)} placeholder={t("搜索会话")} />
+      <div className="tree-section-heading"><span>{searching ? t("搜索结果") : t("项目与会话")}</span><ActionButton label={t("新建项目")} variant="ghost" icon={<Plus size={15} />} isIconOnly className="rail-icon" isDisabled={!!busy} onClick={() => { setEditing(""); setName(""); setError(""); }} /></div>
       {error ? (
         <p className="rail-error" role="alert">
           {t(error)}
@@ -137,24 +142,14 @@ export function ProjectRail({
             void saveProject(editing);
           }}
         >
-          <label>
-            {editing ? t("重命名项目") : t("新建项目")}
-            <input
-              autoFocus
+          <FormTextInput label={editing ? t("重命名项目") : t("新建项目")} autoFocus
               value={name}
               maxLength={80}
               aria-label={t("项目名称")}
-              onChange={(e) => setName(e.target.value)}
-            />
-          </label>
+              onChange={(e) => setName(e.target.value)} />
           <div>
-            <button disabled={!!busy || !name.trim()}><T>{"保存"}</T></button>
-            <button
-              type="button"
-              disabled={!!busy}
-              onClick={() => setEditing(null)}
-            >
-              <T>{"取消"}</T></button>
+            <ActionButton label={t("保存")} variant="ghost" isDisabled={!!busy || !name.trim()} type="submit" />
+            <ActionButton label={t("取消")} variant="ghost" type="button" isDisabled={!!busy} onClick={() => setEditing(null)} />
           </div>
         </form>
       ) : null}
@@ -169,34 +164,32 @@ export function ProjectRail({
             const limit = searching || showAll[project.id] ? items.length : Math.max(5, currentIndex + 1);
             return <li key={project.id} className={`tree-project ${selectedProject === project.id ? "is-current" : ""}`}>
               <div className="tree-project-row">
-                <button className="tree-project-toggle" aria-label={t("{0}项目 {1}", [opened ? t("收起") : t("展开"), project.name])} aria-expanded={opened} onClick={() => setCollapsed(prev => ({ ...prev, [project.id]: opened }))}>
-                  <ChevronRight className={opened ? "tree-chevron expanded" : "tree-chevron"} size={12} />
-                </button>
-                <button type="button" className="tree-project-link" aria-label={t("打开项目 {0}", [project.name])} aria-current={projectPage && selectedProject === project.id ? "page" : undefined} onClick={() => onProject(project.id)}>
+                <ActionButton label={t("{0}项目 {1}", [opened ? t("收起") : t("展开"), project.name])} variant="ghost" icon={<ChevronRight className={opened ? "tree-chevron expanded" : "tree-chevron"} size={12} />} isIconOnly className="tree-project-toggle" aria-expanded={opened} onClick={() => setCollapsed(prev => ({ ...prev, [project.id]: opened }))} />
+                <ContentButton type="button" className="tree-project-link" aria-label={t("打开项目 {0}", [project.name])} aria-current={projectPage && selectedProject === project.id ? "page" : undefined} onClick={() => onProject(project.id)}>
                   <span className="tree-project-icon"><ProjectIcon size={17} personal={project.is_default} /></span>
                   <span className="tree-project-name" title={project.name}>{project.name}</span>
                   {project.pinned ? <Pin size={11} /> : null}
                   <small>{items.length}</small>
-                </button>
-                <button className="rail-icon tree-new" aria-label={t("在 {0} 中新建会话", [project.name])} title={t("新建会话")} onClick={() => { setCollapsed(prev => ({ ...prev, [project.id]: false })); onNew(project.id); }}><Plus size={14} /></button>
+                </ContentButton>
+                <ActionButton label={t("在 {0} 中新建会话", [project.name])} variant="ghost" icon={<Plus size={14} />} isIconOnly className="rail-icon tree-new" tooltip={t("新建会话")} onClick={() => { setCollapsed(prev => ({ ...prev, [project.id]: false })); onNew(project.id); }} />
                 <RailActions label={t("项目 {0} 的操作", [project.name])}>
-                  <button disabled={!!busy} onClick={() => setRulesProject(project)}>{t("项目规则")}</button>
-                  <button disabled={!!busy} onClick={() => void pinProject(project)}>{project.pinned ? t("取消项目置顶") : t("置顶项目")}</button>
-                  <button disabled={!!busy} onClick={() => { setEditing(project.id); setName(project.name); }}><T>{"重命名项目"}</T></button>
+                  <ActionButton label={t("项目规则")} variant="ghost" isDisabled={!!busy} onClick={() => setRulesProject(project)} />
+                  <ActionButton label={project.pinned ? t("取消项目置顶") : t("置顶项目")} variant="ghost" isDisabled={!!busy} onClick={() => void pinProject(project)} />
+                  <ActionButton label={t("重命名项目")} variant="ghost" isDisabled={!!busy} onClick={() => { setEditing(project.id); setName(project.name); }} />
                 </RailActions>
               </div>
               {opened ? <ul className="tree-conversations" aria-label={t("{0}中的会话", [project.name])}>
                 {items.slice(0, limit).map(c => <li key={c.id} className={`tree-conversation ${c.id === currentId ? "active" : ""} ${c.agent_slug === "agent-designer" ? "is-designer" : ""}`}>
-                  <button className="tree-conversation-link" title={c.title} aria-current={c.id === currentId ? "page" : undefined} onClick={() => onOpen(c.id)}>
-                    {c.agent_slug === "agent-designer" ? <ProductGlyph kind="designer" size={14} /> : <ConversationIcon size={14} />}<span>{c.title}</span>{c.pinned ? <Pin size={10} /> : null}<ConversationRunMark status={c.run_status} unread={unread[c.id]} />
-                  </button>
+                  <ActionButton className="tree-conversation-link" variant="ghost" label={c.title} tooltip={c.title} aria-current={c.id === currentId ? "page" : undefined} onClick={() => onOpen(c.id)}
+                    icon={c.agent_slug === "agent-designer" ? <ProductGlyph kind="designer" size={14} /> : <ConversationIcon size={14} />}
+                    endContent={<>{c.pinned ? <Pin size={10} /> : null}<ConversationRunMark status={c.run_status} unread={unread[c.id]} /></>} />
                   <RailActions label={t("会话 {0} 的操作", [c.title])}>
-                    <button disabled={!!busy} onClick={() => void organize(c, { pinned: !c.pinned })}>{c.pinned ? t("取消会话置顶") : t("置顶会话")}</button>
-                    <label><T>{"移动到项目"}</T><select aria-label={t("移动会话 {0}", [c.title])} disabled={!!busy} value={c.project_id} onChange={e => void organize(c, { project_id: e.target.value })}>{sorted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
+                    <ActionButton label={c.pinned ? t("取消会话置顶") : t("置顶会话")} variant="ghost" isDisabled={!!busy} onClick={() => void organize(c, { pinned: !c.pinned })} />
+                    <label><T>{"移动到项目"}</T><NativeSelect aria-label={t("移动会话 {0}", [c.title])} disabled={!!busy} value={c.project_id} onChange={e => void organize(c, { project_id: e.target.value })}>{sorted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</NativeSelect></label>
                   </RailActions>
                 </li>)}
-                {!items.length ? <li className="tree-empty"><button onClick={() => onNew(project.id)}><T>{"开始第一个会话"}</T></button></li> : null}
-                {items.length > 5 && !searching ? <li><button className="tree-show-more" onClick={() => setShowAll(prev => ({ ...prev, [project.id]: !prev[project.id] }))}>{showAll[project.id] ? t("收起历史会话") : t("查看全部 {0} 个会话", [items.length])}</button></li> : null}
+                {!items.length ? <li className="tree-empty"><ActionButton label={t("开始第一个会话")} variant="ghost" onClick={() => onNew(project.id)} /></li> : null}
+                {items.length > 5 && !searching ? <li><ActionButton label={showAll[project.id] ? t("收起历史会话") : t("查看全部 {0} 个会话", [items.length])} variant="ghost" className="tree-show-more" onClick={() => setShowAll(prev => ({ ...prev, [project.id]: !prev[project.id] }))} /></li> : null}
               </ul> : null}
             </li>;
           })}
@@ -207,20 +200,11 @@ export function ProjectRail({
 }
 
 function RailActions({ label, children }: { label: string; children: ReactNode }) {
-  const id = useId();
-  const popup = useRef<HTMLDivElement>(null);
+  const { triggerRef, triggerProps, toggle, render, hide } = usePopover({ dialogLabel: label, isModal: false, hasCloseButton: false, padding: 0 });
   return <div className="rail-menu">
-    <button type="button" className="rail-actions-trigger" aria-label={label} popoverTarget={id}
-      onClick={(event) => {
-        const rect = event.currentTarget.getBoundingClientRect();
-        if (popup.current) {
-          popup.current.style.left = `${Math.max(8, Math.min(rect.right - 200, window.innerWidth - 208))}px`;
-          popup.current.style.top = `${Math.max(8, Math.min(rect.bottom + 4, window.innerHeight - 230))}px`;
-        }
-      }}><MoreHorizontal size={15} /></button>
-    <div ref={popup} id={id} popover="auto" className="rail-actions-popover" aria-label={label}
-      onClick={(event) => {
-        if ((event.target as Element).closest("button")) popup.current?.hidePopover();
-      }}>{children}</div>
+    <ActionButton ref={triggerRef} {...triggerProps} label={label} className="rail-actions-trigger" variant="ghost" isIconOnly icon={<MoreHorizontal size={15} />} onClick={toggle} />
+    {render(<div className="rail-actions-popover" onClick={event => {
+      if ((event.target as Element).closest("button")) hide();
+    }}>{children}</div>, { placement: "below", alignment: "end", style: { width: "min(220px, calc(100vw - 16px))" } })}
   </div>;
 }

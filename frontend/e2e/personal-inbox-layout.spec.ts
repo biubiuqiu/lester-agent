@@ -36,7 +36,7 @@ for (const viewport of [{ width: 390, height: 320 }, { width: 1280, height: 360 
     // Wait on rendered geometry through the normal modal animation; no fixed
     // sleep or forced clicks can hide a clipped composer.
     await expect.poll(async () => {
-      const modal = await panel.boundingBox(), composer = await panel.locator(".personal-composer-wrap").boundingBox();
+      const modal = await panel.boundingBox(), composer = await panel.locator(".astryx-chat-composer").boundingBox();
       return !!modal && !!composer && composer.y >= modal.y && composer.y + composer.height <= modal.y + modal.height + 1;
     }).toBe(true);
     const geometry = await list.evaluate(node => ({ client: node.clientWidth, scroll: node.scrollWidth, height: node.clientHeight, content: node.scrollHeight }));
@@ -52,7 +52,7 @@ for (const viewport of [{ width: 390, height: 320 }, { width: 1280, height: 360 
     expect(sends).toBe(0); expect(api.mutations).toEqual([]);
     await page.screenshot({ path: info.outputPath(`personal-inbox-${viewport.width}x${viewport.height}.png`) });
     await panel.getByRole("button", { name: "发送给个人助理", exact: true }).click();
-    await expect(input).toHaveValue(""); expect(sends).toBe(1);
+    await expect(input).toHaveText(""); expect(sends).toBe(1);
     expect(api.mutations).toEqual([]); expect(errors).toEqual([]);
   });
 }

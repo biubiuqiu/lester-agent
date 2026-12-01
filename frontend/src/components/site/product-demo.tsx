@@ -1,4 +1,7 @@
 "use client";
+import { Tab, TabList } from "@astryxdesign/core/TabList";
+import { FormTextArea } from "@/components/form-field";
+import { ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
@@ -40,7 +43,10 @@ export function ProductDemo() {
       <div className="site-demo-conversation"><div className="site-demo-speaker"><span aria-hidden="true"><ProductGlyph kind="profile" size={16} stroke="currentColor" /></span><T>{"我"}</T></div><p className="site-demo-message"><T>{"做一个简洁的产品介绍网站。"}</T></p><div className="site-demo-speaker agent"><span><BrandMark /></span>Lester</div><p className="site-demo-message"><T>{"页面已生成，可以预览或继续修改。"}</T></p><div className="site-demo-file"><ProductGlyph kind="web" size={18} /><div><strong>index.html</strong><small><T>{"网页文件"}</T></small></div></div><div className="site-demo-file"><ProductGlyph kind="document" size={18} /><div><strong>report.md</strong><small><T>{"文档文件"}</T></small></div></div></div>
       <div className="site-demo-preview"><div className="site-demo-preview-label"><Eye size={14} aria-hidden="true" />{selected === "website" ? t("网页预览") : t("文档预览")}</div><div id="hero-example-output" role="tabpanel" aria-labelledby={`hero-example-${selected}`}>{selected === "website" ? <WebsiteExample /> : <DocumentExample />}</div></div>
     </div>
-    <div className="site-demo-bottom"><span><T>{"示例任务"}</T></span><div role="tablist" aria-label={t("示例成果类型")}>{(["website", "document"] as const).map((value) => <button key={value} id={`hero-example-${value}`} type="button" role="tab" aria-controls="hero-example-output" aria-selected={selected === value} tabIndex={selected === value ? 0 : -1} onClick={() => setSelected(value)} onKeyDown={(event) => { if (event.key === "ArrowRight" || event.key === "ArrowLeft") { event.preventDefault(); const next = selected === "website" ? "document" : "website"; setSelected(next); document.getElementById(`hero-example-${next}`)?.focus(); } }}>{value === "website" ? t("网页") : t("文档")}</button>)}</div></div>
+    <div className="site-demo-bottom"><span><T>{"示例任务"}</T></span><TabList role="tablist" value={selected} onChange={value => setSelected(value === "website" ? "website" : "document")} aria-label={t("示例成果类型")}>
+      {(["website", "document"] as const).map(value => <Tab key={value} value={value} id={`hero-example-${value}`} panelId="hero-example-output"
+        onFocus={() => setSelected(value)} label={value === "website" ? t("网页") : t("文档")} />)}
+    </TabList></div>
   </section>;
 }
 
@@ -57,11 +63,11 @@ export function ResultsExample() {
       const website = kind === "website";
       return <article key={kind}>
         <header>{website ? <ProductGlyph kind="web" size={23} /> : <ProductGlyph kind="document" size={23} />}<div><h4>{website ? t("产品介绍网站") : t("产品需求报告")}</h4><p>{website ? "index.html" : "report.md"}</p></div></header>
-        <button className="site-result-thumbnail" type="button" onClick={() => setPreview(kind)} aria-label={t("预览示例 {0}", [website ? "index.html" : "report.md"])}><div inert>{website ? <WebsiteExample miniature /> : <DocumentExample miniature />}</div></button>
-        <div className="site-result-actions"><button type="button" onClick={() => setPreview(kind)}><Eye size={15} aria-hidden="true" /><T>{"预览"}</T></button><button type="button" onClick={() => { setReference(website ? "index.html" : "report.md"); input.current?.focus(); }}><Pencil size={15} aria-hidden="true" /><T>{"继续修改"}</T></button></div>
+        <ContentButton className="site-result-thumbnail" type="button" onClick={() => setPreview(kind)} aria-label={t("预览示例 {0}", [website ? "index.html" : "report.md"])}><div inert>{website ? <WebsiteExample miniature /> : <DocumentExample miniature />}</div></ContentButton>
+        <div className="site-result-actions"><ContentButton type="button" onClick={() => setPreview(kind)}><Eye size={15} aria-hidden="true" /><T>{"预览"}</T></ContentButton><ContentButton type="button" onClick={() => { setReference(website ? "index.html" : "report.md"); input.current?.focus(); }}><Pencil size={15} aria-hidden="true" /><T>{"继续修改"}</T></ContentButton></div>
       </article>;
     })}</div>
-    {preview ? <div className="site-result-open-preview"><div><strong>{preview === "website" ? "index.html" : "report.md"} <T>{"· 示例预览"}</T></strong><button type="button" onClick={() => setPreview(null)}><T>{"收起预览"}</T></button></div>{preview === "website" ? <WebsiteExample /> : <DocumentExample />}</div> : null}
-    <div className="site-example-draft"><div><ProductGlyph kind="document" size={15} /><span><T>{"引用文件："}</T><strong>{reference}</strong></span><small><T>{"示例草稿"}</T></small></div><textarea ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} aria-label={t("示例修改草稿")} rows={2} /></div>
+    {preview ? <div className="site-result-open-preview"><div><strong>{preview === "website" ? "index.html" : "report.md"} <T>{"· 示例预览"}</T></strong><ContentButton type="button" onClick={() => setPreview(null)}><T>{"收起预览"}</T></ContentButton></div>{preview === "website" ? <WebsiteExample /> : <DocumentExample />}</div> : null}
+    <div className="site-example-draft"><div><ProductGlyph kind="document" size={15} /><span><T>{"引用文件："}</T><strong>{reference}</strong></span><small><T>{"示例草稿"}</T></small></div><FormTextArea label={t("示例修改草稿")} isLabelHidden ref={input} value={draft} onChange={(event) => setDraft(event.target.value)} rows={2} /></div>
   </section>;
 }

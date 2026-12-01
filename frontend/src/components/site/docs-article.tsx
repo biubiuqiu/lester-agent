@@ -1,6 +1,8 @@
 "use client";
 import { T, useT } from "@/components/i18n";
 
+import { useLayoutEffect, useRef, useState } from "react";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ArrowUpRight, Github, HelpCircle, MessageSquare } from "lucide-react";
 import { docURL, siteDocGroups, siteDocNavigation } from "@/lib/site-doc-navigation";
@@ -18,14 +20,25 @@ function DocNavigation({ slug }: { slug: string }) {
   </div>)}</nav>;
 }
 
-function revealMobileChapter(details: HTMLDetailsElement) {
-  if (!details.open) return;
-  const nav = details.querySelector<HTMLElement>(".site-docs-nav");
-  const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
-  if (!nav || !current) return;
-  const bounds = nav.getBoundingClientRect(), selected = current.getBoundingClientRect();
-  if (selected.top < bounds.top) nav.scrollTop -= bounds.top - selected.top;
-  else if (selected.bottom > bounds.bottom) nav.scrollTop += selected.bottom - bounds.bottom;
+function MobileChapters({ doc }: { doc: SiteDoc }) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const nav = root.current?.querySelector<HTMLElement>(".site-docs-nav");
+    const current = nav?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!nav || !current) return;
+    const bounds = nav.getBoundingClientRect(), selected = current.getBoundingClientRect();
+    if (selected.top < bounds.top) nav.scrollTop -= bounds.top - selected.top;
+    else if (selected.bottom > bounds.bottom) nav.scrollTop += selected.bottom - bounds.bottom;
+  }, [open]);
+  return <div className="site-docs-mobile-nav">
+    <Collapsible ref={root} trigger={`${t("浏览帮助文档 ·")}${t(doc.navTitle)}`} isOpen={open} onOpenChange={setOpen}>
+      <DocNavigation slug={doc.slug} />
+    </Collapsible>
+    <noscript><DocNavigation slug={doc.slug} /></noscript>
+  </div>;
 }
 
 export function DocsArticle({ doc }: { doc: SiteDoc }) {
@@ -36,7 +49,7 @@ export function DocsArticle({ doc }: { doc: SiteDoc }) {
   const next = siteDocNavigation[index + 1];
   return <main className="site-docs" id="site-main">
     <aside className="site-docs-sidebar"><h2><T>{"帮助文档"}</T></h2><DocNavigation slug={doc.slug} /><div className="site-docs-external"><a href={repositoryURL} target="_blank" rel="noopener noreferrer"><Github size={18} aria-hidden="true" /><T>{"GitHub 仓库"}</T><ArrowUpRight size={13} aria-hidden="true" /></a><a href={issuesURL} target="_blank" rel="noopener noreferrer"><MessageSquare size={18} aria-hidden="true" /><T>{"报告问题"}</T><ArrowUpRight size={13} aria-hidden="true" /></a></div></aside>
-    <article className="site-docs-article"><details key={doc.slug} className="site-docs-mobile-nav" onToggle={(event) => revealMobileChapter(event.currentTarget)}><summary><T>{"浏览帮助文档 ·"}</T>{t(doc.navTitle)}</summary><DocNavigation slug={doc.slug} /></details><header><h1>{t(doc.title)}</h1><p>{t(doc.description)}</p>{doc.note ? <small>{t(doc.note)}</small> : null}</header>{doc.slug === "usage" ? <DocLegacyNavigation /> : null}{doc.sections.map((section) => <section key={section.id} className="site-docs-section" aria-labelledby={section.id}><h2 id={section.id}>{t(section.title)}</h2>{section.content}</section>)}<nav className="site-docs-pagination" aria-label={t("相邻文档")}>{previous ? <Link href={docURL(previous.slug)} prefetch={false}><ArrowLeft size={16} aria-hidden="true" />{t(previous.navTitle)}</Link> : <Link href="/"><T>{"返回首页"}</T></Link>}{next ? <Link href={docURL(next.slug)} prefetch={false}>{t(next.navTitle)}<ArrowRight size={16} aria-hidden="true" /></Link> : <Link href={docURL("")} prefetch={false}><T>{"返回快速开始"}</T><ArrowRight size={16} aria-hidden="true" /></Link>}</nav></article>
+    <article className="site-docs-article"><MobileChapters key={doc.slug} doc={doc} /><header><h1>{t(doc.title)}</h1><p>{t(doc.description)}</p>{doc.note ? <small>{t(doc.note)}</small> : null}</header>{doc.slug === "usage" ? <DocLegacyNavigation /> : null}{doc.sections.map((section) => <section key={section.id} className="site-docs-section" aria-labelledby={section.id}><h2 id={section.id}>{t(section.title)}</h2>{section.content}</section>)}<nav className="site-docs-pagination" aria-label={t("相邻文档")}>{previous ? <Link href={docURL(previous.slug)} prefetch={false}><ArrowLeft size={16} aria-hidden="true" />{t(previous.navTitle)}</Link> : <Link href="/"><T>{"返回首页"}</T></Link>}{next ? <Link href={docURL(next.slug)} prefetch={false}>{t(next.navTitle)}<ArrowRight size={16} aria-hidden="true" /></Link> : <Link href={docURL("")} prefetch={false}><T>{"返回快速开始"}</T><ArrowRight size={16} aria-hidden="true" /></Link>}</nav></article>
     <aside className="site-docs-toc"><strong><T>{"本页内容"}</T></strong><nav aria-label={t("本页内容")}>{doc.sections.map((section) => <a key={section.id} href={`#${section.id}`}>{t(section.title).replace(/^\d\. /, "")}</a>)}</nav></aside>
   </main>;
 }

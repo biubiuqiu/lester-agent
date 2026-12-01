@@ -1,50 +1,72 @@
 "use client";
+import { Avatar } from "@astryxdesign/core/Avatar";
+import { Card } from "@astryxdesign/core/Card";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { useI18n, useT } from "@/components/i18n";
+import { ChatMessageList, ChatMessage, ChatMessageBubble, ChatMessageMetadata, ChatSystemMessage } from "@astryxdesign/core/Chat";
 import type { Message } from "@/lib/api";
 import Link from "next/link";
 import { ProjectRulesReceipt } from "./project-rules";
-import { MessageContent } from "./message-content";
+import { MessageContent, MessageCopyActions } from "./message-content";
 import { RunEvent, RunNarrative } from "./tool-timeline";
 import { ProductGlyph, SkillGlyph } from "./product-glyph";
 import { ConversationIcon } from "./workspace-icons";
 import { withoutPersistedModelText } from "@/lib/model-text-events";
 import { orderedMessages, runSegments, segmentOrder } from "@/lib/timeline-order";
-import { useMemo } from "react";
+import { Fragment, useMemo, useRef } from "react";
 import { ConversationRecord } from "./conversation-presentation";
 
 type TimelineItem =
   | { kind: "message"; id: string; order: number; message: Message }
   | { kind: "run"; id: string; order: number; events: RunEvent[]; hideFinalText: boolean };
 
-export function ConversationTimeline({ messages, events, detailed = false }: { messages: Message[]; events: RunEvent[]; detailed?: boolean }) {
+export function ConversationTimeline({ messages, events, detailed = false, isStreaming }: { messages: Message[]; events: RunEvent[]; detailed?: boolean; isStreaming: boolean }) {
   const items = useMemo(() => buildTimeline(messages, events), [messages, events]);
-  return <><div className="conversation-stream">{items.map((item) => item.kind === "message"
-    ? <ChatMessage message={item.message} key={item.id} />
-    : <RunNarrative presentation={detailed ? "full" : "focus"} detailed={detailed} events={item.events} hideFinalText={item.hideFinalText} key={item.id} />)}</div>
+  const { locale } = useI18n();
+  const date = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "long" }), [locale]);
+  const dates = items.map(item => {
+    const created = item.kind === "message" ? item.message.created_at : item.events[0]?.created_at;
+    return created ? date.format(new Date(created)) : "";
+  });
+  return <><ChatMessageList className="conversation-stream" isStreaming={isStreaming}>{items.map((item, index) => {
+    const day = dates[index], showDate = day && day !== dates[index - 1];
+    return <Fragment key={item.id}>{showDate && <ChatSystemMessage variant="divider">{day}</ChatSystemMessage>}
+      {item.kind === "message" ? <TimelineMessage message={item.message} /> : <RunNarrative presentation={detailed ? "full" : "focus"} detailed={detailed} events={item.events} hideFinalText={item.hideFinalText} />}
+    </Fragment>;
+  })}</ChatMessageList>
     {!detailed ? <ConversationRecord slot="activity">{items.filter(item => item.kind === "run").map(item => <RunNarrative presentation="history" detailed events={item.events} hideFinalText={item.hideFinalText} key={item.id} />)}</ConversationRecord> : null}
   </>;
 }
 
-function ChatMessage({ message }: { message: Message }) {
+function TimelineMessage({ message }: { message: Message }) {
   const { locale } = useI18n();
   const t = useT();
+  const contentRef = useRef<HTMLDivElement>(null);
   const isUser = message.role === "user";
   return (
-    <article className={`chat-message ${isUser ? "user" : "assistant"}`} data-message-id={message.id} data-message-seq={message.seq}>
-      {isUser && <span className="message-avatar" aria-hidden="true"><ProductGlyph kind="profile" size={16} stroke="currentColor" /></span>}
-      <div className="chat-message-content">
-        <MessageContent content={message.content} linkFiles={!isUser} actions={!isUser} quoteSource={!isUser ? t("引用回答") : undefined} />
-        {message.metadata?.attachments?.length ? <div className="message-attachments">{message.metadata.attachments.map((attachment) => <span key={attachment.id}><ProductGlyph kind="document" size={16} /><span><strong>{attachment.original_name}</strong><small>{formatBytes(attachment.size_bytes)} · .agent/upload</small></span></span>)}</div> : null}
-        {message.metadata?.contexts?.map((entry) => <details className="message-context" key={entry.id}><summary>@{entry.title} · v{entry.version}</summary><pre>{entry.content}</pre></details>)}
+    <ChatMessage avatar={isUser ? undefined : <Avatar name="Lester" size="md" />} sender={isUser ? "user" : "assistant"} className={`chat-message ${isUser ? "user" : "assistant"}`}
+      data-message-id={message.id} data-message-seq={message.seq?.toString()}>
+      <ChatMessageBubble variant={isUser ? "filled" : "ghost"} metadata={
+        <ChatMessageMetadata
+          timestamp={<time dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}</time>}
+          footer={isUser ? undefined : <MessageCopyActions content={message.content} contentRef={contentRef} />}
+        />
+      }>
+        <MessageContent content={message.content} linkFiles={!isUser} contentRef={contentRef} quoteSource={!isUser ? t("引用回答") : undefined} />
+        {message.metadata?.attachments?.length ? <div className="message-attachments">{message.metadata.attachments.map(attachment =>
+          <Card key={attachment.id} className="message-attachment" variant="muted" padding={2}>
+            <ProductGlyph kind="document" size={16} />
+            <span><strong>{attachment.original_name}</strong><small>{formatBytes(attachment.size_bytes)} · .agent/upload</small></span>
+          </Card>)}</div> : null}
+        {message.metadata?.contexts?.map(entry => <Collapsible className="message-context" key={entry.id} defaultIsOpen={false} trigger={`@${entry.title} · v${entry.version}`}><pre>{entry.content}</pre></Collapsible>)}
         {message.metadata?.conversations?.length || message.metadata?.skills?.length ? <div className="message-reference-list">
           {message.metadata.conversations?.map(entry => <Link key={`conversation:${entry.id}`} href={`/app/c/${encodeURIComponent(entry.id)}`} target="_blank" rel="noopener noreferrer" title={t("会话引用 · 截至消息序号 {0}", [entry.max_seq])}><ConversationIcon size={13} /><span>@{entry.title}</span><small>{t("会话")}</small></Link>)}
           {message.metadata.skills?.map(entry => <span key={`skill:${entry.id}`} title={`${entry.slug} · v${entry.version}`}><SkillGlyph slug={entry.slug} size={13} /><span>@{entry.name}</span><small>Skill</small></span>)}
         </div> : null}
         <ProjectRulesReceipt rules={message.metadata?.project_rules} />
-        <time>{new Date(message.created_at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}</time>
         {message.role === "assistant" && message.content.trim() && Number.isSafeInteger(message.seq) && message.seq! > 0 ? <span aria-hidden="true" data-reply-read-id={message.id} style={{ display: "block", width: 1, height: 1 }} /> : null}
-      </div>
-    </article>
+      </ChatMessageBubble>
+    </ChatMessage>
   );
 }
 

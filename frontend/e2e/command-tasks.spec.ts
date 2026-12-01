@@ -50,14 +50,14 @@ test("background logs survive Agent completion, paginate and stop without stale 
   await page.getByRole("button", { name: "查看后台命令", exact: true }).click();
   const task = page.locator(".command-task-row").filter({ hasText: "后台检查" });
   await task.getByRole("button", { name: "查看日志", exact: true }).click();
-  await expect(task.getByLabel("命令输出日志", { exact: true })).toHaveText("第一页：检查中🙂");
+  await expect(task.getByLabel("命令输出日志", { exact: true }).locator("code")).toHaveText("第一页：检查中🙂");
   await task.getByRole("button", { name: "下一页日志", exact: true }).click();
-  await expect(task.getByLabel("命令输出日志", { exact: true })).toHaveText("第二页：更多输出");
+  await expect(task.getByLabel("命令输出日志", { exact: true }).locator("code")).toHaveText("第二页：更多输出");
   expect(offsets).toEqual([0, 30]);
   await task.getByRole("button", { name: "停止命令", exact: true }).click();
   await expect(task).toContainText("已停止");
   await expect(task.getByRole("button", { name: "停止命令", exact: true })).toHaveCount(0);
-  await expect(task.getByLabel("命令输出日志", { exact: true })).toHaveText("第二页：更多输出");
+  await expect(task.getByLabel("命令输出日志", { exact: true }).locator("code")).toHaveText("第二页：更多输出");
   const afterStop = lists;
   await expect.poll(() => lists).toBeGreaterThan(afterStop);
   await expect(task).toContainText("已停止");
@@ -87,6 +87,6 @@ test("a lost stop receipt remains unknown until a scoped inspect confirms the re
   expect(stops).toBe(1);
   await task.getByRole("button", { name: "查看日志", exact: true }).click();
   await expect(task).toContainText("已停止");
-  await expect(task.getByLabel("命令输出日志", { exact: true })).toHaveText("已保留局部输出");
+  await expect(task.getByLabel("命令输出日志", { exact: true }).locator("code")).toHaveText("已保留局部输出");
   expect(stops).toBe(1);
 });

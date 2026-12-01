@@ -1,5 +1,9 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
+import { FormTextArea } from "@/components/form-field";
+import { Card } from "@astryxdesign/core/Card";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { ContentButton } from "@/components/action-button";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useT } from "./i18n";
 import { api, ApiError } from "@/lib/api";
@@ -19,12 +23,20 @@ type Interaction = {
   response?: Response;
 };
 type Interactions = { interactions: Interaction[]; execution_mode: "plan" | "execute" };
+type FocusHandoff = { origin: HTMLElement; target: HTMLElement };
 
 export function RunInteractions({ conversationId, storageKey, active, revision, runId, questionTargetId }: { conversationId: string; storageKey: string; active: boolean; revision: number; runId?: string; questionTargetId?: string }) {
   const t = useT();
   const [data, setData] = useState<Interactions>({ interactions: [], execution_mode: "execute" });
   const [error, setError] = useState("");
   const refresh = useRef<() => void>(() => {});
+  const handoff = useRef<FocusHandoff | null>(null);
+  useLayoutEffect(() => {
+    const focus = handoff.current;
+    handoff.current = null;
+    if (!focus || focus.origin.isConnected || document.activeElement !== document.body || document.visibilityState !== "visible" || !document.hasFocus()) return;
+    if (focus.target.isConnected && focus.target.getAttribute("aria-disabled") !== "true") focus.target.focus({ preventScroll: true });
+  }, [data.interactions]);
   const currentRun = useRef(runId);
   useEffect(() => { currentRun.current = runId; }, [runId]);
   useEffect(() => {
@@ -48,7 +60,8 @@ export function RunInteractions({ conversationId, storageKey, active, revision, 
     document.addEventListener("visibilitychange", visible);
     return () => { alive = false; if (timer) window.clearInterval(timer); document.removeEventListener("visibilitychange", visible); };
   }, [conversationId, active, revision, runId, t]);
-  const confirmed = (item: Interaction) => {
+  const confirmed = (item: Interaction, focus?: FocusHandoff) => {
+    if (focus) handoff.current = focus;
     setData(previous => ({ ...previous, execution_mode: item.kind === "plan" && item.status === "approved" && item.run_id === currentRun.current ? "execute" : previous.execution_mode, interactions: previous.interactions.map(old => old.id === item.id ? item : old) }));
   };
   if (!error && !data.interactions.length && (!active || data.execution_mode !== "plan")) return null;
@@ -61,17 +74,16 @@ export function RunInteractions({ conversationId, storageKey, active, revision, 
     {history.length ? <ConversationRecord slot="questions"><div className="interaction-history">{history.toReversed().map(item => <InteractionCard key={item.id} item={item} conversationId={conversationId} storageKey={storageKey} onConfirmed={confirmed} />)}</div></ConversationRecord> : null}
     {error || waiting.length || active && data.execution_mode === "plan" ? <section className="run-interactions" aria-label={t("任务协作")}>
     {active && data.execution_mode === "plan" ? <p className="interaction-mode">{t("Plan · 仅查看与规划")}</p> : null}
-    {error ? <p role="alert">{error} <button type="button" onClick={() => refresh.current()}>{t("重试")}</button></p> : null}
+    {error ? <p role="alert">{error} <ContentButton type="button" onClick={() => refresh.current()}>{t("重试")}</ContentButton></p> : null}
     {waiting.toReversed().map(item => {const card=<InteractionCard key={item.id} item={item} conversationId={conversationId} storageKey={storageKey} onConfirmed={confirmed}/>;return (item.kind==="question"||item.kind==="automation")&&item.status==="pending"&&target?createPortal(card,target,item.id):card;})}
   </section> : null}</>;
 }
 
-function InteractionCard({ item, conversationId, storageKey, onConfirmed }: { item: Interaction; conversationId: string; storageKey: string; onConfirmed: (item: Interaction) => void }) {
+function InteractionCard({ item, conversationId, storageKey, onConfirmed }: { item: Interaction; conversationId: string; storageKey: string; onConfirmed: (item: Interaction, focus?: FocusHandoff) => void }) {
   const t = useT();
   const initial = readView(storageKey).interactionDrafts[item.id];
   const [answers, setAnswers] = useState<Record<string, Answer>>(initial?.answers || {});
   const [feedback, setFeedback] = useState(initial?.feedback || "");
-  const [planFeedbackOpen, setPlanFeedbackOpen] = useState(Boolean(initial?.feedback));
   const [pending, setPending] = useState(false), [error, setError] = useState("");
   const submitted = useRef(false);
   const save = (nextAnswers: Record<string, Answer>, nextFeedback: string) => {
@@ -82,7 +94,7 @@ function InteractionCard({ item, conversationId, storageKey, onConfirmed }: { it
   async function respond(response: Response) {
     if (submitted.current || item.status !== "pending") return;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const composer = focused?.closest(".workspace-shell")?.querySelector<HTMLTextAreaElement>('.composer textarea[aria-label]');
+    const composer = focused?.closest(".interaction-card")?.closest(".session-chat")?.querySelector<HTMLElement>('.composer .astryx-chat-composer [role="textbox"]');
     submitted.current = true; setPending(true); setError("");
     try {
       let received: Interaction;
@@ -95,38 +107,37 @@ function InteractionCard({ item, conversationId, storageKey, onConfirmed }: { it
       // Disabling the submitted button can already have moved focus to body.
       // A user who moved into another control keeps their own focus instead.
       const keepFocus = focused === document.activeElement || document.activeElement === document.body;
-      onConfirmed(received);
+      onConfirmed(received, focused && composer && keepFocus ? { origin: focused, target: composer } : undefined);
       const drafts = { ...readView(storageKey).interactionDrafts }; delete drafts[item.id]; updateView(storageKey, { interactionDrafts: drafts });
-      if (keepFocus) requestAnimationFrame(() => {
-        if (focused && !focused.isConnected && document.activeElement === document.body && composer?.isConnected) composer.focus({ preventScroll: true });
-      });
     } catch (reason) { setError(t(item.kind === "automation" && reason instanceof ApiError && reason.status === 409 ? "配置已变化或时间已过期，请暂不应用并重新提出配置。" : "提交结果未确认，回答已保留。请检查状态后重试。")); }
     finally { submitted.current = false; setPending(false); }
   }
   const schedule = item.kind === "automation" && item.request.schedule_preview && item.request.schedule;
  const status = item.kind === "automation" ? ({pending:"定时任务等待确认",answered:"已回答",approved:"定时任务配置已应用",rejected:"未应用定时任务",changes_requested:"请调整定时任务",cancelled:"已取消"})[item.status] : ({ pending: item.kind === "plan" ? "计划等待批准" : "等待你的回答", answered: "已回答", approved: "计划已批准", rejected: "计划已拒绝", changes_requested: "请调整计划", cancelled: "已取消" })[item.status];
-  if (item.status !== "pending") return <details className={`interaction-receipt ${item.status}`}><summary>{t(status)}{item.request.title || item.request.schedule_preview?.name ? ` · ${item.request.title || item.request.schedule_preview?.name}` : ""}</summary><InteractionContent item={item} /></details>;
-  return <article className={`interaction-card ${item.kind==="question"?"question-card":item.kind==="automation"?"schedule-card":"plan-card"}`} aria-busy={pending} aria-label={item.kind==="question"?t("等待你的回答"):item.kind==="automation"?t("定时任务等待确认"):undefined}>
+  if (item.status !== "pending") {
+    const title = item.request.title || item.request.schedule_preview?.name;
+    return <Collapsible className={`interaction-receipt ${item.status}`} chevronPosition="start" defaultIsOpen={false} trigger={title ? `${t(status)} · ${title}` : t(status)}><InteractionContent item={item} /></Collapsible>;
+  }
+  return <Card role="article" className={`interaction-card ${item.kind==="question"?"question-card":item.kind==="automation"?"schedule-card":"plan-card"}`} aria-busy={pending} aria-label={item.kind==="question"?t("等待你的回答"):item.kind==="automation"?t("定时任务等待确认"):undefined}>
     {item.kind==="plan"?<h3>{item.request.title}</h3>:null}
     {schedule ? <>
  <div className="schedule-card-body"><ScheduleReview preview={item.request.schedule_preview!} action={item.request.schedule!.action}/>
- <details className="schedule-feedback"><summary>{t("调整意见")}</summary><label><span className="sr-only">{t("调整意见")}</span><textarea rows={2} maxLength={6000} value={feedback} disabled={pending} onChange={event=>{setFeedback(event.target.value);save(answers,event.target.value);}}/></label></details></div>
- <div className="interaction-actions"><button type="button" className="primary" disabled={pending} onClick={()=>void respond(feedback.trim()?{request_digest:item.request_digest,decision:"request_changes",feedback}:{request_digest:item.request_digest,decision:"approve"})}>{t(feedback.trim()?"提交调整":scheduleActionLabels[item.request.schedule!.action])}</button>
- <button type="button" disabled={pending} onClick={()=>void respond({request_digest:item.request_digest,decision:"reject"})}>{t("暂不应用")}</button></div>
+ <Collapsible className="schedule-feedback" defaultIsOpen={false} trigger={t("调整意见")}><FormTextArea label={t("调整意见")} isLabelHidden rows={2} maxLength={6000} value={feedback} disabled={pending} onChange={event=>{setFeedback(event.target.value);save(answers,event.target.value);}}/></Collapsible></div>
+ <div className="interaction-actions"><ContentButton type="button" className="primary" disabled={pending} onClick={()=>void respond(feedback.trim()?{request_digest:item.request_digest,decision:"request_changes",feedback}:{request_digest:item.request_digest,decision:"approve"})}>{t(feedback.trim()?"提交调整":scheduleActionLabels[item.request.schedule!.action])}</ContentButton>
+ <ContentButton type="button" disabled={pending} onClick={()=>void respond({request_digest:item.request_digest,decision:"reject"})}>{t("暂不应用")}</ContentButton></div>
  </> : item.kind === "plan" ? <>
       <ol>{item.request.steps?.map((step, index) => <li key={index}>{step}</li>)}</ol>
       <p className="interaction-hint">{t("批准后执行当前计划；操作仍遵循任务权限。")}</p>
-      <details className="plan-feedback" open={planFeedbackOpen} onToggle={event => { if (event.currentTarget.open !== planFeedbackOpen) setPlanFeedbackOpen(event.currentTarget.open); }}>
-        <summary>{t("调整计划")}</summary>
-        <label><span className="sr-only">{t("调整意见")}</span><textarea rows={2} maxLength={6000} value={feedback} disabled={pending} onChange={event => { setFeedback(event.target.value); save(answers, event.target.value); }} /></label>
-      </details>
+      <Collapsible className="plan-feedback" defaultIsOpen={Boolean(initial?.feedback)} trigger={t("调整计划")}>
+        <FormTextArea label={t("调整意见")} isLabelHidden rows={2} maxLength={6000} value={feedback} disabled={pending} onChange={event => { setFeedback(event.target.value); save(answers, event.target.value); }} />
+      </Collapsible>
       <div className="interaction-actions">
-        <button type="button" className="primary" disabled={pending} onClick={() => void respond(feedback.trim() ? { request_digest: item.request_digest, decision: "request_changes", feedback } : { request_digest: item.request_digest, decision: "approve" })}>{t(pending ? "正在提交…" : feedback.trim() ? "提交调整" : "批准并执行")}</button>
-        <button type="button" disabled={pending} onClick={() => void respond({ request_digest: item.request_digest, decision: "reject", ...(feedback.trim() ? { feedback } : {}) })}>{t("暂不执行")}</button>
+        <ContentButton type="button" className="primary" disabled={pending} onClick={() => void respond(feedback.trim() ? { request_digest: item.request_digest, decision: "request_changes", feedback } : { request_digest: item.request_digest, decision: "approve" })}>{t(pending ? "正在提交…" : feedback.trim() ? "提交调整" : "批准并执行")}</ContentButton>
+        <ContentButton type="button" disabled={pending} onClick={() => void respond({ request_digest: item.request_digest, decision: "reject", ...(feedback.trim() ? { feedback } : {}) })}>{t("暂不执行")}</ContentButton>
       </div>
     </> : <StructuredQuestions id={item.id} questions={item.request.questions||[]} answers={answers} pending={pending} onChange={changeAnswer} onSubmit={()=>void respond({request_digest:item.request_digest,answers})}/>}
-    {error ? <p role="alert">{error} <button type="button" disabled={pending} onClick={async () => { try { const current = await api<Interaction>(`/api/v1/conversations/${conversationId}/interactions/${item.id}`); onConfirmed(current); setError(""); } catch { setError(t("待答请求加载失败，请重试。")); } }}>{t("检查状态")}</button></p> : null}
-  </article>;
+    {error ? <p role="alert">{error} <ContentButton type="button" disabled={pending} onClick={async () => { try { const current = await api<Interaction>(`/api/v1/conversations/${conversationId}/interactions/${item.id}`); onConfirmed(current); setError(""); } catch { setError(t("待答请求加载失败，请重试。")); } }}>{t("检查状态")}</ContentButton></p> : null}
+  </Card>;
 }
 
 function InteractionContent({ item }: { item: Interaction }) {

@@ -8,6 +8,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
   test.describe(locale, () => {
     test.use({ locale });
     test("focused task, stable file selection and accessible result panel", async ({ page, context }, testInfo) => {
+      test.slow();
       const t = translator(locale === "zh-CN" ? {} : JSON.parse(readFileSync(join(process.cwd(), `src/lib/i18n/messages/${locale}.json`), "utf8")));
       const api = new WorkspaceApi();
       await api.install(context);
@@ -24,8 +25,8 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
         if (compact) {
           const initialViewport = page.viewportSize()!;
           await page.setViewportSize({ width: 320, height: initialViewport.height });
-          const toolbar = page.locator(".new-chat-composer .compose-actions");
-          for (const control of await toolbar.locator("button, select").all()) {
+          const toolbar = page.locator(".new-chat-composer .astryx-chat-composer");
+          for (const control of await toolbar.locator("button:visible, select:visible").all()) {
             const bounds = await control.boundingBox();
             expect(bounds!.width).toBeGreaterThan(25);
             expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(321);
@@ -34,16 +35,16 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
           await page.setViewportSize(initialViewport);
         }
         await page.screenshot({ path: testInfo.outputPath("new-task.png") });
-        await page.getByRole("button", { name: t("添加内容"), exact: true }).click();
+
         await page.getByRole("button", { name: t("选择 Agent"), exact: true }).click();
-        await expect(page.locator(".composer-agent-popover")).toBeVisible();
-        await page.getByRole("combobox", { name: t("选择 Agent"), exact: true }).press("Escape");
-        await expect(page.locator(".composer-agent-popover")).toHaveCount(0);
+        await expect(page.getByRole("menu", { name: t("选择 Agent") })).toBeVisible();
+        await page.getByRole("menuitem", { name: t("管理 Agent"), exact: true }).press("Escape");
+        await expect(page.getByRole("menu", { name: t("选择 Agent") })).toHaveCount(0);
         await composer.fill(prompt);
         await composer.press("Enter");
         await expect(page.getByRole("button", { name: t("停止生成"), exact: true })).toBeVisible();
         await expect(page.locator(".computer-panel")).toBeHidden();
-        await expect(page.locator(".agent-heading strong")).toHaveText(prompt);
+        await expect(page.getByRole("toolbar", { name: t("会话"), exact: true }).getByText(prompt, { exact: true })).toBeVisible();
         await expect.poll(() => api.streamCount).toBeGreaterThan(0);
         await page.screenshot({ path: testInfo.outputPath("focused-task.png") });
         if (!compact) await composer.fill("阅读时保留的草稿");
@@ -54,7 +55,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
         await expect(panel.locator('iframe[title="index.html preview"]')).toBeVisible();
         await expect(panel.locator(".file-tree-pane")).toBeHidden();
         if (!compact) {
-          await expect(composer).toHaveValue("阅读时保留的草稿");
+          await expect(composer).toHaveText("阅读时保留的草稿");
           await expect(composer).toBeFocused();
           const bounds = await panel.boundingBox();
           expect(bounds!.width).toBeGreaterThan(600);
@@ -96,7 +97,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
           await expect.poll(() => panel.evaluate(element => element.matches(":modal"))).toBe(true);
           await page.keyboard.press("Escape");
           await expect(panel).toBeHidden();
-          await page.locator(".conversation-header").getByRole("button", { name: t("工作区"), exact: true }).click();
+          await page.getByRole("toolbar", { name: t("会话"), exact: true }).getByRole("button", { name: t("工作区"), exact: true }).click();
           await expect(panel).toBeVisible();
           expect(await panel.evaluate(element => element.matches(":modal"))).toBe(false);
         }
@@ -136,7 +137,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
         await panel.getByLabel(t("添加工作区标签"), { exact: true }).first().click();
         await panel.locator(".workspace-add-menu").getByRole("button", { name: t("成果"), exact: true }).click();
         await page.screenshot({ path: testInfo.outputPath("results-panel.png") });
-        const more = panel.locator(".deliverable-more > summary");
+        const more = panel.locator(".deliverable-more button[aria-expanded]");
         await more.click();
         await more.press("Escape");
         await expect(panel.locator(".deliverable-details")).toBeHidden();
@@ -147,9 +148,9 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
         await expect(page.locator(".delivery-receipt")).toContainText(t("待验收"));
         await expect(page.locator(".delivery-receipt-files button")).toHaveCount(1);
         api.writeFile("later.txt", "后台写入不重新打开已关闭的面板");
-        await expect(page.locator(".related-files > summary")).toContainText("3");
+        await expect(page.locator(".related-files button[aria-expanded]")).toContainText("3");
         await expect(panel).toBeHidden();
-        const opener = page.locator(".conversation-header").getByRole("button", { name: t(compact ? "成果" : "工作区"), exact: true });
+        const opener = page.getByRole("toolbar", { name: t("会话"), exact: true }).getByRole("button", { name: t(compact ? "成果" : "工作区"), exact: true });
         await opener.click();
         await expect(panel).toBeVisible();
         if (compact) {

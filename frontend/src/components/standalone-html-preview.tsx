@@ -1,4 +1,6 @@
 "use client";
+
+import { ActionButton } from "@/components/action-button";
 import { formatMessage } from "@/lib/i18n";
 import { T, useT } from "@/components/i18n";
 
@@ -54,5 +56,5 @@ export function StandaloneHTMLPreview({ conversationId }: { conversationId: stri
     return () => { active = false; controller.abort(); window.removeEventListener("message", navigate); };
   }, [conversationId, path, router]);
   const ready = preview.path === path;
-  return <main className="standalone-preview"><AuthSessionKeeper />{ready && preview.content ? <iframe ref={frame} title={t("HTML 预览：{0}", [path])} srcDoc={preview.content} sandbox="allow-scripts" /> : <div className="standalone-preview-state" role={ready && preview.error ? "alert" : "status"}>{ready && preview.error ? <><p>{t(preview.error)}</p><button type="button" className="secondary-button" onClick={() => setAttempt(value => value + 1)}><T>{"重新加载"}</T></button></> : <p><T>{"正在加载 HTML 预览…"}</T></p>}</div>}</main>;
+  return <main className="standalone-preview"><AuthSessionKeeper />{ready && preview.content ? <iframe ref={frame} title={t("HTML 预览：{0}", [path])} srcDoc={preview.content} sandbox="allow-scripts" /> : <div className="standalone-preview-state" role={ready && preview.error ? "alert" : "status"}>{ready && preview.error ? <><p>{t(preview.error)}</p><ActionButton label={t("重新加载")} variant="secondary" type="button" onClick={() => setAttempt(value => value + 1)} /></> : <p><T>{"正在加载 HTML 预览…"}</T></p>}</div>}</main>;
 }

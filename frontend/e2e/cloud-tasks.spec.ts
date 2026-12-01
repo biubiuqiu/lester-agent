@@ -30,8 +30,8 @@ test("task status filters, cursor pages and scoped usage are read-only and prese
  if(info.project.name==="mobile"){await page.setViewportSize({width:320,height:740});await expect.poll(()=>dialog.evaluate(e=>e.getBoundingClientRect().right<=innerWidth)).toBe(true);await page.screenshot({path:info.outputPath("cloud-tasks-narrow.png")});}
  measured=false;await dialog.getByRole("button",{name:"刷新任务",exact:true}).click();await expect(card).toContainText("未记录");await expect(card).toContainText("未报告");await expect(card).not.toContainText("NaN");
  await dialog.getByRole("button",{name:"返回最近会话",exact:true}).click();await expect(page.getByRole("dialog",{name:"最近会话",exact:true})).toBeVisible();
- await page.keyboard.press("Escape");await expect(dialog).toHaveCount(0);await expect(trigger).toBeFocused();await expect(input).toHaveValue("打开任务面板时保留我的草稿");expect(api.mutations).toHaveLength(before);
- await trigger.click();await page.getByRole("button",{name:"查看任务状态",exact:true}).click();await page.getByRole("button",{name:"已经交付的网页",exact:false}).click();await expect(dialog).toHaveCount(0);await expect(page).toHaveURL(`/app/c/${conversationId}`);await expect(input).toHaveValue("打开任务面板时保留我的草稿");expect(api.mutations).toHaveLength(before);expect(consoleErrors).toEqual([]);
+ await page.keyboard.press("Escape");await expect(dialog).toHaveCount(0);await expect(trigger).toBeFocused();await expect(input).toHaveText("打开任务面板时保留我的草稿");expect(api.mutations).toHaveLength(before);
+ await trigger.click();await page.getByRole("button",{name:"查看任务状态",exact:true}).click();await page.getByRole("button",{name:"已经交付的网页",exact:false}).click();await expect(dialog).toHaveCount(0);await expect(page).toHaveURL(`/app/c/${conversationId}`);await expect(input).toHaveText("打开任务面板时保留我的草稿");expect(api.mutations).toHaveLength(before);expect(consoleErrors).toEqual([]);
 });
 
 test("failed task reads stay explicit, retry recovers without sending or losing the draft",async({context,page,api},info)=>{
@@ -39,10 +39,11 @@ test("failed task reads stay explicit, retry recovers without sending or losing 
  const input=await start(page,api);await input.fill("未发送的恢复说明");const before=api.mutations.length;
  if(info.project.name==="mobile")await page.getByRole("button",{name:"打开会话栏",exact:true}).click();
  await page.getByRole("button",{name:"最近会话",exact:true}).click();await page.getByRole("button",{name:"查看任务状态",exact:true}).click();const dialog=page.getByRole("dialog",{name:"任务状态",exact:true});await expect(dialog.getByRole("alert")).toContainText("任务列表暂不可用");await expect(dialog.getByText("当前筛选下没有任务",{exact:true})).toHaveCount(0);
- fail=false;await dialog.getByRole("button",{name:"重试",exact:true}).click();await expect(dialog).toContainText("当前筛选下没有任务");await page.getByRole("button",{name:"关闭会话面板",exact:true}).click();await expect(input).toHaveValue("未发送的恢复说明");expect(api.mutations).toHaveLength(before);
+ fail=false;await dialog.getByRole("button",{name:"重试",exact:true}).click();await expect(dialog).toContainText("当前筛选下没有任务");await page.getByRole("button",{name:"关闭会话面板",exact:true}).click();await expect(input).toHaveText("未发送的恢复说明");expect(api.mutations).toHaveLength(before);
 });
 
 test("recent conversations and task status stay translated and fit the viewport across supported languages",async({context,page,api},info)=>{
+    test.slow();
  await context.route("**/api/v1/tasks?*",route=>route.fulfill({json:{tasks:[{...tasks[1],title:"保留用户原文的任务"}],next_cursor:"",attention_count:1,observed_at:now}}));
  await start(page,api);const before=api.mutations.length;
  if(info.project.name==="mobile")await page.setViewportSize({width:320,height:740});

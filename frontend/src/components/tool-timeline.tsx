@@ -1,9 +1,13 @@
 "use client";
+import { Avatar } from "@astryxdesign/core/Avatar";
 import { T, useT } from "@/components/i18n";
-
-
-
-import { Check, ChevronDown, CircleX, FileText, LoaderCircle, Square, TerminalSquare, Wrench } from "lucide-react";
+import { CircleX, FileText, Square } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { CodeBlock } from "@astryxdesign/core/CodeBlock";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { Spinner } from "@astryxdesign/core/Spinner";
+import { Text } from "@astryxdesign/core/Text";
+import { ChatMessage, ChatMessageBubble, ChatSystemMessage, ChatToolCalls, type ChatToolCallItem } from "@astryxdesign/core/Chat";
 import { MessageContent } from "./message-content";
 import { commandOutcome, commandResult } from "@/lib/command-outcome";
 
@@ -39,73 +43,99 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
     const lastText = items.findLastIndex((item) => item.kind === "text");
     if (lastText >= 0) items = items.filter((_, index) => index !== lastText);
   }
-  // Routine event narration is inspected in Execution details. The conversation
-  // keeps the current streaming reply and actual problems visible. A final
-  // stream remains visible until its durable message arrives, without replay.
+  // Keep tool calls in the transcript and park routine narration in Execution
+  // details. The active reply stays inline until its durable message arrives.
   const tail = items.at(-1), latestModel = events.findLast(event => event.type === "MODEL_STARTED");
   const liveText = tail?.kind === "text" && (!latestModel || tail.event.id > latestModel.id)
     && (status === "running" || status === "completed" && !hideFinalText) ? tail : undefined;
-  const needsAttention = (item: NarrativeItem) => item.kind === "failure" || item.kind === "cancellation" || item.kind === "tool" && ["failed", "cancelled", "unknown"].includes(item.activity.status);
-  if (presentation === "focus") items = items.filter(item => item === liveText || needsAttention(item));
-  if (presentation === "history") items = items.filter(item => item !== liveText && !needsAttention(item));
+  const staysInline = (item: NarrativeItem) => item === liveText || item.kind === "tool" || item.kind === "failure" || item.kind === "cancellation";
+  if (presentation === "focus") items = items.filter(staysInline);
+  if (presentation === "history") items = items.filter(item => !staysInline(item));
   if (items.length === 0) return null;
 
-  const rows = items.map((item) => {
-        if (item.kind === "text") {
-          const text = String(item.event.payload.text ?? "");
-          return text ? <div className="assistant-progress" key={`text-${item.event.id}`}><MessageContent content={text} quoteSource={t("引用回答")} /></div> : null;
+  const rows = [];
+  for (let index = 0; index < items.length; index++) {
+    const item = items[index];
+    if (item.kind === "text") {
+      rows.push(<ChatMessage sender="assistant" avatar={<Avatar name="Lester" size="md" />} className="assistant-progress" key={`text-${item.event.id}`}><ChatMessageBubble variant="ghost"><MessageContent isStreaming={item === liveText && status === "running"} content={String(item.event.payload.text ?? "")} quoteSource={t("引用回答")} /></ChatMessageBubble></ChatMessage>);
+    } else if (item.kind === "failure") {
+      rows.push(<RunFailure event={item.event} key={`failure-${item.event.id}`} />);
+    } else if (item.kind === "cancellation") {
+      rows.push(<RunCancellation key={`cancellation-${item.event.id}`} />);
+    } else if (item.kind === "context") {
+      rows.push(<ContextActivity event={item.event} running={status === "running"} key={`context-${item.id}`} />);
+    } else if (item.activity.status === "unknown" || item.activity.status === "cancelled") {
+      rows.push(<UnsettledToolCall activity={item.activity} key={`tool-${item.activity.id}`} />);
+    } else {
+      const activity = item.activity;
+      const calls = [toolCall(activity, t)];
+      // Let the library render a compact batch of consecutive completed calls.
+      // Keep running and failed calls individually reachable in the timeline.
+      if (!detailed && activity.status === "completed") {
+        for (let next = items[index + 1]; next?.kind === "tool" && next.activity.status === "completed"; next = items[index + 1]) {
+          calls.push(toolCall(next.activity, t));
+          index++;
         }
-        if (item.kind === "failure") return <RunFailure event={item.event} key={`failure-${item.event.id}`} />;
-        if (item.kind === "cancellation") return <RunCancellation key={`cancellation-${item.event.id}`} />;
-        if (item.kind === "context") return <ContextActivity event={item.event} running={status === "running"} key={`context-${item.id}`} />;
-        return <ToolActivityRow activity={item.activity} key={`tool-${item.activity.id}`} />;
-      });
-  const blocks = [];
-  for (let index = 0; index < items.length;) {
-    let end = index;
-    while (end < items.length && items[end].kind === "tool" && (items[end] as { kind: "tool"; activity: ToolActivity }).activity.status === "completed") end++;
-    if (!detailed && end - index >= 3) {
-      blocks.push(<details className="process-group" key={`group-${index}`}><summary>{t("工具操作 · {0}", [end - index])}</summary>{rows.slice(index, end)}</details>);
-      index = end;
-    } else { blocks.push(rows[index]); index++; }
+      }
+      rows.push(<ChatToolCalls className={`tool-activity ${activity.status}`} key={`tool-${activity.id}`}
+        calls={calls} label={t("工具操作 · {0}", [calls.length])} defaultIsExpanded={detailed} />);
+    }
   }
-  const count = items.filter(item => item.kind === "tool").length;
-  const canFold = hideFinalText && items.every(item => item.kind !== "failure" && item.kind !== "cancellation" && (item.kind !== "tool" || item.activity.status === "completed") && (item.kind !== "context" || item.event.type === "CONTEXT_COMPACTED"));
-  return <section className="run-narrative" aria-label={t("工具执行过程")}>{!detailed && status === "completed" && count >= 3 && canFold ? <details className="process-group"><summary>{t("工具操作 · {0}", [count])}</summary>{rows}</details> : blocks}</section>;
+  return <section className="run-narrative" aria-label={t("工具执行过程")}>{rows}</section>;
 }
 
 function ContextActivity({ event, running }: { event: RunEvent; running: boolean }) {
   const t = useT();
   const compacting = event.type === "CONTEXT_COMPACTING";
   const label = event.type === "CONTEXT_COMPACTED" ? t("历史已整理，继续任务") : compacting && running ? t("正在整理历史上下文") : compacting ? t("上下文整理已中断") : t("保留原上下文，继续检查");
-  return <details className="tool-activity">
-    <summary><span className="tool-activity-icon">{compacting && running ? <LoaderCircle className="tool-spinner" /> : <FileText />}</span><span>{label}</span><ChevronDown className="tool-disclosure" /></summary>
-    <div className="tool-activity-details">
-      <span>{t("完整聊天记录仍然保留；最新指令和未确认结果不会由摘要替代。")}</span>
-      {event.type === "CONTEXT_COMPACTED" && typeof event.payload.estimated_before === "number" && typeof event.payload.estimated_after === "number" ? <code>{t("请求输入估算：{0} → {1} token；不是 Provider 精确计数。", [String(event.payload.estimated_before), String(event.payload.estimated_after)])}</code> : null}
-      {event.type === "CONTEXT_COMPACTION_FAILED" ? <span>{t("本轮已停止自动整理。旧检查点保持不变，超出预算时任务会明确停止。")}</span> : null}
+  return <Collapsible className="tool-activity" defaultIsOpen={false} trigger={<span className="tool-activity-label">{compacting && running ? <Spinner size="sm" shade="subtle" aria-hidden /> : <FileText size={15} aria-hidden />}{label}</span>}>
+    <div className="tool-call-details">
+      <Text type="supporting">{t("完整聊天记录仍然保留；最新指令和未确认结果不会由摘要替代。")}</Text>
+      {event.type === "CONTEXT_COMPACTED" && typeof event.payload.estimated_before === "number" && typeof event.payload.estimated_after === "number" ? <Text type="supporting">{t("请求输入估算：{0} → {1} token；不是 Provider 精确计数。", [String(event.payload.estimated_before), String(event.payload.estimated_after)])}</Text> : null}
+      {event.type === "CONTEXT_COMPACTION_FAILED" ? <Text type="supporting">{t("本轮已停止自动整理。旧检查点保持不变，超出预算时任务会明确停止。")}</Text> : null}
     </div>
-  </details>;
+  </Collapsible>;
 }
 
-function ToolActivityRow({ activity }: { activity: ToolActivity }) {
+function ToolDetails({ details }: { details: ReturnType<typeof activityDetails> }) {
+  return <div className="tool-call-details">
+    {details.map(({ kind, title, value }, index) => kind === "note"
+      ? <Text key={index} type="supporting" color="secondary">{value}</Text>
+      : <CodeBlock key={index} code={value} title={title} hasLanguageLabel={false} hasLineNumbers={false}
+          language={kind === "command" ? "bash" : kind === "json" ? "json" : "plaintext"} width="100%" maxHeight={280} size="sm" />)}
+  </div>;
+}
+
+function ToolCallDetails({ activity }: { activity: ToolActivity }) {
   const t = useT();
-  const label = activityLabel(activity, t);
+  return <ToolDetails details={activityDetails(activity, t)} />;
+}
+
+function toolCall(activity: ToolActivity, t: ReturnType<typeof useT>): ChatToolCallItem {
+  const started = activity.events[0];
+  const input = formatArguments(activity.tool, started?.payload.arguments, t);
+  const failed = activity.events.find(event => event.type === "TOOL_FAILED" || event.type === "RUN_FAILED");
+  const error = typeof failed?.payload.error === "string" ? t(failed.payload.error) : undefined;
+  return {
+    key: String(activity.id),
+    name: activityLabel(activity, t),
+    target: input ? input.split("\n", 1)[0] : undefined,
+    errorMessage: error?.slice(0, 240),
+    status: activity.status === "failed" ? "error" : activity.status === "completed" ? "complete" : "running",
+    resultDetail: input || activity.events.length > 1 ? <ToolCallDetails activity={activity} /> : undefined,
+  };
+}
+
+function UnsettledToolCall({ activity }: { activity: ToolActivity }) {
+  const t = useT();
   const details = activityDetails(activity, t);
-  return (
-    <details className={`tool-activity ${activity.status}`}>
-      <summary>
-        <span className="tool-activity-icon">{activityIcon(activity)}</span>
-        <span>{label}</span>
-        {activity.status === "running" ? <LoaderCircle className="tool-spinner" /> : <ChevronDown className="tool-disclosure" />}
-      </summary>
-      {details.length > 0 && <div className="tool-activity-details">
-        {details.map((detail, index) => detail.kind === "output"
-          ? <pre key={`${activity.id}-${index}`}>{detail.value}</pre>
-          : detail.kind === "note" ? <span key={`${activity.id}-${index}`}>{detail.value}</span> : <code key={`${activity.id}-${index}`}>{detail.value}</code>)}
-      </div>}
-    </details>
-  );
+  const label = activityLabel(activity, t);
+  const badge = <Badge label={t(activity.status === "cancelled" ? "已停止" : "待确认")} variant={activity.status === "cancelled" ? "neutral" : "warning"} />;
+  const className = `tool-activity ${activity.status}`;
+  if (!details.length) return <ChatSystemMessage className={className}>{label} {badge}</ChatSystemMessage>;
+  return <Collapsible className={className} trigger={<span className="tool-activity-label">{label} {badge}</span>} defaultIsOpen={false}>
+    <ToolDetails details={details} />
+  </Collapsible>;
 }
 
 function RunFailure({ event }: { event: RunEvent }) {
@@ -113,15 +143,14 @@ function RunFailure({ event }: { event: RunEvent }) {
 
   const error = String(event.payload.error ?? t("任务执行失败"));
   return (
-    <details className="run-status-line failed">
-      <summary><CircleX /><span><T>{"运行失败"}</T></span><ChevronDown /></summary>
-      <code>{t(error)}</code>
-    </details>
+    <Collapsible className="run-status-line failed" defaultIsOpen={false} trigger={<span className="tool-activity-label"><CircleX size={15} /><T>{"运行失败"}</T></span>}>
+      <ToolDetails details={[{ kind: "error", title: t("错误详情"), value: t(error) }]} />
+    </Collapsible>
   );
 }
 
 function RunCancellation() {
-  return <div className="run-status-line cancelled"><Square /><span><T>{"已停止生成"}</T></span></div>;
+  return <ChatSystemMessage className="run-status-line cancelled" icon={<Square />}><T>{"已停止生成"}</T></ChatSystemMessage>;
 }
 
 function narrativeItems(events: RunEvent[]): NarrativeItem[] {
@@ -158,7 +187,7 @@ function narrativeItems(events: RunEvent[]): NarrativeItem[] {
       current = { id: event.id, tool: String(event.payload.tool ?? "tool"), status: "running", events: [event] };
       continue;
     }
-    if (current && isToolDetail(event.type)) {
+    if (current && isToolDetail(event.type) && matchesToolCall(current.events[0], event)) {
       current.events.push(event);
       if (event.type === "COMMAND_COMPLETED") {
         const outcome = commandOutcome(event.payload);
@@ -168,7 +197,11 @@ function narrativeItems(events: RunEvent[]): NarrativeItem[] {
         const outcome = commandOutcome(event.payload.result);
         current.status = outcome && outcome !== "background" ? outcome : current.status === "running" ? "completed" : current.status;
       }
-      if (event.type === "TOOL_FAILED") current.status = "failed";
+      if (event.type === "TOOL_FAILED") {
+        const outcome = commandOutcome(event.payload.result);
+        if (outcome === "unknown" || outcome === "cancelled") current.status = outcome;
+        else if (current.status !== "unknown" && current.status !== "cancelled") current.status = "failed";
+      }
       if (event.type === "TOOL_COMPLETED" || event.type === "TOOL_FAILED") {
         items.push({ kind: "tool", activity: current });
         current = null;
@@ -197,12 +230,19 @@ function narrativeItems(events: RunEvent[]): NarrativeItem[] {
   }
   if (current) items.push({ kind: "tool", activity: current });
   const completed = events.findLast(event => event.type === "RUN_COMPLETED");
-  if (completed) for (const item of items) if (item.kind === "tool" && item.activity.status === "running" && item.activity.id < completed.id) item.activity.status = "unknown";
+  const terminal = events.findLast(event => event.type === "RUN_CANCELLED" || event.type === "RUN_FAILED") ?? completed;
+  if (terminal) for (const item of items) if (item.kind === "tool" && item.activity.status === "running" && item.activity.id < terminal.id) item.activity.status = "unknown";
   return items;
 }
 
 function isToolDetail(type: string) {
   return type.startsWith("COMMAND_") || type === "BACKGROUND_STARTED" || type === "FILE_UPDATED" || type === "TOOL_COMPLETED" || type === "TOOL_FAILED";
+}
+
+function matchesToolCall(started: RunEvent, event: RunEvent) {
+  const callId = started.payload.tool_call_id;
+  const detailId = event.payload.tool_call_id;
+  return typeof callId !== "string" || typeof detailId !== "string" || callId === detailId;
 }
 
 function runStatus(events: RunEvent[]) {
@@ -223,6 +263,7 @@ function activityLabel(activity: ToolActivity, t: ReturnType<typeof useT>) {
   const verb = activity.status === "running" ? "正在：{0}" : activity.status === "failed" ? "未能：{0}" : activity.status === "cancelled" ? "已停止：{0}" : "已完成：{0}";
   let action = ({
     list_app_connections: "查看应用连接",
+    list_files: "查看文件",
     list_github_repositories: "查看 GitHub 仓库",
     github_checkout: "拉取 GitHub 仓库",
     github_prepare_publish: "准备 GitHub 发布",
@@ -236,71 +277,69 @@ function activityLabel(activity: ToolActivity, t: ReturnType<typeof useT>) {
     edit: "编辑文件",
     read_conversation: "读取引用会话",
     load_skill: "加载 Skill",
+    task_output: "查看日志",
+    stop_task: "停止命令",
     computer_exec: "运行命令",
     computer_list_files: "查看文件",
     computer_read_file: "读取文件",
     computer_write_file: "编辑文件",
-  } as Record<string, string>)[activity.tool] ?? "调用工具";
+  } as Record<string, string>)[activity.tool];
   if (activity.tool === "read_app") {
     const started = activity.events.find(event => event.type === "TOOL_STARTED");
     const args = commandResult(started?.payload.arguments);
     action = args?.action === "search" ? "搜索应用" : "读取应用";
   }
-  return t(verb, [t(action)]);
-}
-
-function activityIcon(activity: ToolActivity) {
-  if (activity.status === "failed") return <CircleX />;
-  if (activity.status === "cancelled") return <Square />;
-  if (activity.tool === "bash" || activity.tool === "computer_exec") return <TerminalSquare />;
-  if (activity.tool === "read" || activity.tool === "computer_read_file" || activity.tool === "computer_list_files") return <FileText />;
-  if (activity.tool === "write" || activity.tool === "edit" || activity.tool === "computer_write_file") return <Wrench />;
-  if (activity.tool === "load_skill") return <Wrench />;
-  return activity.status === "completed" ? <Check /> : <Wrench />;
+  return t(verb, [action ? t(action) : activity.tool]);
 }
 
 function activityDetails(activity: ToolActivity, t: ReturnType<typeof useT>) {
-  const details: Array<{ kind: "code" | "output" | "note"; value: string }> = [];
-  const started = activity.events.find((event) => event.type === "TOOL_STARTED");
-  const command = activity.events.find((event) => event.type === "COMMAND_STARTED");
-  const outputs = activity.events.filter((event) => event.type === "COMMAND_OUTPUT");
-  const ended = activity.events.findLast((event) => event.type === "COMMAND_COMPLETED");
+  const details: Array<{ kind: "input" | "command" | "output" | "json" | "error" | "note"; value: string; title?: string }> = [];
+  const started = activity.events.find(event => event.type === "TOOL_STARTED");
+  const command = activity.events.find(event => event.type === "COMMAND_STARTED");
+  const outputs = activity.events.filter(event => event.type === "COMMAND_OUTPUT");
+  const ended = activity.events.findLast(event => event.type === "COMMAND_COMPLETED");
   const finished = activity.events.findLast(event => event.type === "TOOL_COMPLETED" || event.type === "TOOL_FAILED");
   const result = commandResult(finished?.payload.result);
-  const background = activity.events.find((event) => event.type === "BACKGROUND_STARTED");
-  const file = activity.events.find((event) => event.type === "FILE_UPDATED");
-  const failed = activity.events.find((event) => event.type === "TOOL_FAILED" || event.type === "RUN_FAILED");
-  const argumentsDetail = formatArguments(activity.tool, started?.payload.arguments, t);
-  if (command?.payload.command) details.push({ kind: "code", value: String(command.payload.command) });
-  else if (argumentsDetail) details.push({ kind: "code", value: argumentsDetail });
-  const updatedPath = file?.payload.path ? String(file.payload.path) : "";
-  if (updatedPath && !argumentsDetail.startsWith(updatedPath)) details.push({ kind: "code", value: updatedPath });
-  if (file?.payload.replacements) details.push({ kind: "code", value: t("已替换 {0} 处", [String(file.payload.replacements)]) });
-  if (background?.payload.log_path) details.push({ kind: "code", value: t("后台日志：{0}", [String(background.payload.log_path)]) });
-  if (ended?.payload.shell && ended.payload.shell !== "unknown") details.push({ kind: "code", value: t("执行 Shell：{0}", [String(ended.payload.shell)]) });
-  if (ended && ended.payload.exit_code_known !== false && typeof ended.payload.exit_code === "number") details.push({ kind: "code", value: t("命令结束 · 退出码 {0}", [String(ended.payload.exit_code)]) });
-  for (const output of outputs) {
-    const value = [output.payload.stdout, output.payload.stderr].filter(Boolean).join("\n").trim();
-    if (value) details.push({ kind: "output", value });
+  const background = activity.events.find(event => event.type === "BACKGROUND_STARTED");
+  const file = activity.events.find(event => event.type === "FILE_UPDATED");
+  const failed = activity.events.find(event => event.type === "TOOL_FAILED" || event.type === "RUN_FAILED");
+  const input = formatArguments(activity.tool, started?.payload.arguments, t);
+  const isCommand = activity.tool === "bash" || activity.tool === "computer_exec";
+  const commandLine = typeof command?.payload.command === "string" ? command.payload.command : input;
+  if (commandLine) details.push({ kind: isCommand ? "command" : "input", title: t("调用输入"), value: commandLine });
+  const updatedPath = typeof file?.payload.path === "string" ? file.payload.path : "";
+  if (updatedPath && !input.startsWith(updatedPath)) details.push({ kind: "note", value: updatedPath });
+  if (file?.payload.replacements) details.push({ kind: "note", value: t("已替换 {0} 处", [String(file.payload.replacements)]) });
+  if (background?.payload.log_path) details.push({ kind: "note", value: t("后台日志：{0}", [String(background.payload.log_path)]) });
+  if (ended?.payload.shell && ended.payload.shell !== "unknown") details.push({ kind: "note", value: t("执行 Shell：{0}", [String(ended.payload.shell)]) });
+  if (ended && ended.payload.exit_code_known !== false && typeof ended.payload.exit_code === "number") details.push({ kind: "note", value: t("命令结束 · 退出码 {0}", [String(ended.payload.exit_code)]) });
+  const output = (outputs.length
+    ? outputs.flatMap(event => [event.payload.stdout, event.payload.stderr])
+    : [result?.stdout, result?.stderr])
+    .filter((value): value is string => typeof value === "string" && value.length > 0).join("\n");
+  if (output) details.push({ kind: "output", title: t("调用输出"), value: output });
+  if (!isCommand && finished?.payload.result != null) {
+    const value = result ? JSON.stringify(result, null, 2) : String(finished.payload.result);
+    const previewLimit = 32_000;
+    if (value) details.push({ kind: result ? "json" : "output", title: t("调用输出"), value: value.slice(0, previewLimit) });
+    if (value.length > previewLimit) details.push({ kind: "note", value: t("仅返回了部分资料。") });
   }
-  if (result?.stdout_truncated || result?.stderr_truncated || result?.preview_truncated || result?.truncated) details.push({ kind: activity.tool === "read_app" ? "note" : "output", value: t(activity.tool === "read_app" ? "仅返回了部分资料。" : "命令输出已截断。") });
-  if (failed?.payload.error) details.push({ kind: "output", value: t(String(failed.payload.error)) });
+  if (result?.stdout_truncated || result?.stderr_truncated || result?.preview_truncated || result?.truncated) details.push({ kind: "note", value: t(activity.tool === "read_app" ? "仅返回了部分资料。" : "命令输出已截断。") });
+  const error = failed?.payload.error ?? (activity.status === "failed" ? result?.error : undefined);
+  if (typeof error === "string" && error) details.push({ kind: "error", title: t("错误详情"), value: t(error) });
   return details;
 }
 
 function formatArguments(tool: string, value: unknown, t: ReturnType<typeof useT>) {
-  if (typeof value !== "string" || value === "{}") return "";
-  try {
-    const parsed = JSON.parse(value) as Record<string, unknown>;
-    if (tool === "bash" || tool === "computer_exec") return String(parsed.command ?? "");
-    if (tool === "github_publish") return [parsed.repository, parsed.branch, parsed.summary].filter(value => typeof value === "string" && value).join(" · ");
-    if (tool === "github_checkout") return [parsed.repository, parsed.ref, parsed.directory].filter(value => typeof value === "string" && value).join(" · ");
-    const filePath = String(parsed.file_path ?? parsed.path ?? "");
-    if (tool === "edit") return `${filePath}${t(parsed.replace_all ? " · 替换全部匹配" : " · 精确替换")}`;
-    if (tool === "load_skill") return String(parsed.name ?? "");
-    if (tool === "write" || tool === "read" || tool.startsWith("computer_")) return filePath;
-    return Object.values(parsed).map((item) => typeof item === "string" ? item : JSON.stringify(item)).join(" · ");
-  } catch {
-    return value;
-  }
+  const parsed = commandResult(value);
+  if (!parsed) return typeof value === "string" ? value : "";
+  if (!Object.keys(parsed).length) return "";
+  if (tool === "bash" || tool === "computer_exec") return String(parsed.command ?? "");
+  if (tool === "github_publish") return [parsed.repository, parsed.branch, parsed.summary].filter(value => typeof value === "string" && value).join(" · ");
+  if (tool === "github_checkout") return [parsed.repository, parsed.ref, parsed.directory].filter(value => typeof value === "string" && value).join(" · ");
+  const filePath = String(parsed.file_path ?? parsed.path ?? "");
+  if (tool === "edit") return `${filePath}${t(parsed.replace_all ? " · 替换全部匹配" : " · 精确替换")}`;
+  if (tool === "load_skill") return String(parsed.name ?? "");
+  if (tool === "write" || tool === "read" || tool.startsWith("computer_")) return filePath;
+  return Object.values(parsed).map((item) => typeof item === "string" ? item : JSON.stringify(item)).join(" · ");
 }

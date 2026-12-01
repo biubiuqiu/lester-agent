@@ -1,6 +1,10 @@
 "use client";
 /* eslint-disable @next/next/no-img-element -- Temporary local object URLs are revoked on unmount. */
 
+import { Dialog } from "@astryxdesign/core/Dialog";
+import { Card } from "@astryxdesign/core/Card";
+import { Thumbnail } from "@astryxdesign/core/Thumbnail";
+import { ContentButton } from "@/components/action-button";
 import { useEffect, useRef, useState } from "react";
 import { FileText, X } from "lucide-react";
 import { attachmentSize } from "@/lib/attachments";
@@ -16,26 +20,30 @@ function LocalImage({ file, alt }: { file: File; alt: string }) {
   return <img ref={image} alt={alt} />;
 }
 
+function AttachmentThumbnail({ file, onOpen }: { file: File; onOpen: () => void }) {
+  const [src, setSrc] = useState<string>();
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    const frame = requestAnimationFrame(() => setSrc(url));
+    return () => { cancelAnimationFrame(frame); URL.revokeObjectURL(url); };
+  }, [file]);
+  return <Thumbnail className="attachment-thumbnail" src={src} label={file.name} onClick={onOpen} />;
+}
+
 export function PendingAttachments({ files, disabled, onRemove }: { files: File[]; disabled: boolean; onRemove: (index: number) => void }) {
   const t = useT();
   const [selected, setSelected] = useState<File | null>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const node = dialog.current;
-    if (selected && node && !node.open) node.showModal();
-    if (!selected && node?.open) node.close();
-  }, [selected]);
   return <>
     {files.length ? <div className="pending-attachments">{files.map((file, index) => {
       const image = /^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(file.type);
-      return <span key={`${file.name}-${file.size}-${file.lastModified}`} className="pending-attachment">
-        {image ? <button type="button" className="attachment-thumbnail" aria-label={t("预览图片 {0}", [file.name])} onClick={() => setSelected(file)}><LocalImage file={file} alt="" /></button> : <FileText size={17} aria-hidden="true" />}
+      return <Card key={`${file.name}-${file.size}-${file.lastModified}`} className="pending-attachment" variant="muted" padding={1.5}>
+        {image ? <AttachmentThumbnail file={file} onOpen={() => setSelected(file)} /> : <FileText size={17} aria-hidden="true" />}
         <span className="attachment-label"><strong title={file.name}>{file.name}</strong><small>{attachmentSize(file.size)}</small></span>
-        <button type="button" disabled={disabled} onClick={() => onRemove(index)} aria-label={t("移除 {0}", [file.name])}><X size={14} /></button>
-      </span>;
+        <ContentButton type="button" disabled={disabled} onClick={() => onRemove(index)} aria-label={t("移除 {0}", [file.name])}><X size={14} /></ContentButton>
+      </Card>;
     })}</div> : null}
-    <dialog ref={dialog} className="attachment-preview-dialog" aria-label={t("图片预览")} onCancel={event => { event.preventDefault(); setSelected(null); }} onKeyDown={event => { if (event.key === "Escape") event.stopPropagation(); }}>
-      {selected ? <><header><strong>{selected.name}</strong><button type="button" aria-label={t("关闭图片预览")} onClick={() => setSelected(null)}><X size={18} /></button></header><LocalImage file={selected} alt={selected.name} /><small>{attachmentSize(selected.size)}</small></> : null}
-    </dialog>
+    <Dialog className="attachment-preview-dialog" isOpen={!!selected} purpose="form" width={760} padding={3} maxHeight="calc(100dvh - 24px)" aria-label={t("图片预览")} onOpenChange={open => { if (!open) setSelected(null); }}>
+      {selected ? <><header><strong>{selected.name}</strong><ContentButton type="button" aria-label={t("关闭图片预览")} onClick={() => setSelected(null)}><X size={18} /></ContentButton></header><LocalImage file={selected} alt={selected.name} /><small>{attachmentSize(selected.size)}</small></> : null}
+    </Dialog>
   </>;
 }

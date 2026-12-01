@@ -23,7 +23,7 @@ test("admin reads distinguish errors from empty data and retry cannot repeat a c
   });
   try {
     await page.goto("/admin/users");
-    await expect(page.locator(".settings-main > .settings-error[role=alert]")).toContainText("Fixture: user list unavailable");
+    await expect(page.getByRole("alert").filter({ hasText: "Fixture: user list unavailable" })).toContainText("Fixture: user list unavailable");
     await expect(page.getByText(t("暂无人员。"), { exact: true })).toHaveCount(0);
     await expect(page.locator(".admin-summary")).toHaveCount(0);
     fail = false; hold = new Promise<void>(resolve => { release = resolve; });
@@ -40,7 +40,7 @@ test("admin reads distinguish errors from empty data and retry cannot repeat a c
     await dialog.getByRole("button", { name: t("保存"), exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect(page.getByRole("status")).toHaveText(t("账号已创建，可使用设置的密码登录。"));
-    await expect(page.locator(".settings-main > .settings-error[role=alert]")).toContainText("Fixture: user list unavailable");
+    await expect(page.getByRole("alert").filter({ hasText: "Fixture: user list unavailable" })).toContainText("Fixture: user list unavailable");
     fail = false; await page.getByRole("button", { name: t("重试"), exact: true }).click();
     await expect(page.getByRole("button", { name: t("编辑 {0}", ["Alex"]), exact: true })).toBeVisible();
     expect(posts).toBe(1);
@@ -60,10 +60,24 @@ test("model save notices follow language changes without resetting the next mode
     posts++; return route.fulfill({ json: { id: "saved-connection", provider: "openai", protocol: "openai", endpoint: "", config: {}, name: "Keep My Connection Name" } });
   });
   await page.goto("/app/settings/models");
+  const connectionForm = page.getByRole("form", { name: t("服务商连接") });
+  const advanced = connectionForm.getByRole("button", { name: `${t("高级设置")} ${t("自定义地址与服务商参数")}` });
+  await advanced.press("Enter");
+  await expect(advanced).toHaveAttribute("aria-expanded", "true");
+  await expect(connectionForm.locator('input[name="endpoint"]')).toBeVisible();
+  await page.screenshot({ path: info.outputPath("model-advanced-settings.png") });
+  await advanced.press("Enter");
   await page.locator('input[name="credential"]').fill("fixture-api-key");
   await page.getByRole("button", { name: t("保存连接，继续"), exact: true }).click();
   await expect(page.getByRole("status")).toHaveText(t("连接已保存。接下来添加你要使用的模型。"));
+  await expect(page.locator(".model-setup-grid > form").first()).toBeHidden();
   const model = page.locator('input[name="model"]'); await model.fill("keep-my-model-id");
+  const steps = page.getByRole("list", { name: t("模型配置步骤") });
+  await expect(steps.locator('[aria-current="step"]')).toContainText(t("添加模型"));
+  await page.getByRole("button", { name: /Previous step|Go to step 1: Connect provider/ }).press("Enter");
+  await expect(connectionForm).toBeVisible();
+  await page.getByRole("button", { name: /Next step|Go to step 2: Add model/ }).press("Enter");
+  await expect(model).toHaveValue("keep-my-model-id");
   await page.locator(".language-trigger").click(); await page.getByRole("menuitemradio", { name: /Français/ }).click();
   await expect(page.getByRole("status")).toHaveText(french("连接已保存。接下来添加你要使用的模型。"));
   await expect(model).toHaveValue("keep-my-model-id");
@@ -80,9 +94,10 @@ test("automation feedback changes language without triggering the accepted work 
   await context.route(`**/api/v1/automations/${item.id}/deliveries`, route => route.fulfill({ json: { deliveries: [] } }));
   await page.goto("/app/settings/automations");
   await page.getByRole("button", { name: t("立即运行"), exact: true }).click();
-  await expect(page.locator(".automation-notice")).toHaveText(t("已加入触发队列"));
+  const feedback = page.locator("main").getByRole("status").filter({ hasText: t("已加入触发队列") });
+  await expect(feedback).toBeVisible();
   await page.locator(".language-trigger").click(); await page.getByRole("menuitemradio", { name: /Français/ }).click();
-  await expect(page.locator(".automation-notice")).toHaveText(french("已加入触发队列"));
+  await expect(page.locator("main").getByRole("status").filter({ hasText: french("已加入触发队列") })).toBeVisible();
   await expect(page.getByRole("heading", { name: item.name, exact: true })).toBeVisible();
   await expect(page.locator(".automation-prompt")).toHaveText(item.prompt);
   expect(triggers).toBe(1); expect(api.mutations).toEqual([]);

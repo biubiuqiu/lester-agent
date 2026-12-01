@@ -3,9 +3,22 @@ import { LanguageSelect } from "@/components/i18n";
 import { T, useT } from "@/components/i18n";
 
 import Link from "next/link";
+import type { ComponentProps } from "react";
+import { Button } from "@astryxdesign/core/Button";
 import { ArrowUpRight } from "lucide-react";
 import { Brand } from "@/components/brand";
 import { issuesURL, repositoryURL } from "@/lib/site";
+
+function WorkspaceLink(props: ComponentProps<typeof Link>) {
+  return <Link {...props} prefetch={false} />;
+}
+
+export function WorkspaceEntry({ hero = false }: { hero?: boolean }) {
+  const t = useT();
+  return <Button as={WorkspaceLink} href="/app" label={t(hero ? "开始使用" : "进入工作区")} variant="primary"
+    className={hero ? "site-button site-button-dark" : "site-button site-button-dark site-workspace-link"}
+    endContent={hero ? <ArrowUpRight size={20} aria-hidden="true" /> : undefined} />;
+}
 
 export function SiteBrand() {
   const t = useT();
@@ -23,7 +36,7 @@ export function SiteHeader() {
       <Link href="/docs"><T>{"帮助文档"}</T></Link>
       <a href={repositoryURL} target="_blank" rel="noopener noreferrer">GitHub<ArrowUpRight size={15} aria-hidden="true" /><span className="site-sr-only"><T>{"（新窗口）"}</T></span></a>
     </nav>
-    <LanguageSelect compact /><Link className="site-button site-button-dark site-workspace-link" href="/app" prefetch={false}><T>{"进入工作区"}</T></Link>
+    <LanguageSelect compact /><WorkspaceEntry />
   </header>;
 }
 

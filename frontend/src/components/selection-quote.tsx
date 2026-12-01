@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentButton } from "@/components/action-button";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { MessageSquareQuote } from "lucide-react";
@@ -56,9 +57,9 @@ export function SelectionQuote({ children, source, extractText, enabled = true }
   }, [quote]);
   return <div className="selection-quote-host" ref={host} onPointerUp={track} onKeyUp={event => { if (event.shiftKey || event.key === "Shift") track(); }}>
     {children}
-    {quote && workspace ? createPortal(<button ref={button} type="button" className="selection-quote-button" data-copy-exclude="true" style={{ position: quote.position, top: quote.top, left: quote.left }} onPointerDown={event => event.preventDefault()} onClick={() => {
+    {quote && workspace ? createPortal(<ContentButton ref={button} type="button" className="selection-quote-button" data-copy-exclude="true" style={{ position: quote.position, top: quote.top, left: quote.left }} onPointerDown={event => event.preventDefault()} onClick={() => {
       workspace.quoteSelection(quote.text, quote.source);
       window.getSelection()?.removeAllRanges(); setQuote(null);
-    }}><MessageSquareQuote size={15} />{quote.truncated ? t("引用前 {0} 个字符并追问", [6000]) : t("引用并追问")}</button>, quote.root) : null}
+    }}><MessageSquareQuote size={15} />{quote.truncated ? t("引用前 {0} 个字符并追问", [6000]) : t("引用并追问")}</ContentButton>, quote.root) : null}
   </div>;
 }

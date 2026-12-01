@@ -22,7 +22,10 @@
 .recap-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
 .recap-preference { display: flex; align-items: center; gap: 7px; min-height: 32px; color: var(--muted); }
 .recap-preference input { accent-color: var(--lester-color-brand); }
-.process-group { margin: 8px 0; padding: 0 0 0 10px; border-left: 1px solid var(--line); }
-.process-group > summary { min-height: 32px; padding: 7px 4px; font-size: 12px; color: var(--muted); cursor: pointer; }
-.process-group > summary:focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: 1px; }
+.tool-activity-label { display: inline-flex; align-items: center; gap: var(--spacing-2); }
 @media(max-width:700px) { .session-awareness { padding: 3px 12px; max-height: 30dvh; }.session-awareness-tools button { min-height: 40px; padding: 6px; font-size: 11px; }.session-recap,.session-context { padding: 12px; }.session-awareness button { min-height: 36px; } }
+
+.tool-call-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-2); padding-block: var(--spacing-1); }
+
+.run-recovery { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-2); margin-block-end: var(--spacing-2); }
+.run-recovery-actions { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }

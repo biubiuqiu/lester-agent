@@ -1,4 +1,9 @@
 "use client";
+import { Banner } from "@astryxdesign/core/Banner";
+
+import { Dialog } from "@astryxdesign/core/Dialog";
+import { Slider } from "@astryxdesign/core/Slider";
+import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
@@ -9,7 +14,6 @@ import { cropGeometry, cropSize, drawAvatarCrop, initialCrop, type Crop } from "
 export function AvatarCropper({ file, onCancel, onSave }: { file: File; onCancel: () => void; onSave: (file: File) => Promise<void> }) {
   const t = useT();
 
-  const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [image, setImage] = useState<ImageBitmap | null>(null);
   const [crop, setCrop] = useState<Crop>(initialCrop);
@@ -17,12 +21,6 @@ export function AvatarCropper({ file, onCancel, onSave }: { file: File; onCancel
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
   const pointers = useRef(new Map<number, { x: number; y: number }>());
-  useEffect(() => {
-    const node = dialog.current;
-    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    node?.showModal();
-    return () => { node?.close(); previous?.focus(); };
-  }, []);
   useEffect(() => {
     let active = true;
     let bitmap: ImageBitmap | undefined;
@@ -76,17 +74,19 @@ export function AvatarCropper({ file, onCancel, onSave }: { file: File; onCancel
     } catch (reason) { setError(reason instanceof Error ? reason.message : "头像保存失败，请重试。"); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <dialog ref={dialog} className="avatar-crop-dialog" aria-labelledby="avatar-crop-title" onKeyDown={event => { if (event.key === "Escape") event.stopPropagation(); }} onCancel={event => { event.preventDefault(); if (!busy) onCancel(); }}>
-    <header><div><h2 id="avatar-crop-title"><T>{"裁剪头像"}</T></h2><p id="avatar-crop-help"><T>{"拖动调整位置，缩放选择范围。手机支持双指缩放。"}</T></p></div><button type="button" className="icon-button" aria-label={t("取消裁剪")} disabled={busy} onClick={onCancel}><X aria-hidden="true" /></button></header>
+  return <Dialog className="avatar-crop-dialog" isOpen purpose="form" width={440} maxHeight="calc(100dvh - 24px)"
+    aria-label={t("裁剪头像")} onOpenChange={open => { if (!open && !busy) onCancel(); }}>
+    <header><div><h2 id="avatar-crop-title"><T>{"裁剪头像"}</T></h2><p id="avatar-crop-help"><T>{"拖动调整位置，缩放选择范围。手机支持双指缩放。"}</T></p></div><ContentButton type="button" className="icon-button" aria-label={t("取消裁剪")} disabled={busy} onClick={onCancel}><X aria-hidden="true" /></ContentButton></header>
     <div className="avatar-crop-viewport"><canvas ref={canvas} width={cropSize} height={cropSize} role="img" tabIndex={0} aria-label={t("头像裁剪预览，使用方向键移动图片")} aria-describedby="avatar-crop-help" onPointerDown={event => { if (!busy && image) { event.currentTarget.setPointerCapture(event.pointerId); pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY }); } }} onPointerMove={move} onPointerUp={event => pointers.current.delete(event.pointerId)} onPointerCancel={event => pointers.current.delete(event.pointerId)} onLostPointerCapture={event => pointers.current.delete(event.pointerId)} onKeyDown={event => {
       if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
       event.preventDefault(); const step = event.shiftKey ? 20 : 5;
       update(value => ({ ...value, x: value.x + (event.key === "ArrowLeft" ? -step : event.key === "ArrowRight" ? step : 0), y: value.y + (event.key === "ArrowUp" ? -step : event.key === "ArrowDown" ? step : 0) }));
     }} /><span className="avatar-crop-mask" aria-hidden="true" /></div>
     {!image && !error && <p role="status"><T>{"正在读取图片…"}</T></p>}
-    <label className="avatar-crop-zoom"><T>{"缩放"}</T><input type="range" min="1" max="4" step="0.01" value={crop.zoom} disabled={!image || busy} onChange={event => update(value => ({ ...value, zoom: Number(event.target.value) }))} /><output>{Math.round(crop.zoom * 100)}%</output></label>
-    <div className="avatar-crop-tools"><button type="button" className="secondary-button" disabled={!image || busy} onClick={() => update(value => ({ ...value, rotation: (value.rotation + 90) % 360, x: 0, y: 0 }))}><RotateCw size={16} aria-hidden="true" /><T>{"旋转"}</T></button><button type="button" className="text-button" disabled={!image || busy} onClick={() => setCrop(initialCrop)}><Undo2 size={16} aria-hidden="true" /><T>{"重置"}</T></button></div>
-    {error && <p className="settings-error" role="alert">{t(error)}</p>}
-    <footer><button type="button" className="secondary-button" disabled={busy} onClick={onCancel}><T>{"取消"}</T></button><button type="button" className="primary-button" disabled={!image || busy} onClick={() => void save()}>{busy ? t("保存中…") : t("保存头像")}</button></footer>
-  </dialog>;
+    <Slider label={t("缩放")} containerClassName="avatar-crop-zoom" min={1} max={4} step={0.01} value={crop.zoom}
+      isDisabled={!image || busy} onChange={(zoom: number) => update(value => ({ ...value, zoom }))} formatValue={zoom => `${Math.round(zoom * 100)}%`} />
+    <div className="avatar-crop-tools"><ActionButton label={t("旋转")} variant="secondary" icon={<RotateCw size={16} aria-hidden="true" />} type="button" isDisabled={!image || busy} onClick={() => update(value => ({ ...value, rotation: (value.rotation + 90) % 360, x: 0, y: 0 }))} /><ActionButton label={t("重置")} variant="ghost" icon={<Undo2 size={16} aria-hidden="true" />} type="button" className="text-button" isDisabled={!image || busy} onClick={() => setCrop(initialCrop)} /></div>
+    {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}
+    <footer><ActionButton label={t("取消")} variant="secondary" type="button" isDisabled={busy} onClick={onCancel} /><ActionButton label={busy ? t("保存中…") : t("保存头像")} variant="primary" type="button" isDisabled={!image || busy} onClick={() => void save()} /></footer>
+  </Dialog>;
 }

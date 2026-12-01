@@ -2,8 +2,7 @@ import { getI18n } from "@/lib/i18n/server";
 
 import { T } from "@/components/i18n";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { WorkspaceEntry } from "@/components/site/site-shell";
 import { OutcomeSketch } from "@/components/site/outcome-sketch";
 
 const description = "一个开源、可自托管的个人 AI 工作区。把目标交给 Lester，在你的 Computer 中执行任务，留下网页、文档与代码。";
@@ -21,7 +20,7 @@ export default function Home() {
           <h1 id="home-heading"><span className="site-home-line"><T>{"想清楚。"}</T></span><br /><span className="site-home-line"><T>{"做出来。"}</T></span></h1>
           <p><T>{"一个开源、可自托管的个人 AI 工作区。"}</T><br className="site-wide-break" /><span className="site-sentence-space">{" "}</span><T>{"把目标交给 Lester，留下网页、文档与代码。"}</T></p>
           <div className="site-home-actions">
-            <Link className="site-button site-button-dark" href="/app" prefetch={false}><T>{"开始使用"}</T><ArrowUpRight size={20} aria-hidden="true" /></Link>
+            <WorkspaceEntry hero />
           </div>
           <OutcomeSketch />
         </div>

@@ -53,7 +53,7 @@ test("accepted send survives a failed refresh without restoring its draft or los
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill("修改标题，保留现有文件。"); await input.press("Enter");
   await expect(page.locator(".workspace-error")).toContainText("消息已受理，但会话同步失败");
-  await expect(input).toHaveValue("");
+  await expect(input).toHaveText("");
   await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
   await expect(page.locator(".chat-message.user").filter({ hasText: "修改标题，保留现有文件。" })).toHaveCount(1);
   expect(api.conversation?.run_status).toBe("running");
@@ -82,7 +82,7 @@ test("a confirmed stop keeps stopping when the subsequent read fails", async ({ 
   await page.getByRole("button", { name: "停止生成", exact: true }).click();
   await expect(page.locator(".workspace-error")).toContainText("停止请求已受理");
   await expect(page.getByRole("button", { name: "正在停止任务", exact: true })).toBeDisabled();
-  await expect(page.locator(".conversation-run-label")).toHaveText("正在停止");
+  await expect(page.getByRole("toolbar", { name: "会话", exact: true })).toContainText("正在停止");
   expect(stops).toBe(1);
   await page.screenshot({ path: info.outputPath("accepted-stop-sync-error.png") });
   await page.getByRole("button", { name: "重新同步状态", exact: true }).click();
@@ -132,7 +132,7 @@ test("model changes serialize, stay disabled during a run and preserve drafts on
   expect(api.conversation?.model_deployment_id).toBe("other-model");
   await select.selectOption("fixture-model");
   await expect(page.locator(".workspace-error")).toHaveText("fixture model save failed");
-  await expect(input).toHaveValue("保留模型切换期间的草稿");
+  await expect(input).toHaveText("保留模型切换期间的草稿");
   await page.getByRole("button", { name: "更多会话选项", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "切换模型", exact: true })).toHaveValue("other-model");
   expect(patches).toBe(2);
@@ -155,11 +155,11 @@ test("partial attachment failure retries only the missing upload before explicit
   ]);
   await input.press("Enter");
   await expect(page.locator(".compose-error")).toHaveText("fixture upload failed");
-  await expect(input).toHaveValue("分析这两个附件");
+  await expect(input).toHaveText("分析这两个附件");
   await expect(page.locator(".pending-attachment")).toHaveCount(2);
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
   await input.press("Enter");
-  await expect(input).toHaveValue("");
+  await expect(input).toHaveText("");
   expect(Object.fromEntries(counts)).toEqual({ "saved.txt": 1, "retry.txt": 2 });
   const sent = api.mutations.filter(item => item.path.endsWith("/messages"));
   expect(sent).toHaveLength(2);
@@ -172,7 +172,7 @@ test("recovery instructions append to the current draft without sending or repla
   await input.fill("保留我刚写的新要求");
   api.failRun();
   await page.getByRole("button", { name: "从当前结果继续", exact: true }).click();
-  await expect(input).toHaveValue("保留我刚写的新要求\n\n请检查当前会话目录里已经产生的结果，从上次中断处继续；不要重复已经成功完成的步骤。");
+  await expect(input).toHaveText("保留我刚写的新要求\n\n请检查当前会话目录里已经产生的结果，从上次中断处继续；不要重复已经成功完成的步骤。");
   await expect(input).toBeFocused();
   await expect(page.getByText("恢复指令已添加到草稿，请确认后发送。", { exact: true })).toBeVisible();
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
@@ -196,7 +196,7 @@ test("a lost send response is looked up by submission ID instead of replaying th
   });
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill("已受理但响应丢失的追问"); await input.press("Enter");
-  await expect(input).toHaveValue("");
+  await expect(input).toHaveText("");
   await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
   await expect(page.locator(".chat-message.user").last()).toContainText("已受理但响应丢失的追问");
   expect(posts).toBe(1); expect(reads).toBe(1);
@@ -220,7 +220,7 @@ test("file completion events replay after a disconnected conversation stream", a
     const tabs = page.getByRole("tablist", { name: "工作区标签", exact: true });
     await expect(tabs.getByRole("tab", { name: "replay.html", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "停止生成", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveValue("事件回放期间保留的草稿");
+    await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("事件回放期间保留的草稿");
     await page.screenshot({ path: info.outputPath("replayed-files.png") });
   } finally { release(); }
 });

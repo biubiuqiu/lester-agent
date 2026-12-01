@@ -20,12 +20,23 @@
     "dist:mac": "electron-builder --mac",
     "dist:win": "electron-builder --win",
     "dist:linux": "electron-builder --linux dir",
-    "prestart": "node scripts/sync-design-assets.mjs"
+    "prestart": "node scripts/sync-design-assets.mjs",
+    "build:controls": "node scripts/build-controls.mjs",
+    "pretest:ui": "npm run build:controls",
+    "pretest:ui:mac": "npm run build:controls",
+    "pretest:e2e": "npm run build:controls"
   },
   "devDependencies": {
+    "@astryxdesign/core": "0.7.17",
+    "@astryxdesign/theme-neutral": "0.7.17",
+    "@phosphor-icons/react": "2.1.10",
     "@playwright/test": "1.64.0",
+    "@stylexjs/stylex": "0.19.2",
     "electron": "45.2.3",
-    "electron-builder": "26.18.0"
+    "electron-builder": "26.18.0",
+    "esbuild": "0.25.12",
+    "react": "19.2.3",
+    "react-dom": "19.2.3"
   },
   "overrides": {
     "minimatch@>=7.0.0 <11.0.1": "11.0.6"

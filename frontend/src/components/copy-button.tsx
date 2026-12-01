@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentButton } from "@/components/action-button";
 import { useEffect, useRef, useState } from "react";
 import { Check, Copy, LoaderCircle } from "lucide-react";
 import { useT } from "./i18n";
@@ -28,10 +29,10 @@ export function CopyButton({ text, label, html, compact = false }: { text: strin
     finally { pending.current = false; }
   }
   return <span className="copy-control" data-copy-exclude="true">
-    <button type="button" className="content-copy" title={status === "copied" ? t("已复制") : label} aria-label={label} disabled={status === "copying"} onClick={() => void copy()}>
+    <ContentButton type="button" className="content-copy" title={status === "copied" ? t("已复制") : label} aria-label={label} disabled={status === "copying"} onClick={() => void copy()}>
       {status === "copied" ? <Check size={14} /> : status === "copying" ? <LoaderCircle size={14} /> : <Copy size={14} />}
       {!compact ? <span>{status === "copied" ? t("已复制") : label}</span> : null}
-    </button>
+    </ContentButton>
     <span className={status === "error" ? "copy-error" : "interaction-sr-only"} role="status">{status === "error" ? t("复制失败，请手动选择内容；格式复制不可用时可使用普通复制。") : status === "copied" ? t("已复制") : ""}</span>
   </span>;
 }

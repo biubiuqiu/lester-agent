@@ -1,4 +1,5 @@
 "use client";
+import { Banner } from "@astryxdesign/core/Banner";
 import { T, useT } from "@/components/i18n";
 
 
@@ -39,7 +40,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       {user && <small className="admin-identity">{user.display_name}<br /><T>{"系统管理员"}</T></small>}
     </aside>
     <section className="settings-main">
-      {error ? <p className="settings-error" role="alert">{t(error)}</p> : user ? children : <p role="status"><T>{"正在验证权限…"}</T></p>}
+      {error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} /> : user ? children : <p role="status"><T>{"正在验证权限…"}</T></p>}
     </section>
   </main>;
 }

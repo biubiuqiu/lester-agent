@@ -79,7 +79,7 @@ test("reopening a conversation clears stale runtime tabs and watches while keepi
   })), { view });
   try {
     await page.goto(source);
-    await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveValue("保留我的输入");
+    await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("保留我的输入");
     await expect.poll(() => reads.length).toBeGreaterThan(0);
     await expect(page.locator(".computer-panel")).toBeHidden();
     if (info.project.name === "mobile") await page.getByRole("button", { name: "成果", exact: true }).click();

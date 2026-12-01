@@ -39,6 +39,26 @@ for (const [language, values] of Object.entries({
 })) {
  for (const [index, key] of ['general', 'noMatches'].entries()) dictionaries[language][key] = values[index];
 }
+for (const [language, values] of Object.entries({
+ en: ['Explore this project', 'Summarize changes', 'Explain how this project is organized and where I should start reading.', 'Summarize the current uncommitted changes in this project.'],
+ 'zh-CN': ['了解项目结构', '梳理当前改动', '请介绍这个项目的目录结构，并告诉我可以从哪些文件开始阅读。', '请概括这个项目当前尚未提交的改动。'],
+ ja: ['構成を把握する', '変更点をまとめる', 'このプロジェクトの構成と、最初に読むとよいファイルを教えてください。', 'このプロジェクトの未コミットの変更点をまとめてください。'],
+ ko: ['프로젝트 구조 살펴보기', '변경 사항 요약', '프로젝트 구조를 설명하고 먼저 읽으면 좋을 파일을 알려 주세요.', '프로젝트에서 아직 커밋하지 않은 변경 사항을 요약해 주세요.'],
+ fr: ['Explorer le projet', 'Résumer les changements', 'Explique la structure de ce projet et indique quels fichiers lire en premier.', 'Résume les modifications de ce projet en attente de commit.'],
+ es: ['Explorar el proyecto', 'Resumir los cambios', 'Explica la estructura del proyecto e indica qué archivos conviene leer primero.', 'Resume los cambios del proyecto pendientes de commit.'],
+})) {
+ for (const [index, key] of ['overviewExample', 'changesExample', 'overviewPrompt', 'changesPrompt'].entries()) dictionaries[language][key] = values[index];
+}
+for (const [language, values] of Object.entries({
+ en: ['Tool input', 'Tool output', 'Unconfirmed'],
+ 'zh-CN': ['调用输入', '调用输出', '待确认'],
+ ja: ['ツール入力', 'ツール出力', '未確認'],
+ ko: ['도구 입력', '도구 출력', '확인 대기'],
+ fr: ['Entrée de l’outil', 'Sortie de l’outil', 'Non confirmé'],
+ es: ['Entrada de la herramienta', 'Salida de la herramienta', 'Sin confirmar'],
+})) {
+ for (const [index, key] of ['toolInput', 'toolOutput', 'toolUnconfirmed'].entries()) dictionaries[language][key] = values[index];
+}
 export let locale=localStorage.getItem('lester-desktop-locale')||navigator.language;
 if(!dictionaries[locale])locale=Object.keys(dictionaries).find(key=>key.startsWith(locale.split('-')[0]))||'en';
 export function t(key){return dictionaries[locale][key]??en[key]??key;}

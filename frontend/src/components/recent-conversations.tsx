@@ -1,5 +1,8 @@
 "use client";
 
+import { Dialog } from "@astryxdesign/core/Dialog";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { ContentButton } from "@/components/action-button";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -25,11 +28,10 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
   const [attention, setAttention] = useState(0);
   const pagesExpanded = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null), dialog = useRef<HTMLDialogElement>(null), generation = useRef(0), morePending = useRef(false);
-  const close = () => { dialog.current?.close(); setOpen(false); trigger.current?.focus(); };
+  const close = () => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true })); };
   useEffect(() => {
     const panel = dialog.current;
     if (!open || !panel) return;
-    if (!panel.open) panel.showModal();
     panel.querySelector<HTMLElement>(taskOpen ? ".recent-conversations-back" : "input[type=search]")?.focus({ preventScroll: true });
   }, [open, taskOpen]);
   useEffect(() => {
@@ -62,35 +64,35 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
   const current = feed?.query === filter ? feed.data : null;
   const stamp = (value: string) => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
   return <>
-    <button ref={trigger} type="button" className="cloud-tasks-trigger" onClick={() => { setView("recent"); setOpen(true); }} aria-label={t("最近会话")} title={t("最近会话")}><History size={17} /><span>{t("最近会话")}</span>{attention > 0 ? <small aria-label={t("{0} 个任务需要处理", [attention])}>{attention > 99 ? "99+" : attention}</small> : null}</button>
-    {open ? createPortal(<dialog ref={dialog} className={`cloud-tasks-dialog ${taskOpen ? "" : "recent-conversations-dialog"}`} aria-label={t(taskOpen ? "任务状态" : "最近会话")} onCancel={event => { event.preventDefault(); close(); }}>
-      <header>{taskOpen ? <button type="button" className="recent-conversations-back" onClick={() => setView("recent")} aria-label={t("返回最近会话")}><ArrowLeft size={18} /></button> : null}<div><h2>{t(taskOpen ? "任务状态" : "最近会话")}</h2>{taskOpen ? <p>{t("每个会话的最近任务")}</p> : null}</div>{taskOpen ? <button type="button" onClick={() => setAttempt(value => value + 1)} aria-label={t("刷新任务")} disabled={loading || more}><RefreshCw size={17} /></button> : <button type="button" className="recent-task-status" onClick={() => setView("tasks")} aria-label={t("查看任务状态")}><Activity size={15} /><span>{t("任务状态")}</span></button>}<button type="button" onClick={close} aria-label={t("关闭会话面板")}><X size={19} /></button></header>
+    <ContentButton ref={trigger} type="button" className="cloud-tasks-trigger" onClick={() => { setView("recent"); setOpen(true); }} aria-label={t("最近会话")} title={t("最近会话")}><History size={17} /><span>{t("最近会话")}</span>{attention > 0 ? <small aria-label={t("{0} 个任务需要处理", [attention])}>{attention > 99 ? "99+" : attention}</small> : null}</ContentButton>
+    {open ? createPortal(<Dialog ref={dialog} isOpen purpose="form" width={680} maxHeight="90dvh"
+      className={`cloud-tasks-dialog ${taskOpen ? "" : "recent-conversations-dialog"}`} aria-label={t(taskOpen ? "任务状态" : "最近会话")}
+      onOpenChange={next => { if (!next) close(); }}>
+      <header>{taskOpen ? <ContentButton type="button" className="recent-conversations-back" onClick={() => setView("recent")} aria-label={t("返回最近会话")}><ArrowLeft size={18} /></ContentButton> : null}<div><h2>{t(taskOpen ? "任务状态" : "最近会话")}</h2>{taskOpen ? <p>{t("每个会话的最近任务")}</p> : null}</div>{taskOpen ? <ContentButton type="button" onClick={() => setAttempt(value => value + 1)} aria-label={t("刷新任务")} disabled={loading || more}><RefreshCw size={17} /></ContentButton> : <ContentButton type="button" className="recent-task-status" onClick={() => setView("tasks")} aria-label={t("查看任务状态")}><Activity size={15} /><span>{t("任务状态")}</span></ContentButton>}<ContentButton type="button" onClick={close} aria-label={t("关闭会话面板")}><X size={19} /></ContentButton></header>
       {!taskOpen ? <RecentConversationList conversations={conversations} projects={projects} currentId={currentId} unread={unread} onOpen={id => { close(); onOpen(id); }} /> : <>
-      <div className="cloud-task-filters" role="group" aria-label={t("筛选任务")}>{(Object.keys(filters) as (keyof typeof filters)[]).map(value => <button type="button" key={value} aria-pressed={filter === value} onClick={() => { morePending.current = false; setMore(false); setFilter(value); }}>{t(filters[value])}</button>)}</div>
+      <div className="cloud-task-filters" role="group" aria-label={t("筛选任务")}>{(Object.keys(filters) as (keyof typeof filters)[]).map(value => <ContentButton type="button" key={value} aria-pressed={filter === value} onClick={() => { morePending.current = false; setMore(false); setFilter(value); }}>{t(filters[value])}</ContentButton>)}</div>
       <div className="cloud-task-list" aria-busy={loading}>
-        {error ? <p role="alert">{t("任务列表暂不可用")} <button type="button" onClick={() => setAttempt(value => value + 1)}>{t("重试")}</button></p> : null}
+        {error ? <p role="alert">{t("任务列表暂不可用")} <ContentButton type="button" onClick={() => setAttempt(value => value + 1)}>{t("重试")}</ContentButton></p> : null}
         {!current && loading ? <p role="status">{t("正在加载…")}</p> : null}
         {current?.tasks.map(task => <article key={task.run_id} className="cloud-task-card">
           <div className="cloud-task-heading"><span className={`cloud-task-state ${task.state}`}>{t(states[task.state] || "状态尚未确认")}</span><span>{stamp(task.started_at)}</span></div>
-          <button type="button" className="cloud-task-open" onClick={() => { close(); onOpen(task.conversation_id); }}><strong>{task.title}</strong><ArrowUpRight size={16} /></button>
+          <ContentButton type="button" className="cloud-task-open" onClick={() => { close(); onOpen(task.conversation_id); }}><strong>{task.title}</strong><ArrowUpRight size={16} /></ContentButton>
           <p className="cloud-task-meta">{task.project} · {task.agent || "Lester"}</p>
           <div className="cloud-task-facts"><span>{t("最近活动：{0}", [stamp(task.last_activity_at)])}</span>{task.queued > 0 ? <span>{t("{0} 条排队或暂缓任务", [task.queued])}</span> : null}{task.background_commands > 0 ? <span>{t("{0} 个会话后台命令运行中", [task.background_commands])}</span> : null}{task.unknown_commands > 0 ? <span>{t("{0} 个后台命令状态待确认", [task.unknown_commands])}</span> : null}{task.deliverables > 0 ? <span>{t("{0} 项已登记成果", [task.deliverables])}</span> : null}</div>
-          <details className="cloud-task-usage"><summary>{t("耗时与模型用量")}</summary><UsageDetails task={task} revision={revision + attempt} /></details>
+          <UsageDetails task={task} revision={revision + attempt} />
         </article>)}
         {current && !current.tasks.length && !loading && !error ? <p className="cloud-task-empty">{t("当前筛选下没有任务")}</p> : null}
-        {current?.next_cursor ? <button type="button" className="cloud-task-more" disabled={loading || more} onClick={() => void loadMore()}>{t(more ? "正在加载…" : "加载更多")}</button> : null}
+        {current?.next_cursor ? <ContentButton type="button" className="cloud-task-more" disabled={loading || more} onClick={() => void loadMore()}>{t(more ? "正在加载…" : "加载更多")}</ContentButton> : null}
       </div>
       <footer><span>{t("查看任务不会启动执行；需要确认时请打开会话。")}</span><Link href="/app/settings/automations">{t("管理自动任务")}</Link></footer>
       </>}
-    </dialog>, document.body) : null}
+    </Dialog>, document.body) : null}
   </>;
 }
 
 function UsageDetails({ task, revision }: { task: Task; revision: number }) {
   const t = useT(), { locale } = useI18n();
   const [visible, setVisible] = useState(false), [usage, setUsage] = useState<Usage | null>(null), [error, setError] = useState(false), [attempt, setAttempt] = useState(0);
-  const node = useRef<HTMLDivElement>(null);
-  useEffect(() => { const details = node.current?.closest("details"); if (!details) return; const toggle = () => setVisible(details.open); details.addEventListener("toggle", toggle); return () => details.removeEventListener("toggle", toggle); }, []);
   useEffect(() => {
     if (!visible) return;
     const controller = new AbortController(); let pending = false;
@@ -102,12 +104,12 @@ function UsageDetails({ task, revision }: { task: Task; revision: number }) {
     void load(); const timer = task.state === "completed" || task.state === "failed" || task.state === "cancelled" ? undefined : window.setInterval(load, 15000); return () => { controller.abort(); clearInterval(timer); };
   }, [visible, task.conversation_id, task.run_id, task.state, revision, attempt]);
   const number = (value: number) => new Intl.NumberFormat(locale).format(value);
-  return <div ref={node} className="cloud-usage-content">
-    {error ? <p role="alert">{t(usage ? "用量刷新失败，显示上次记录" : "用量暂不可用")} <button type="button" onClick={() => setAttempt(value => value + 1)}>{t("重试")}</button></p> : null}
+  return <Collapsible className="cloud-task-usage" trigger={t("耗时与模型用量")} isOpen={visible} onOpenChange={setVisible}><div className="cloud-usage-content">
+    {error ? <p role="alert">{t(usage ? "用量刷新失败，显示上次记录" : "用量暂不可用")} <ContentButton type="button" onClick={() => setAttempt(value => value + 1)}>{t("重试")}</ContentButton></p> : null}
     {usage ? <><dl><div><dt>{t("已用时间（含等待）")}</dt><dd>{usage.elapsed_seconds === null ? t("未记录") : t("{0} 分 {1} 秒", [Math.floor(usage.elapsed_seconds / 60), usage.elapsed_seconds % 60])}</dd></div><div><dt>{t("已记录模型请求")}</dt><dd>{number(usage.requests)}{usage.in_flight ? <span> · {t("{0} 个请求进行中", [usage.in_flight])}</span> : null}</dd></div>
       <div><dt>{t("已报告输入 token")}</dt><dd>{usage.actual_input_requests ? number(usage.actual_input_tokens) : t("未报告")}</dd></div><div><dt>{t("已报告输出 token")}</dt><dd>{usage.actual_output_requests ? number(usage.actual_output_tokens) : t("未报告")}</dd></div>
       {usage.estimated_input_requests ? <div><dt>{t("其余请求的输入估算")}</dt><dd>{number(usage.estimated_input_tokens)} · {t("{0} 个请求", [usage.estimated_input_requests])}</dd></div> : null}</dl>
       <p>{t("统计更新于 {0}", [new Intl.DateTimeFormat(locale, { hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(usage.observed_at))])}</p><p>{t("实测与估算分开统计，缓存输入只计一次；包含上下文整理请求，不换算费用。")}</p>{usage.missing_output_requests ? <p>{t("{0} 个请求缺少已报告的输出用量，未计为零。", [usage.missing_output_requests])}</p> : null}
     </> : !error ? <p>{t("正在加载…")}</p> : null}
-  </div>;
+  </div></Collapsible>;
 }

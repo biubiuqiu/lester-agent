@@ -58,7 +58,7 @@ test("recent conversations sort across projects, search both names and bound the
   await search.fill(""); await expect(rows).toHaveCount(20);
   expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0); await expect(trigger).toBeFocused();
-  await expect(input).toHaveValue("还没发出的目标"); expect(history.api.mutations).toEqual([]);
+  await expect(input).toHaveText("还没发出的目标"); expect(history.api.mutations).toEqual([]);
 });
 
 test("opening an existing conversation keeps project and conversation drafts without starting a task", async ({ page, history }, info) => {
@@ -66,13 +66,13 @@ test("opening an existing conversation keeps project and conversation drafts wit
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true }); await input.fill("新任务的未发送草稿");
   let panel = await openRecent(page, info.project.name === "mobile");
   await panel.dialog.getByRole("button", { name: /整理季度报告/ }).click();
-  await expect(page).toHaveURL(`/app/c/${conversationId}`); await expect(input).toHaveValue("");
+  await expect(page).toHaveURL(`/app/c/${conversationId}`); await expect(input).toHaveText("");
   await input.fill("这个会话的未发送反馈");
   panel = await openRecent(page, info.project.name === "mobile");
   const current = panel.dialog.getByRole("button", { name: /整理季度报告/ });
   await expect(current).toHaveAttribute("aria-current", "page"); await expect(current).toContainText("Lester 官网");
-  await current.click(); await expect(input).toHaveValue("这个会话的未发送反馈");
-  await page.goBack(); await expect(page).toHaveURL(/\/app\/new$/); await expect(input).toHaveValue("新任务的未发送草稿");
+  await current.click(); await expect(input).toHaveText("这个会话的未发送反馈");
+  await page.goBack(); await expect(page).toHaveURL(/\/app\/new$/); await expect(input).toHaveText("新任务的未发送草稿");
   expect(history.api.mutations).toEqual([]);
 });
 
@@ -91,7 +91,7 @@ test("project renames and conversation moves immediately update recent project l
   await page.getByRole("combobox", { name: "移动会话 整理季度报告", exact: true }).selectOption("fixture-project");
   panel = await openRecent(page, false);
   await expect(panel.dialog.getByRole("button", { name: /整理季度报告/ }).locator("small")).toHaveText("个人项目");
-  await page.keyboard.press("Escape"); await expect(input).toHaveValue("项目操作时保留草稿");
+  await page.keyboard.press("Escape"); await expect(input).toHaveText("项目操作时保留草稿");
   expect(history.api.mutations.map(item => item.path)).toEqual(["/api/v1/projects/product-project", `/api/v1/conversations/${conversationId}/organization`]);
 });
 
@@ -104,7 +104,7 @@ test("existing workspace events update recent order and unread state without ste
   history.api.finish();
   const first = dialog.locator(".recent-conversation-row").first();
   await expect(first).toContainText("整理季度报告"); await expect(first.getByRole("status")).toHaveAttribute("aria-label", "有一个后台任务已完成");
-  await expect(dialog.getByRole("searchbox")).toBeFocused(); await expect(input).toHaveValue("运行更新时保留草稿");
+  await expect(dialog.getByRole("searchbox")).toBeFocused(); await expect(input).toHaveText("运行更新时保留草稿");
   expect(history.api.streamCount).toBe(1); expect(history.api.mutations).toEqual([]);
 });
 

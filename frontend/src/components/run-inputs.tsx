@@ -1,6 +1,8 @@
 "use client";
+import { ContentButton } from "@/components/action-button";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { useEffect, useRef, useState } from "react";
-import { ListPlus, CornerDownRight, Trash2, RotateCcw, ChevronRight } from "lucide-react";
+import { ListPlus, CornerDownRight, Trash2, RotateCcw } from "lucide-react";
 import { api } from "@/lib/api";
 import type { RunInput } from "@/lib/run-input";
 import { useT } from "./i18n";
@@ -8,6 +10,7 @@ import { ConversationRecord } from "./conversation-presentation";
 import "@/app/run-inputs.css";
 const labels = { pending: "等待加入当前任务", queued: "等待下一任务", applied: "已加入当前任务", held: "已暂停，等待处理", started: "下一任务已开始", cancelled: "已取消" };
 const isWaiting = (item: RunInput) => ["pending", "queued", "held"].includes(item.status);
+const queueTrigger = ".queue-message > .astryx-collapsible-trigger";
 export function RunInputs({ conversationId, revision, active, accepted, onRestore }: { conversationId: string; revision: number; active: boolean; accepted?: RunInput[]; onRestore: (content: string) => void }) {
   const t = useT();
   const [items, setItems] = useState<RunInput[]>([]), [error, setError] = useState(""), [pending, setPending] = useState(false);
@@ -33,11 +36,11 @@ export function RunInputs({ conversationId, revision, active, accepted, onRestor
     const adjacent = rows.find(row => row.dataset.inputId === previous.adjacent);
     const bounds = container.current?.querySelector(".composer-queue-list")?.getBoundingClientRect();
     const visible = (element: HTMLElement | undefined) => {
-      const summary = element?.querySelector(".queue-message > summary"), rect = summary?.getBoundingClientRect();
+      const rect = element?.querySelector(queueTrigger)?.getBoundingClientRect();
       return !!rect?.width && !!bounds && rect.top >= Math.max(0, bounds.top) - 1 && rect.bottom <= Math.min(innerHeight, bounds.bottom) + 1;
     };
     const row = visible(adjacent) ? adjacent : rows.find(visible);
-    const target = row?.querySelector<HTMLElement>(".queue-message > summary") ?? (previous.composer?.isConnected ? previous.composer.querySelector<HTMLTextAreaElement>("textarea") : null);
+    const target = row?.querySelector<HTMLElement>(queueTrigger) ?? (previous.composer?.isConnected ? previous.composer.querySelector<HTMLElement>('.astryx-chat-composer [role="textbox"]') : null);
     target?.focus({ preventScroll: true });
   }, [pending, items, accepted]);
   useEffect(() => {
@@ -73,22 +76,25 @@ export function RunInputs({ conversationId, revision, active, accepted, onRestor
   }
   const row = (item: RunInput) => <article className="composer-queue-item" key={item.id} data-input-id={item.id}>
     {item.kind === "next" ? <ListPlus size={15} aria-hidden="true" /> : <CornerDownRight size={15} aria-hidden="true" />}
-    <details className="queue-message"><summary title={item.content}><ChevronRight size={12} aria-hidden="true" /><span>{item.content || (item.request?.attachment_ids?.length ? t("{0} 个附件", [item.request.attachment_ids.length]) : t("排队下一任务"))}</span></summary><p>{item.content}</p>{item.kind === "next" ? <small className="queue-permission">{t("权限设置")} · {t(item.request?.permission_mode === "full" ? "完全访问权限" : item.request?.permission_mode === "auto" ? "自动审批" : "默认权限")}</small> : null}</details>
+    <Collapsible className="queue-message" defaultIsOpen={false} chevronPosition="start"
+      trigger={<span className="queue-message-label" title={item.content}>{item.content || (item.request?.attachment_ids?.length ? t("{0} 个附件", [item.request.attachment_ids.length]) : t("排队下一任务"))}</span>}>
+      {item.kind === "next" ? <small className="queue-permission">{t("权限设置")} · {t(item.request?.permission_mode === "full" ? "完全访问权限" : item.request?.permission_mode === "auto" ? "自动审批" : "默认权限")}</small> : null}
+    </Collapsible>
     <span className={`queue-status ${item.status}`} title={t(labels[item.status])}>{t(labels[item.status])}</span>
     <div className="queue-actions">
-      {item.status === "held" && item.kind === "next" ? <button type="button" disabled={pending || active} onClick={() => void action(item, "resume")} title={t("继续排队")} aria-label={t("继续排队")}><RotateCcw size={14} /></button> : null}
-      {item.status === "held" && item.kind === "adjust" ? <button type="button" disabled={pending} onClick={async () => { if (submitting.current) return; submitting.current = true; setPending(true); try { const current = await api<RunInput>(`/api/v1/conversations/${conversationId}/permissions/inputs/${item.id}`); if (mounted.current) onRestore(current.content); } catch { if (mounted.current) setError(t("任务输入加载失败，请重试。")); } finally { submitting.current = false; if (mounted.current) setPending(false); } }} title={t("放回草稿")} aria-label={t("放回草稿")}><CornerDownRight size={14} /></button> : null}
-      <button type="button" disabled={pending} onClick={() => void action(item, "cancel")} title={t("取消")} aria-label={t("取消")}><Trash2 size={14} /></button>
+      {item.status === "held" && item.kind === "next" ? <ContentButton type="button" disabled={pending || active} onClick={() => void action(item, "resume")} title={t("继续排队")} aria-label={t("继续排队")}><RotateCcw size={14} /></ContentButton> : null}
+      {item.status === "held" && item.kind === "adjust" ? <ContentButton type="button" disabled={pending} onClick={async () => { if (submitting.current) return; submitting.current = true; setPending(true); try { const current = await api<RunInput>(`/api/v1/conversations/${conversationId}/permissions/inputs/${item.id}`); if (mounted.current) onRestore(current.content); } catch { if (mounted.current) setError(t("任务输入加载失败，请重试。")); } finally { submitting.current = false; if (mounted.current) setPending(false); } }} title={t("放回草稿")} aria-label={t("放回草稿")}><CornerDownRight size={14} /></ContentButton> : null}
+      <ContentButton type="button" disabled={pending} onClick={() => void action(item, "cancel")} title={t("取消")} aria-label={t("取消")}><Trash2 size={14} /></ContentButton>
     </div>
   </article>;
   if (!receipts.length && !error) return null;
   return <>
-    {history.length ? <ConversationRecord slot="inputs"><details className="run-input-receipts"><summary>{t("已处理消息")} · {history.length}</summary><div className="queue-history">{history.map(item => <article key={item.id}><header><strong>{t(item.kind === "adjust" ? "调整当前任务" : "排队下一任务")}</strong><span>{t(labels[item.status])}</span></header><p>{item.content}</p></article>)}</div></details></ConversationRecord> : null}
+    {history.length ? <ConversationRecord slot="inputs"><Collapsible className="run-input-receipts" defaultIsOpen={false} chevronPosition="start" trigger={`${t("已处理消息")} · ${history.length}`}><div className="queue-history">{history.map(item => <article key={item.id}><header><strong>{t(item.kind === "adjust" ? "调整当前任务" : "排队下一任务")}</strong><span>{t(labels[item.status])}</span></header><p>{item.content}</p></article>)}</div></Collapsible></ConversationRecord> : null}
     {error || queued.length ? <section className="composer-queue" ref={container} aria-label={t("任务输入与队列")}>
-    {error ? <p className="queue-error" role="alert">{error}<button type="button" onClick={() => refresh.current()}>{t("检查状态")}</button></p> : null}
+    {error ? <p className="queue-error" role="alert">{error}<ContentButton type="button" onClick={() => refresh.current()}>{t("检查状态")}</ContentButton></p> : null}
     {queued.length ? <div className="composer-queue-list" aria-live="polite" aria-relevant="additions text">
       {row(queued[0])}
-      {queued.length > 1 ? <details className="queue-remainder"><summary><ChevronRight size={12} aria-hidden="true" /><span>{t("另外 {0} 条", [queued.length - 1])}</span></summary><div>{queued.slice(1).map(row)}</div></details> : null}
+      {queued.length > 1 ? <Collapsible className="queue-remainder" defaultIsOpen={false} chevronPosition="start" trigger={t("另外 {0} 条", [queued.length - 1])}>{queued.slice(1).map(row)}</Collapsible> : null}
     </div> : null}
 
   </section> : null}</>;

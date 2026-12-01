@@ -1,5 +1,7 @@
 "use client";
 
+import { ActionButton } from "@/components/action-button";
+
 import { useEffect, useRef, useState } from "react";
 import { api, type UserProfile } from "@/lib/api";
 import { useT } from "@/components/i18n";
@@ -26,6 +28,6 @@ export default function NativeSignIn() {
   return <main className="login-page"><section className="login-card"><div className="login-brand"><Brand /></div><div className="login-copy"><h1>{t("在 Lester App 中继续")}</h1>
     <p>{t("确认将当前账号登录到发起请求的 Lester App。")}</p>{profile ? <p>{profile.display_name} · {profile.email}</p> : null}
     </div>{error ? <p className="form-error" role="alert">{t(error)}</p> : null}
-    <button type="button" className="primary-button" disabled={!profile || busy} onClick={() => void connect()}>{t(busy ? "正在连接…" : "登录到 App")}</button>
+    <ActionButton label={t(busy ? "正在连接…" : "登录到 App")} variant="primary" type="button" isDisabled={!profile || busy} onClick={() => void connect()} />
   </section></main>;
 }

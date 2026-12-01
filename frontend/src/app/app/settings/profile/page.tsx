@@ -1,12 +1,18 @@
 "use client";
+import { Banner } from "@astryxdesign/core/Banner";
+import { RadioList, RadioListItem } from "@astryxdesign/core/RadioList";
+
+import { FileInput } from "@astryxdesign/core/FileInput";
+import { FormTextInput } from "@/components/form-field";
+import { ActionButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
-import { ChangeEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { authenticatedFetch } from "@/lib/auth-client";
 import { API } from "@/lib/api";
-import { Check, Upload } from "lucide-react";
+import { Check } from "lucide-react";
 import { ProductGlyph } from "@/components/product-glyph";
 import { SettingsShell } from "@/components/settings-shell";
 import { AccountSecurity } from "@/components/account-security";
@@ -52,8 +58,8 @@ export default function ProfileSettings() {
       setProfile(updated); setDisplayName(updated.display_name); setAvatarKey(updated.avatar_key); setUseDefaultAvatar(false); setNotice("个人资料已保存。");
     });
   }
-  async function changeAvatar(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0]; event.target.value = "";
+  function changeAvatar(selection: File | File[] | null) {
+    const file = Array.isArray(selection) ? selection[0] : selection;
     if (!file) return;
     if (file.size > 2 * 1024 * 1024) { setError("请选择小于 2 MB 的图片。"); return; }
     if (!["image/png", "image/jpeg", "image/gif"].includes(file.type)) { setError("请选择 PNG、JPEG 或 GIF 图片。"); return; }
@@ -85,14 +91,27 @@ export default function ProfileSettings() {
     <header className="settings-heading"><div><p className="eyebrow">Settings / Account</p><h1><T>{"个人资料与账号"}</T></h1><p><T>{"管理称呼、头像、登录方式和账号安全。"}</T></p></div></header>
     <form className="profile-settings" onSubmit={save}>
       <section className="profile-identity"><UserAvatar displayName={displayName || profile?.display_name} avatarKey={avatarKey} avatarURL={useDefaultAvatar ? undefined : profile?.avatar_url} size="large" /><div><h2>{displayName || t("你的称呼")}</h2><p>{profile?.email || t("正在载入账户信息…")}</p></div></section>
-      <section className="settings-card profile-card"><header><span className="card-icon"><ProductGlyph kind="profile" size={28} /></span><div><h2><T>{"基本信息"}</T></h2><p><T>{"这些信息用于侧边栏和你的账户菜单。"}</T></p></div></header><label className="field"><T>{"称呼"}</T><input value={displayName} onChange={event => { setDisplayName(event.target.value); setNotice(""); }} maxLength={60} required autoComplete="name" disabled={busy || !profile} /></label><label className="field"><T>{"账号邮箱"}</T><input value={profile?.email || ""} readOnly aria-readonly="true" /></label><div className="profile-email-status"><span>{profile?.email_verified ? <><Check size={14} /><T>{"邮箱已验证"}</T></> : t("邮箱尚未验证")}</span>{profile && !profile.email_verified && options?.email_verification_required && <button className="text-button" type="button" disabled={busy} onClick={() => void run(async () => { const result = await api<{ message: string }>("/api/v1/auth/resend-verification", { method: "POST", body: JSON.stringify({ email: profile.email }) }); setNotice(result.message); })}><T>{"发送验证邮件"}</T></button>}</div><p className="profile-help"><T>{"绑定第三方登录不会更改账号邮箱、已有项目或文件。"}</T></p></section>
-      <section className="settings-card profile-card"><header><div><h2><T>{"头像"}</T></h2><p><T>{"上传自己的照片，或选择一个内置头像主题。"}</T></p></div></header><div className="avatar-upload-actions"><label className={`secondary-button ${busy || !profile ? "disabled" : ""}`} htmlFor="avatar-upload"><Upload size={15} /><T>{"上传图片"}</T></label><input id="avatar-upload" className="account-file-input" type="file" accept="image/png,image/jpeg,image/gif" onChange={event => void changeAvatar(event)} disabled={busy || !profile} aria-label={t("上传头像图片")} />{profile?.avatar_url && <button type="button" className="secondary-button" disabled={busy} onClick={() => void recropAvatar()}><T>{"调整裁剪"}</T></button>}{profile?.avatar_url && <button type="button" className="text-button" disabled={busy} onClick={() => void run(async () => { const updated = await api<UserProfile>("/api/v1/me/avatar", { method: "DELETE" }); setProfile(updated); setUseDefaultAvatar(false); setNotice("已恢复内置头像。"); })}><T>{"恢复内置头像"}</T></button>}</div><p className="profile-help"><T>{"PNG、JPEG 或 GIF，小于 2 MB。上传后可拖动、缩放、旋转并预览圆形效果；GIF 使用首帧。确认裁剪后保存，取消不会更改头像。"}</T></p><div className="avatar-picker" role="radiogroup" aria-label={t("选择头像主题")}>{avatarOptions.map(option => {
-        const selected = avatarKey === option.key && (!profile?.avatar_url || useDefaultAvatar);
-        return <button key={option.key} type="button" role="radio" aria-checked={selected} className={selected ? "selected" : ""} disabled={busy || !profile} onClick={() => { setAvatarKey(option.key); setUseDefaultAvatar(true); setNotice(""); }}><UserAvatar displayName={displayName} avatarKey={option.key} size="large" /><span>{t(option.label)}</span>{selected ? <Check /> : null}</button>;
-      })}</div></section>
-      {error && <p className="settings-error" role="alert">{t(error)}</p>}
-      {notice && <p className="account-feedback" role="status"><Check size={16} />{t(notice)}</p>}
-      <footer className="profile-actions"><span>{dirty ? t("资料更改尚未保存") : ""}</span><button className="primary-button" disabled={busy || !profile || !displayName.trim() || !dirty}>{busy ? t("保存中…") : t("保存资料")}</button></footer>
+      <section className="settings-card profile-card"><header><span className="card-icon"><ProductGlyph kind="profile" size={28} /></span><div><h2><T>{"基本信息"}</T></h2><p><T>{"这些信息用于侧边栏和你的账户菜单。"}</T></p></div></header><FormTextInput fieldClassName="field" label={t("称呼")} value={displayName} onChange={event => { setDisplayName(event.target.value); setNotice(""); }} maxLength={60} required autoComplete="name" disabled={busy || !profile} /><FormTextInput fieldClassName="field" label={t("账号邮箱")} value={profile?.email || ""} readOnly aria-readonly="true" /><div className="profile-email-status"><span>{profile?.email_verified ? <><Check size={14} /><T>{"邮箱已验证"}</T></> : t("邮箱尚未验证")}</span>{profile && !profile.email_verified && options?.email_verification_required && <ActionButton label={t("发送验证邮件")} variant="ghost" className="text-button" type="button" isDisabled={busy} onClick={() => void run(async () => { const result = await api<{ message: string }>("/api/v1/auth/resend-verification", { method: "POST", body: JSON.stringify({ email: profile.email }) }); setNotice(result.message); })} />}</div><p className="profile-help"><T>{"绑定第三方登录不会更改账号邮箱、已有项目或文件。"}</T></p></section>
+      <section className="settings-card profile-card"><header><div><h2><T>{"头像"}</T></h2><p><T>{"上传自己的照片，或选择一个内置头像主题。"}</T></p></div></header><div className="avatar-upload-actions"><FileInput id="avatar-upload" label={t("上传头像图片")} isLabelHidden placeholder={t("上传图片")} accept="image/png,image/jpeg,image/gif" value={null} onChange={changeAvatar} isDisabled={busy || !profile} />{profile?.avatar_url && <ActionButton label={t("调整裁剪")} variant="secondary" type="button" isDisabled={busy} onClick={() => void recropAvatar()} />}{profile?.avatar_url && <ActionButton label={t("恢复内置头像")} variant="ghost" type="button" className="text-button" isDisabled={busy} onClick={() => void run(async () => { const updated = await api<UserProfile>("/api/v1/me/avatar", { method: "DELETE" }); setProfile(updated); setUseDefaultAvatar(false); setNotice("已恢复内置头像。"); })} />}</div><p className="profile-help"><T>{"PNG、JPEG 或 GIF，小于 2 MB。上传后可拖动、缩放、旋转并预览圆形效果；GIF 使用首帧。确认裁剪后保存，取消不会更改头像。"}</T></p><RadioList
+        controlClassName="avatar-picker"
+        label={t("选择头像主题")}
+        isLabelHidden
+        value={!profile?.avatar_url || useDefaultAvatar ? avatarKey : ""}
+        isDisabled={busy || !profile}
+        onChange={key => {
+          const option = avatarOptions.find(theme => theme.key === key);
+          if (!option) return;
+          setAvatarKey(option.key);
+          setUseDefaultAvatar(true);
+          setNotice("");
+        }}
+      >
+        {avatarOptions.map(option => <RadioListItem key={option.key} value={option.key} label={t(option.label)}
+          startContent={<UserAvatar displayName={displayName} avatarKey={option.key} />} />)}
+      </RadioList></section>
+      {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}
+      {notice && <Banner className="account-feedback" status="success" role="status" title={t(notice)} />}
+      <footer className="profile-actions"><span>{dirty ? t("资料更改尚未保存") : ""}</span><ActionButton label={busy ? t("保存中…") : t("保存资料")} variant="primary" isDisabled={busy || !profile || !displayName.trim() || !dirty} type="submit" /></footer>
     </form>
     {cropFile && <AvatarCropper key={`${cropFile.name}:${cropFile.lastModified}`} file={cropFile} onCancel={() => setCropFile(null)} onSave={saveCroppedAvatar} />}
     <AccountSecurity profile={profile} unsaved={dirty || busy} onPasswordSet={() => setProfile(value => value ? { ...value, has_password: true } : value)} onProviderAvatar={useProviderAvatar} />

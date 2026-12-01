@@ -2,7 +2,8 @@
 
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ChevronRight, ListTree } from "lucide-react";
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { ListTree } from "lucide-react";
 import { useT } from "./i18n";
 
 type RecordSlot = "activity" | "questions" | "commands" | "changes" | "permissions" | "inputs" | "files";
@@ -11,6 +12,8 @@ type ToolsHost = { element: HTMLDivElement; close: () => void };
 type Presentation = {
   history: HTMLDivElement | null;
   bindHistory: (node: HTMLDivElement | null) => void;
+  recordsOpen: boolean;
+  setRecordsOpen: (open: boolean) => void;
   tools: HTMLDivElement | null;
   bindTools: (host: ToolsHost | null) => void;
   closeTools: () => void;
@@ -23,22 +26,21 @@ const noop = () => {};
 // ownership of their data. Stable portal slots preserve open logs and forms.
 export function ConversationPresentation({ children }: { children: ReactNode }) {
   const [history, bindHistory] = useState<HTMLDivElement | null>(null);
+  const [recordsOpen, setRecordsOpen] = useState(false);
   const [toolsHost, bindTools] = useState<ToolsHost | null>(null);
   const reveal = useCallback((slot: RecordSlot) => {
-    const root = history;
-    const disclosure = root?.closest("details");
-    if (!root || !disclosure) return;
-    disclosure.open = true;
-    const section = root.querySelector<HTMLElement>(`[data-record-slot="${slot}"]`);
-    const nested = section?.querySelector("details");
-    if (nested) nested.open = true;
+    if (!history) return;
+    setRecordsOpen(true);
+    const section = history.querySelector<HTMLElement>(`[data-record-slot="${slot}"]`);
+    const trigger = section?.querySelector<HTMLButtonElement>(":scope > .astryx-collapsible > button");
+    if (trigger?.getAttribute("aria-expanded") === "false") trigger.click();
     requestAnimationFrame(() => {
       if (!section?.isConnected) return;
       section.scrollIntoView({ block: "nearest" });
-      section.querySelector<HTMLElement>("summary, button")?.focus({ preventScroll: true });
+      trigger?.focus({ preventScroll: true });
     });
   }, [history]);
-  const value = useMemo(() => ({ history, bindHistory, tools: toolsHost?.element ?? null, bindTools, closeTools: toolsHost?.close ?? noop, reveal }), [history, toolsHost, reveal]);
+  const value = useMemo(() => ({ history, bindHistory, recordsOpen, setRecordsOpen, tools: toolsHost?.element ?? null, bindTools, closeTools: toolsHost?.close ?? noop, reveal }), [history, recordsOpen, toolsHost, reveal]);
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
@@ -49,10 +51,9 @@ export function ConversationRecords() {
   const bind = presentation?.bindHistory;
   const attach = useCallback((node: HTMLDivElement | null) => { bind?.(node); }, [bind]);
   if (!presentation) return null;
-  return <details className="conversation-records">
-    <summary><ChevronRight size={14} aria-hidden="true" /><ListTree size={15} aria-hidden="true" /><span>{t("执行详情")}</span></summary>
+  return <Collapsible className="conversation-records" chevronPosition="start" isOpen={presentation.recordsOpen} onOpenChange={presentation.setRecordsOpen} trigger={<span className="conversation-records-label"><ListTree size={15} aria-hidden="true" />{t("执行详情")}</span>}>
     <div className="conversation-records-body" ref={attach}>{slots.map(slot => <div key={slot} data-record-slot={slot} />)}</div>
-  </details>;
+  </Collapsible>;
 }
 
 export function ConversationRecord({ slot, children }: { slot: RecordSlot; children: ReactNode }) {

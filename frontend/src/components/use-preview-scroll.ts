@@ -3,10 +3,10 @@
 import { useLayoutEffect, useRef } from "react";
 import { readView, updateView } from "@/lib/conversation-view-state";
 
-export function usePreviewScroll(storageKey: string, resource: string, enabled = true) {
-  const ref = useRef<HTMLDivElement>(null);
+export function usePreviewScroll<T extends HTMLElement = HTMLDivElement>(storageKey: string, resource: string, enabled = true, viewport?: string) {
+  const ref = useRef<T>(null);
   useLayoutEffect(() => {
-    const node = ref.current;
+    const node = viewport ? ref.current?.querySelector<HTMLElement>(viewport) : ref.current;
     if (!node || !storageKey || !enabled) return;
     const saved = readView(storageKey).positions[resource];
     let lastPosition = { top: saved?.top ?? 0, left: saved?.left ?? 0 };
@@ -40,6 +40,6 @@ export function usePreviewScroll(storageKey: string, resource: string, enabled =
     node.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pagehide", save);
     return () => { clearTimeout(timer); save(); observer.disconnect(); node.removeEventListener("scroll", onScroll); window.removeEventListener("pagehide", save); };
-  }, [storageKey, resource, enabled]);
+  }, [storageKey, resource, enabled, viewport]);
   return ref;
 }

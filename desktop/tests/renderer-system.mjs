@@ -15,13 +15,14 @@ assert.ok(['win32', 'darwin', 'linux'].includes(platform), 'supported renderer p
 const artifactRoot = process.env.LESTER_DESKTOP_ARTIFACTS || await mkdtemp(join(tmpdir(), 'lester-renderer-qa-'));
 const artifacts = join(artifactRoot, platform);
 await mkdir(artifacts, { recursive: true });
-const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain' };
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.txt': 'text/plain', '.woff2': 'font/woff2' };
 const server = http.createServer(async (request, response) => {
   try {
     const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
     const file = resolve(renderer, '.' + (pathname === '/' ? '/index.html' : pathname));
     if (!file.startsWith(renderer + sep)) throw new Error('outside fixture');
-    response.setHeader('Content-Type', `${mime[extname(file)] || 'application/octet-stream'}; charset=utf-8`);
+    const contentType = mime[extname(file)] || 'application/octet-stream';
+    response.setHeader('Content-Type', contentType.startsWith('text/') ? `${contentType}; charset=utf-8` : contentType);
     response.end(await readFile(file));
   } catch { response.writeHead(404).end(); }
 });
@@ -30,8 +31,9 @@ const url = `http://127.0.0.1:${server.address().port}`;
 let browser, page;
 const errors = [];
 try {
+  const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH;
   const channel = process.env.LESTER_BROWSER_CHANNEL || (process.platform === 'win32' ? 'chrome' : undefined);
-  browser = await chromium.launch({ headless: true, ...(channel ? { channel } : {}) });
+  browser = await chromium.launch({ headless: true, ...(executablePath ? { executablePath } : channel ? { channel } : {}) });
   const context = await browser.newContext({ viewport: { width: 1366, height: 864 }, reducedMotion: 'reduce' });
   await context.addInitScript(({ platform }) => {
     if (window !== window.top) return;
@@ -46,17 +48,37 @@ try {
     const calls = [];
     const messages = [
       { id: 'm-1', role: 'user', content: '请整理客户端的界面和交互，让项目与会话的关系更清楚。' },
+      { id: 'tool-plan', role: 'assistant', run_id: 'previous-run', content: '', tool_calls: [
+        { id: 'read-once', name: 'read', arguments: { path: 'README.md' } },
+        { id: 'command-once', name: 'bash', arguments: { command: 'printf fixture-only' } },
+      ] },
+      { id: 'tool-read', role: 'tool', run_id: 'previous-run', tool_call_id: 'read-once', content: '{"content":"Project summary"}' },
+      { id: 'tool-command', role: 'tool', run_id: 'previous-run', tool_call_id: 'command-once', content: '{"stdout":"","exit_code":1,"stderr":"fixture failure"}' },
+      { id: 'unconfirmed-plan', role: 'assistant', run_id: 'previous-run', content: '', tool_calls: [{ id: 'unknown-once', name: 'read', arguments: { path: 'pending.txt' } }] },
+      { id: 'unconfirmed-tool', role: 'tool', run_id: 'previous-run', tool_call_id: 'unknown-once', content: '{"status":"unknown","is_error":true,"error":"Fixture result was unconfirmed"}' },
       { id: 'm-2', role: 'assistant', content: '我们可以从项目导航、任务输入和设置三个地方开始。\n\n项目下直接展开会话；新任务保留清晰的项目和权限选择；模型与云端连接在设置中分别管理。所有发送仍需要你明确确认。' },
     ];
-    window.__rendererFixture = { calls, tasks, state };
+    window.__rendererFixture = { calls, tasks, state, messages };
     window.lesterDesktop = {
       platform, getState: async () => structuredClone(state), onEvent(handler) { window.__rendererFixture.emit = handler; }, closeCloudConversation: async () => {}, resizeCloudConversation: async () => {},
+      cloudRequest: async method => {
+        calls.push({ method: 'cloud:' + method });
+        if (method === 'projects.list' && window.__rendererFixture.holdCloudProjects) {
+          return new Promise(resolve => { window.__rendererFixture.releaseCloudProjects = resolve; });
+        }
+        return [];
+      },
       chooseProject: async () => structuredClone(projects[0]),
+      saveModel: async model => {
+        calls.push({ method: 'model.save', params: model });
+        throw Object.assign(new Error('Fixture save failed'), { code: 'FIXTURE_SAVE_FAILED' });
+      },
       request: async (method, params) => {
         calls.push({ method, params });
         if (method === 'project.list') return structuredClone(projects);
         if (method === 'conversation.list') return structuredClone(tasks);
-        if (method === 'conversation.get') return { conversation: structuredClone(tasks.find(task => task.id === params.id)), messages: structuredClone(messages), permissions: [], runs: [] };
+        if (method === 'conversation.get' && window.__rendererFixture.failRead) throw new Error('Offline fixture');
+        if (method === 'conversation.get') return { conversation: structuredClone(tasks.find(task => task.id === params.id)), messages: structuredClone(messages), permissions: structuredClone(window.__rendererFixture.permissions?.[params.id] || []), runs: [] };
         if (method === 'files.list') return { entries: [{ name: 'index.html', path: 'index.html', is_dir: false }, { name: 'README.md', path: 'README.md', is_dir: false }] };
         if (method === 'files.read') return { path: params.path, content: params.path === 'index.html' ? '<!doctype html><h1>Isolated preview</h1><button id="count">0</button><script>document.querySelector("button").onclick=e=>e.target.textContent=Number(e.target.textContent)+1</script>' : '# Renderer fixture\n' };
         if (method === 'git.diff') return { diff: '' };
@@ -68,12 +90,17 @@ try {
   page.on('pageerror', error => errors.push(error.message));
   page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
   await page.goto(url);
-  await expect(page.locator('#project-picker')).toHaveValue('p-1');
+  await expect(page.locator('#welcome h1')).toHaveCSS('font-family', /^Figtree,/);
+  await expect(page.locator('#prompt')).toHaveCSS('font-family', /^Figtree,/);
+  assert.ok(await page.evaluate(async () =>
+    (await document.fonts.load('400 16px Figtree', 'Lester')).some(face => face.status === 'loaded')));
+  await expect(page.locator('#composer .astryx-selector').first()).toContainText('lester-agent');
   await expect(page.locator('#send')).toBeDisabled();
   await expect(page.locator('#chat')).toHaveClass(/is-new/);
   const group = page.locator('[data-project-key="local:p-1"]');
+  const groupDisclosure = group.getByRole('button', { name: /^lester-agent/ });
   await expect(group.locator('.conversation-row')).toHaveCount(2);
-  await expect(group).toHaveAttribute('open', '');
+  await expect(groupDisclosure).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#recent-section')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-platform', platform);
   await expect(page.locator('#settings-shortcut')).toHaveText(platform === 'darwin' ? '⌘,' : 'Ctrl+,');
@@ -89,17 +116,64 @@ try {
   await page.screenshot({ path: join(artifacts, 'desktop-new-task-large.png') });
   await page.setViewportSize({ width: 1366, height: 864 });
 
+  // Examples fill a draft; searching and moving focus must not create or open a task.
+  const promptBox = page.locator('#prompt');
+  await page.getByRole('button', { name: '了解项目结构' }).click();
+  await expect(promptBox).toBeFocused();
+  await expect(promptBox).toHaveText(/目录结构/);
+  await expect(page.locator('#task-examples')).toBeHidden();
+  await page.keyboard.press(platform === 'darwin' ? 'Meta+k' : 'Control+k');
+  const search = page.locator('#search');
+  await expect(search).toBeFocused();
+  await search.fill('整理');
+  await search.press('ArrowDown');
+  await expect(group.locator('.conversation-row')).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(search).toBeFocused();
+  await expect(promptBox).toHaveText(/目录结构/);
+  assert.ok(await page.evaluate(() => !window.__rendererFixture.calls.some(({ method }) =>
+    ['conversation.get', 'conversation.create', 'conversation.send'].includes(method))));
+  await search.fill('');
+  await promptBox.fill('');
+
+  await page.evaluate(() => { window.__rendererFixture.failRead = true; });
+  await group.locator('.conversation-row').first().click();
+  const retry = page.locator('#messages button');
+  await expect(retry).toBeVisible();
+  await promptBox.fill('重试前写下的回复');
+  await promptBox.press('Enter');
+  await expect(page.locator('#send')).toBeDisabled();
+  await page.evaluate(() => { window.__rendererFixture.failRead = false; });
+  await retry.click();
+  await expect(page.locator('#messages .message')).toHaveCount(2);
+  await expect(promptBox).toHaveText('重试前写下的回复');
+  await expect(page.locator('#send')).toBeEnabled();
+  await page.evaluate(() => {
+    const emit = window.__rendererFixture.emit;
+    emit({ type: 'runner', event: { type: 'TEXT_DELTA', conversation_id: 'c-1', run_id: 'r-stream', payload: { delta: '流式回复验证' } } });
+  });
+  await expect(page.locator('#messages .stream .astryx-chat-message-bubble')).toHaveText('流式回复验证');
+  await page.evaluate(() => {
+    window.__rendererFixture.emit({ type: 'runner', event: { type: 'MESSAGE_SAVED', conversation_id: 'c-1',
+      payload: { message: { id: 'saved-stream', role: 'assistant', content: '流式回复验证' } } } });
+  });
+  await expect(page.locator('#messages .stream')).toHaveCount(0);
+  await expect(page.locator('#messages .astryx-chat-message-bubble').filter({ hasText: '流式回复验证' })).toHaveCount(1);
+  await page.locator('#new-task').click();
+
   // Filtering temporarily opens a group without replacing its saved fold state.
-  await group.locator('summary').click();
-  await expect(group).not.toHaveAttribute('open', '');
+  await groupDisclosure.press('Space');
+  await expect(groupDisclosure).toHaveAttribute('aria-expanded', 'false');
+  await expect(groupDisclosure).toBeFocused();
   await page.locator('#search').fill('整理');
-  await expect(group).toHaveAttribute('open', '');
+  await expect(groupDisclosure).toHaveAttribute('aria-expanded', 'true');
   await expect(group.locator('.conversation-row')).toHaveCount(1);
   await page.locator('#search').fill('not-a-match');
   await expect(page.locator('#project-list')).toContainText('没有匹配');
   await page.locator('#search').fill('');
-  await expect(group).not.toHaveAttribute('open', '');
-  await group.locator('summary').click();
+  await expect(groupDisclosure).toHaveAttribute('aria-expanded', 'false');
+  await groupDisclosure.press('Enter');
+  await expect(groupDisclosure).toHaveAttribute('aria-expanded', 'true');
 
   // Settings navigation and six-language changes preserve authored drafts.
   const draft = '这个任务草稿需要在设置和会话之间保留。';
@@ -107,7 +181,12 @@ try {
   await expect(page.locator('#send')).toBeEnabled();
   await page.keyboard.press(platform === 'darwin' ? 'Meta+,' : 'Control+,');
   await expect(page.locator('#settings-general')).toBeVisible();
-  await page.locator('#language').selectOption('en');
+  const languageLabels = { 'zh-CN': '简体中文', en: 'English', ja: '日本語', ko: '한국어', fr: 'Français', es: 'Español' };
+  const selectLanguage = async locale => {
+    await page.locator('#language').click();
+    await page.getByRole('option', { name: languageLabels[locale], exact: true }).click();
+  };
+  await selectLanguage('en');
   await page.locator('#settings-tab-models').click();
   await page.locator('#add-model').click();
   await page.locator('#model-form [name=name]').fill('An unsaved model');
@@ -115,46 +194,54 @@ try {
   await expect(page.locator('#settings')).toBeVisible();
   await expect(page.locator('#model-form [name=name]')).toHaveValue('An unsaved model');
   assert.equal(context.pages().length, 1, 'new-task shortcut does not open another window behind settings');
-  await page.locator('#model-form details summary').click();
-  await page.locator('#model-form [name=protocol]').selectOption('anthropic');
+  await page.locator('#model-form .astryx-collapsible-trigger').click();
+  await page.locator('#model-form .astryx-collapsible-content [role=combobox]').click();
+  await page.getByRole('option', { name: 'Anthropic', exact: true }).click();
   await page.locator('#settings-tab-cloud').click();
   await expect(page.locator('#settings-cloud')).toBeVisible();
   await page.locator('#settings-tab-models').click();
   await expect(page.locator('#model-form [name=name]')).toHaveValue('An unsaved model');
   await expect(page.locator('#model-form [name=protocol]')).toHaveValue('anthropic');
-  await page.locator('#model-form details summary').click();
+  await page.locator('#model-form .astryx-collapsible-trigger').click();
   await page.locator('#settings-tab-models').focus();
   await page.keyboard.press('End');
   await expect(page.locator('#settings-tab-cloud')).toHaveAttribute('aria-selected', 'true');
   await page.keyboard.press('Home');
   await expect(page.locator('#settings-tab-general')).toHaveAttribute('aria-selected', 'true');
   for (const locale of ['ja', 'ko', 'fr', 'es', 'zh-CN', 'en']) {
-    await page.locator('#language').selectOption(locale);
+    await selectLanguage(locale);
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     assert.equal(await page.locator('[data-t]').evaluateAll(nodes => nodes.some(node => !node.textContent.trim() || node.textContent === node.dataset.t)), false);
   }
-  await page.locator('#language').selectOption('zh-CN');
+  await selectLanguage('zh-CN');
   await page.locator('#settings-tab-models').click();
   await page.screenshot({ path: join(artifacts, 'desktop-settings.png') });
+  await page.locator('#model-form [name=endpoint]').fill('https://example.test/v1');
+  await page.locator('#model-form [name=model_id]').fill('fixture-draft');
+  await page.locator('#model-form button[type=submit]').click();
+  await expect(page.locator('#settings-error').getByRole('alert')).toContainText('FIXTURE_SAVE_FAILED');
+  await expect(page.locator('#model-form [name=name]')).toHaveValue('An unsaved model');
+  await expect(page.locator('#model-form [name=model_id]')).toHaveValue('fixture-draft');
+  await page.screenshot({ path: join(artifacts, 'desktop-settings-error.png') });
   await page.locator('#close-settings').click();
-  await expect(page.locator('#prompt')).toHaveValue(draft);
+  await expect(page.locator('#prompt')).toHaveText(draft);
 
   await page.locator('[data-project-key="local:p-2"] .project-add').click();
-  await expect(page.locator('#project-picker')).toHaveValue('p-2');
-  await expect(page.locator('#prompt')).toHaveValue('');
+  await expect(page.locator('#composer .astryx-selector').first()).toContainText('个人项目');
+  await expect(page.locator('#prompt')).toHaveText('');
   await page.locator('#prompt').fill('A separate project draft');
   await group.locator('.project-add').click();
-  await expect(page.locator('#project-picker')).toHaveValue('p-1');
-  await expect(page.locator('#prompt')).toHaveValue(draft);
+  await expect(page.locator('#composer .astryx-selector').first()).toContainText('lester-agent');
+  await expect(page.locator('#prompt')).toHaveText(draft);
 
   await group.locator('.conversation-row').first().click();
   await expect(page.locator('#chat')).not.toHaveClass(/is-new/);
   await expect(page.locator('#messages')).toContainText('项目导航');
   await page.locator('#prompt').fill('会话中的另一个草稿');
   await page.keyboard.press(platform === 'darwin' ? 'Meta+n' : 'Control+n');
-  await expect(page.locator('#prompt')).toHaveValue(draft);
+  await expect(page.locator('#prompt')).toHaveText(draft);
   await group.locator('.conversation-row').first().click();
-  await expect(page.locator('#prompt')).toHaveValue('会话中的另一个草稿');
+  await expect(page.locator('#prompt')).toHaveText('会话中的另一个草稿');
 
   // An older selected conversation remains in the bounded project history.
   await page.evaluate(() => {
@@ -176,6 +263,10 @@ try {
   assert.equal(await preview.getByRole('heading').evaluate(() => typeof window.lesterDesktop === 'undefined'), true);
   assert.equal(await page.frameLocator('.preview-frame').locator('#document').getAttribute('sandbox'), 'allow-scripts');
   await page.screenshot({ path: join(artifacts, 'desktop-conversation.png') });
+  await page.locator('#workspace-body').getByRole('button', { name: 'README.md', exact: true }).click();
+  const source = page.locator('#workspace-body .astryx-code-block');
+  await expect(source.locator('[data-line="1"]')).toHaveText('# Renderer fixture');
+  await page.screenshot({ path: join(artifacts, 'desktop-source.png') });
   await page.locator('[data-pane=files]').focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.locator('[data-pane=diff]')).toHaveAttribute('aria-selected', 'true');
@@ -183,6 +274,16 @@ try {
   await expect(page.locator('[data-pane=terminal]')).toHaveAttribute('aria-selected', 'true');
   await page.locator('#close-workspace').click();
   await expect(page.locator('#workspace-toggle')).toBeFocused();
+  const priorCalls = page.locator('#messages .astryx-chat-tool-calls').first();
+  const priorCallToggle = priorCalls.locator(':scope > [role=button]');
+  await expect(priorCallToggle).toBeVisible();
+  await priorCallToggle.press('Enter');
+  await priorCalls.getByRole('button', { name: /read.*README.md/ }).press('Space');
+  await expect(priorCalls.locator('.astryx-code-block').filter({ hasText: 'Project summary' })).toBeVisible();
+  await priorCalls.getByRole('button', { name: /bash.*printf fixture-only/ }).press('Space');
+  await expect(priorCalls.locator('.astryx-code-block').filter({ hasText: 'fixture failure' })).toBeVisible();
+  await expect(page.locator('#messages').getByRole('button', { name: 'read 待确认' })).toBeVisible();
+  await page.screenshot({ path: join(artifacts, 'desktop-tool-calls.png') });
 
   await page.setViewportSize({ width: 760, height: 540 });
   await page.locator('#new-task').click();
@@ -205,11 +306,31 @@ try {
   await group.locator('[data-sidebar-key="task:local:c-1"]').click();
   await page.locator('#prompt').fill(Array(30).fill('Keep this running draft').join('\n'));
   await page.evaluate(() => {
-    const emit = window.__rendererFixture.emit;
+    const fixture = window.__rendererFixture;
+    const task = fixture.tasks.find(task => task.id === 'c-1');
+    task.status = 'running';
+    task.active_run_id = 'fixture-run';
+    const permission = { id: 'fixture-permission', conversation_id: 'c-1', run_id: 'fixture-run', status: 'pending', tool: 'bash', arguments: { command: Array(30).fill('printf fixture-only').join('\n') } };
+    fixture.permissions = { 'c-1': [permission] };
+    const emit = fixture.emit;
     emit({ type: 'runner', event: { conversation_id: 'c-1', type: 'RUN_STARTED', run_id: 'fixture-run', payload: {} } });
-    emit({ type: 'runner', event: { conversation_id: 'c-1', type: 'PERMISSION_REQUESTED', payload: { id: 'fixture-permission', conversation_id: 'c-1', run_id: 'fixture-run', status: 'pending', tool: 'bash', arguments: { command: Array(30).fill('printf fixture-only').join('\n') } } } });
+    const planned = { id: 'new-tool-plan', role: 'assistant', run_id: 'fixture-run', content: '', tool_calls: [{ id: 'new-read', name: 'read', arguments: { path: 'notes.txt' } }] };
+    fixture.messages.push(planned);
+    emit({ type: 'runner', event: { conversation_id: 'c-1', run_id: 'fixture-run', type: 'MESSAGE_SAVED', payload: planned } });
+    emit({ type: 'runner', event: { conversation_id: 'c-1', type: 'PERMISSION_REQUESTED', payload: permission } });
   });
-  await page.locator('#approval summary').click();
+  const liveTool = page.locator('#messages .astryx-chat-tool-calls').last();
+  const liveRead = liveTool.getByRole('button', { name: /read.*notes.txt/ });
+  await liveRead.press('Enter');
+  await expect(liveTool.locator('.astryx-code-block')).toContainText('notes.txt');
+  await page.evaluate(() => {
+    const result = { id: 'new-tool-result', role: 'tool', run_id: 'fixture-run', tool_call_id: 'new-read', content: '{"content":"Notes from this run"}' };
+    window.__rendererFixture.messages.push(result);
+    window.__rendererFixture.emit({ type: 'runner', event: { conversation_id: 'c-1', run_id: 'fixture-run', type: 'MESSAGE_SAVED', payload: result } });
+  });
+  await expect(liveTool.locator('.astryx-code-block').filter({ hasText: 'Notes from this run' })).toBeVisible();
+  await expect(liveRead).toBeFocused();
+  await page.locator('#approval .astryx-collapsible button').first().click();
   await page.locator('#stop').scrollIntoViewIfNeeded();
   const stop = await page.locator('#stop').boundingBox();
   assert.ok(stop.y >= 0 && stop.y + stop.height <= 540, 'stop remains reachable alongside expanded permission details');
@@ -241,6 +362,40 @@ try {
   await expect(page.locator('#model-form')).toBeHidden();
   await expect(page.locator('#model-form [name=name]')).toHaveValue('');
   await page.locator('#close-settings').click();
+
+  // Isolate the refresh cadence from the time spent exercising the UI above.
+  const refreshPage = await context.newPage();
+  await refreshPage.clock.install();
+  await refreshPage.goto(url);
+  await expect(refreshPage.locator('#composer .astryx-selector').first()).toContainText('lester-agent');
+  await refreshPage.evaluate(() => {
+    const fixture = window.__rendererFixture;
+    fixture.state.cloud = { signed_in: true, account_id: 'fixture-account' };
+    fixture.emit({ type: 'state', state: structuredClone(fixture.state) });
+    fixture.calls.length = 0;
+    for (const type of ['RUN_STARTED', 'RUN_COMPLETED']) {
+      fixture.emit({ type: 'runner', event: { type, conversation_id: 'c-1' } });
+    }
+  });
+  const takeReads = () => refreshPage.evaluate(() => window.__rendererFixture.calls.splice(0).map(call => call.method).sort());
+  const allLists = ['cloud:conversations.list', 'cloud:models.list', 'cloud:projects.list', 'conversation.list', 'project.list'];
+  await refreshPage.clock.fastForward(500);
+  assert.deepEqual(await takeReads(), ['conversation.list'], 'a burst for a background task only refreshes local history once');
+  await refreshPage.clock.fastForward(30000);
+  assert.deepEqual(await takeReads(), ['cloud:conversations.list', 'conversation.list']);
+  await refreshPage.clock.fastForward(120000);
+  assert.deepEqual(await takeReads(), allLists, 'periodic reconciliation reads every directory');
+  await refreshPage.evaluate(() => { window.__rendererFixture.holdCloudProjects = true; });
+  await refreshPage.locator('#refresh').click();
+  assert.deepEqual(await takeReads(), allLists, 'manual refresh reads every directory immediately');
+  await refreshPage.evaluate(async () => {
+    const fixture = window.__rendererFixture;
+    fixture.state.cloud = { signed_in: false };
+    fixture.emit({ type: 'state', state: structuredClone(fixture.state) });
+    fixture.releaseCloudProjects([{ id: 'old', name: 'Previous account project' }]);
+  });
+  await expect(refreshPage.locator('[data-project-key="cloud:old"]')).toHaveCount(0);
+  await refreshPage.close();
 
   const calls = await page.evaluate(() => window.__rendererFixture.calls);
   assert.equal(calls.some(call => ['conversation.send', 'conversation.create', 'permission.respond', 'terminal.open'].includes(call.method)), false, 'view changes never execute or approve a task');

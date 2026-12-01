@@ -1,5 +1,6 @@
 "use client";
 
+import { ContentButton } from "@/components/action-button";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { LoaderCircle, X } from "lucide-react";
@@ -23,7 +24,7 @@ type DockContext = {
 const Context = createContext<DockContext | null>(null);
 export const usePersonalAssistantDock = () => useContext(Context);
 const mobileSnapshot = () => window.matchMedia("(max-width: 1000px)").matches;
-const desktopSnapshot = () => false;
+const serverViewport = () => null;
 const subscribeMobile = (change: () => void) => {
   const media = window.matchMedia("(max-width: 1000px)");
   media.addEventListener("change", change); return () => media.removeEventListener("change", change);
@@ -47,7 +48,7 @@ export function PersonalAssistantDock({ children }: { children: React.ReactNode 
   const [memoryHost, setMemoryHost] = useState<HTMLDivElement | null>(null);
   const [memoryOpen, setMemoryOpen] = useState(false), [memoryVisited, setMemoryVisited] = useState(false), [memoryRevision, setMemoryRevision] = useState(0);
   const [memorySourceRevision, setMemorySourceRevision] = useState(0);
-  const mobile = useSyncExternalStore(subscribeMobile, mobileSnapshot, desktopSnapshot);
+  const mobile = useSyncExternalStore<boolean | null>(subscribeMobile, mobileSnapshot, serverViewport);
   const dialog = useRef<HTMLDialogElement>(null), launcher = useRef<HTMLButtonElement>(null);
   const openRef = useRef(false), mounted = useRef(true), request = useRef<AbortController | null>(null);
   const wasWorking = useRef(false);
@@ -99,7 +100,7 @@ export function PersonalAssistantDock({ children }: { children: React.ReactNode 
     const resize = () => { observer?.disconnect(); if (!measure()) pending.observe(document.body, { childList: true, subtree: true }); };
     window.addEventListener("resize", resize);
     return () => { pending.disconnect(); observer?.disconnect(); window.removeEventListener("resize", resize); };
-  }, [pathname]);
+  }, [pathname, mobile]);
 
   const load = useCallback(async () => {
     request.current?.abort();
@@ -141,7 +142,7 @@ export function PersonalAssistantDock({ children }: { children: React.ReactNode 
       const focused = element.contains(document.activeElement) ? document.activeElement as HTMLElement : null;
       if (element.open) element.close();
       if (mobile.matches) element.showModal(); else element.show();
-      (focused ?? element.querySelector<HTMLTextAreaElement>("textarea"))?.focus({ preventScroll: true });
+      (focused ?? element.querySelector<HTMLElement>('[role="textbox"]'))?.focus({ preventScroll: true });
     };
     present(); mobile.addEventListener("change", present);
     const viewport = window.visualViewport;
@@ -154,15 +155,15 @@ export function PersonalAssistantDock({ children }: { children: React.ReactNode 
   }, [open]);
 
 
-  const entry = <button ref={launcher} type="button" className={`personal-dock-launcher${working ? " is-working" : ""}`} title={t("个人助理")} aria-label={t(open ? "收起个人助理" : "打开个人助理")} aria-expanded={open} aria-controls="personal-assistant-panel" onClick={() => open ? close() : show()}>
-      {open ? <X size={18} /> : working ? <LoaderCircle size={18} className="personal-spinner" /> : <BrandMark />}
-      <span>Lester</span><span className="personal-mobile-mark" aria-hidden="true"><BrandMark /></span>{unread ? <i aria-label={t("有更新")} /> : null}
-    </button>;
+  const entry = <ContentButton ref={launcher} type="button" className={`personal-dock-launcher${working ? " is-working" : ""}`} title={t("个人助理")} aria-label={t(open ? "收起个人助理" : "打开个人助理")} aria-expanded={open} aria-controls="personal-assistant-panel" onClick={() => open ? close() : show()}>
+      {open ? <X size={18} className="personal-launcher-icon" /> : working ? <LoaderCircle size={18} className="personal-launcher-icon personal-spinner" /> : <BrandMark className="personal-launcher-icon" />}
+      <span className="personal-launcher-name">Lester</span><span className="personal-mobile-mark" aria-hidden="true"><BrandMark /></span>{unread ? <i aria-label={t("有更新")} /> : null}
+    </ContentButton>;
   return <Context.Provider value={context}>
     <div className={`personal-app-surface${open ? " personal-companion-open" : ""}`}>{children}</div>
-    {mobile && launcherHost ? createPortal(entry, launcherHost) : entry}
+    {mobile !== null && (mobile && launcherHost ? createPortal(entry, launcherHost) : entry)}
     <dialog ref={dialog} id="personal-assistant-panel" className="personal-dock" aria-label={t("个人助理")} onCancel={event => { if (event.target === event.currentTarget) { event.preventDefault(); close(); } }} onKeyDown={event => { if (event.key === "Escape" && !event.nativeEvent.isComposing && event.target instanceof Element && !event.target.closest(".personal-memory-dialog")) { event.preventDefault(); event.stopPropagation(); close(); } }} onClick={event => { if (event.target === event.currentTarget) { const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close(); } }}>
-      {visited && resources ? <PersonalAssistant key={`${resources.user.user_id}:${resources.user.workspace_id}`} {...resources} revision={revision} memoryRevision={memoryRevision} onOpenMemory={openMemory} onMemoryChanged={assistantMemoriesChanged} active={open} onClose={close} onActivity={activity} onDelegated={() => { setDelegatedRevision(value => value + 1); tasksChanged(); }} /> : <div className="personal-dock-loading"><header><strong>{t("个人助理")}</strong><button type="button" className="icon-button" aria-label={t("收起个人助理")} onClick={close}><X size={18} /></button></header>{error ? <p role="alert">{t(error)}<button type="button" onClick={() => void load()}>{t("检查状态")}</button></p> : <p role="status">{t("正在载入…")}</p>}</div>}
+      {visited && resources ? <PersonalAssistant key={`${resources.user.user_id}:${resources.user.workspace_id}`} {...resources} revision={revision} memoryRevision={memoryRevision} onOpenMemory={openMemory} onMemoryChanged={assistantMemoriesChanged} active={open} onClose={close} onActivity={activity} onDelegated={() => { setDelegatedRevision(value => value + 1); tasksChanged(); }} /> : <div className="personal-dock-loading"><header><strong>{t("个人助理")}</strong><ContentButton type="button" className="icon-button" aria-label={t("收起个人助理")} onClick={close}><X size={18} /></ContentButton></header>{error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => void load()}>{t("检查状态")}</ContentButton></p> : <p role="status">{t("正在载入…")}</p>}</div>}
     </dialog>
     {memoryVisited || memoryHost ? <PersonalMemoryManager open={memoryOpen} host={memoryHost} revision={memorySourceRevision} onClose={closeMemory} onChanged={memoriesChanged} /> : null}
   </Context.Provider>;

@@ -25,7 +25,9 @@ On Windows, `build:runner` produces the Linux runner used by WSL2. macOS builds 
 
 ## Navigation and settings
 
-Windows and macOS use the same project tree, composer, workspace and settings. macOS additionally uses its system font stack, native inset window controls with reserved space above the sidebar, and draggable title-bar/brand areas; header buttons and selectable task titles remain non-draggable. Windows and Linux retain their normal OS frame. In the local workspace, **⌘,** opens settings and **⌘N** opens a new draft on macOS; use **Ctrl+,** and **Ctrl+N** on Windows/Linux. New-task shortcuts do not dismiss an open settings form or submit a task.
+Windows and macOS use the same project tree, composer, workspace and settings. Application content uses Astryx Neutral and its bundled Figtree font. The macOS window frame uses its system font stack, native inset window controls with reserved space above the sidebar, and draggable title-bar/brand areas; header buttons and selectable task titles remain non-draggable. Windows and Linux retain their normal OS frame. In the local workspace, **⌘,** opens settings and **⌘N** opens a new draft on macOS; use **Ctrl+,** and **Ctrl+N** on Windows/Linux. New-task shortcuts do not dismiss an open settings form or submit a task.
+
+Press **⌘K** on macOS or **Ctrl+K** on Windows/Linux to search. Use the down arrow to focus the first match, the arrow keys to browse, and Enter to open a conversation. On a ready project, choose a task example to fill the empty composer, edit the draft, then send it when ready.
 
 Projects expand in place to show their conversations. The **+** beside a local project opens a draft in that folder; expanding a project never starts a task. Each group initially shows five recent conversations, keeps the current task visible, and offers **Show more**. Search matches project names and conversation titles without changing your selection or saved fold state. Tasks advertised by another device remain labeled separately; they do not become local conversations.
 

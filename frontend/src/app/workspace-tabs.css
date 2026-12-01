@@ -14,14 +14,10 @@
 .workspace-tab > .workspace-tab-close { display: grid; place-items: center; flex: none; width: 26px; height: 28px; padding: 0; border-radius: 5px; }
 .workspace-tab > .workspace-tab-close svg { width: 12px; height: 12px; }
 .workspace-tab > .workspace-tab-close:hover { background: var(--lester-color-brand-soft); }
-.workspace-shell .computer-panel-header :is(.workspace-add > summary,.workspace-expand-button,.close-files-panel) { display: inline-flex; align-items: center; justify-content: center; width: 30px; min-width: 30px; height: 32px; flex: none; border: 0; border-radius: 7px; padding: 0; background: transparent; color: var(--lester-color-text-muted); cursor: pointer; }
-.workspace-shell .computer-panel-header :is(.workspace-add > summary,.workspace-expand-button,.close-files-panel):hover { background: var(--lester-color-brand-soft); color: var(--lester-color-brand-text); }
+.workspace-shell .computer-panel-header :is(#workspace-tab-add,.workspace-expand-button,.close-files-panel) { display: inline-flex; align-items: center; justify-content: center; width: 30px; min-width: 30px; height: 32px; flex: none; border: 0; border-radius: 7px; padding: 0; background: transparent; color: var(--lester-color-text-muted); cursor: pointer; }
+.workspace-shell .computer-panel-header :is(#workspace-tab-add,.workspace-expand-button,.close-files-panel):hover { background: var(--lester-color-brand-soft); color: var(--lester-color-brand-text); }
 .workspace-shell .computer-panel-header .close-files-panel span { display: none; }
-.workspace-add { position: relative; flex: none; }
-.workspace-add > summary { list-style: none; }
-.workspace-add > summary::-webkit-details-marker { display: none; }
-.workspace-add[open] > summary { background: var(--lester-color-brand-soft); }
-.workspace-add-menu { position: absolute; top: calc(100% + 7px); left: 0; z-index: 45; width: 210px; max-width: calc(100vw - 32px); max-height: min(360px, calc(100dvh - 100px)); overflow-y: auto; padding: 5px; border: 1px solid var(--lester-color-border); border-radius: 10px; background: var(--lester-color-surface); box-shadow: 0 10px 32px color-mix(in srgb, var(--lester-color-text) 9.41%, transparent); }
+.workspace-add-menu { display: flex; flex-direction: column; }
 .workspace-add-menu > button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 8px 10px; text-align: left; border: 0; border-radius: 6px; background: transparent; color: var(--lester-color-text-muted); font-size: 12px; cursor: pointer; }
 .workspace-add-menu > button:hover:not(:disabled) { background: var(--lester-color-surface-subtle); color: var(--lester-color-brand-text); }
 .workspace-add-menu > button:disabled { color: var(--lester-color-disabled-text); cursor: default; }
@@ -48,6 +44,6 @@
   .workspace-tab { min-width: 96px; max-width: 180px; }
   .workspace-tab > button[role=tab] { height: 40px; }
   .workspace-tab > .workspace-tab-close { width: 32px; height: 36px; }
-  .workspace-shell .computer-panel-header :is(.workspace-add > summary,.workspace-expand-button,.close-files-panel) { width: 34px; min-width: 34px; height: 40px; }
+  .workspace-shell .computer-panel-header :is(#workspace-tab-add,.workspace-expand-button,.close-files-panel) { width: 34px; min-width: 34px; height: 40px; }
   .workspace-add-menu > button { min-height: 42px; }
 }

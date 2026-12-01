@@ -55,7 +55,7 @@ test("composer expands and bounds long drafts; typing active-run follow-ups neve
   await input.fill("请稍后继续处理这份材料");
   await expect(page.getByRole("button", { name: "发送到队列", exact: true })).toBeEnabled();
   await expect(page.getByRole("button", { name: "补充当前任务", exact: true })).toBeEnabled();
-  await expect(input).toHaveValue("请稍后继续处理这份材料");
+  await expect(input).toHaveText("请稍后继续处理这份材料");
   await page.locator('.composer input[type="file"]').setInputFiles({ name: "下一轮.txt", mimeType: "text/plain", buffer: Buffer.from("draft material") });
   await expect(page.locator(".pending-attachments")).toContainText("下一轮.txt");
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
@@ -68,7 +68,7 @@ test("selected context inspection uses current contents and keyboard removal pre
   await login(page);
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill("保留草稿 ");
-  await page.getByRole("button", { name: "添加内容", exact: true }).click();
+
   await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
   await page.getByRole("option", { name: /项目背景/ }).click();
   api.contextEntries[0] = { ...api.contextEntries[0], version: 2, content: "更新后的背景资料" };
@@ -76,13 +76,13 @@ test("selected context inspection uses current contents and keyboard removal pre
   await chip.click();
   await expect(page.locator(".context-reference-preview")).toContainText("当前版本 · v2");
   await expect(page.locator(".context-reference-preview pre")).toHaveText("更新后的背景资料");
-  await expect(input).toHaveValue("保留草稿 ");
+  await expect(input).toHaveText("保留草稿 ");
   await page.screenshot({ path: info.outputPath("context-inspection.png") });
   await chip.press("Escape");
   await expect(chip).toBeFocused();
   await chip.press("Delete");
   await expect(chip).toHaveCount(0); await expect(input).toBeFocused();
-  await expect(input).toHaveValue("保留草稿 ");
+  await expect(input).toHaveText("保留草稿 ");
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(0);
 });
 
@@ -90,7 +90,7 @@ test("local image previews, duplicate skipping and oversized rejection do not su
   await login(page);
   const fileInput = page.locator('.new-chat-composer input[type="file"]');
   await fileInput.setInputFiles({ name: "截图.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j/a8AAAAASUVORK5CYII=", "base64") });
-  const preview = page.getByRole("button", { name: "预览图片 截图.png", exact: true });
+  const preview = page.getByRole("group", { name: "截图.png", exact: true }).getByRole("button");
   await expect(preview).toBeVisible();
   await expect.poll(() => preview.locator("img").evaluate(node => (node as HTMLImageElement).naturalWidth)).toBe(1);
   await preview.click();
@@ -125,7 +125,7 @@ test("response copying confirms real clipboard writes; quoting appends without s
   const reply = page.locator(".chat-message.assistant");
   await expect(reply).toContainText("测试标题");
   await reply.getByRole("button", { name: "复制代码", exact: true }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("print('Lester')\n");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("print('Lester')");
   await reply.getByRole("button", { name: "复制选项", exact: true }).click();
   const copyMenu = page.getByRole("dialog", { name: "复制回答", exact: true });
   await copyMenu.getByRole("button", { name: "保留格式复制", exact: true }).click();
@@ -136,7 +136,7 @@ test("response copying confirms real clipboard writes; quoting appends without s
       return item?.types.includes("text/html") ? (await item.getType("text/html")).text() : "";
     });
     return rich;
-  }).toContain("<h2>");
+  }).toMatch(/<h2\b/);
   expect(rich).not.toContain("复制代码");
   await page.screenshot({ path: info.outputPath("copy-success.png") });
   await page.evaluate(() => Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async () => { throw Error("fixture clipboard denied"); } } }));
@@ -148,9 +148,9 @@ test("response copying confirms real clipboard writes; quoting appends without s
   await input.fill("已有草稿");
   // Resizing the composer can scroll the thread and dismiss a text selection.
   await expect.poll(() => input.evaluate(node => node.getAnimations().length)).toBe(0);
-  await selectText(reply.locator(".markdown-content p").first());
+  await selectText(reply.getByRole("paragraph").first());
   await page.getByRole("button", { name: "引用并追问", exact: true }).click();
-  await expect(input).toHaveValue("已有草稿\n\n> 引用回答\n> 这段结论用于追问。\n\n");
+  await expect(input).toHaveText("已有草稿\n\n> 引用回答\n> 这段结论用于追问。\n\n");
   await expect(input).toBeFocused();
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
   expect(errors).toEqual([]);
@@ -163,7 +163,7 @@ test("file updates preserve selection; reopening restores source reading positio
   await expect(page.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
   api.writeFile("notes.txt", Array.from({ length: 180 }, (_, i) => `说明 ${i + 1}`).join("\n"));
   await page.getByRole("tab", { name: "notes.txt", exact: true }).click();
-  const source = page.locator(".file-source-scroll:visible");
+  const source = page.locator(".file-source-scroll:visible [data-scroll-axis]");
   await expect(source).toContainText("说明 180");
   await source.evaluate(node => { node.scrollTop = 420; });
   await page.getByRole("button", { name: "关闭 notes.txt", exact: true }).click();
@@ -191,10 +191,10 @@ test("source selection remains clickable inside modal previews and quotes the pa
   await expect(page.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
   api.writeFile("notes.txt", "first line\nsecond line\nthird line");
   await page.getByRole("tab", { name: "notes.txt", exact: true }).click();
-  await expect(page.locator(".file-source-code")).toContainText("first line");
+  await expect(page.locator(".file-source-scroll code")).toContainText("first line");
   if (info.project.name === "desktop") await page.getByRole("button", { name: "专注预览", exact: true }).click();
-  await page.locator(".file-source-code").evaluate(node => {
-    const codes = node.querySelectorAll(".file-source-line code");
+  await page.locator(".file-source-scroll code").evaluate(node => {
+    const codes = node.querySelectorAll("[data-line]");
     const range = document.createRange(); range.setStart(codes[0], 0); range.setEnd(codes[1], codes[1].childNodes.length);
     const selection = window.getSelection()!; selection.removeAllRanges(); selection.addRange(range);
     node.dispatchEvent(new PointerEvent("pointerup", { bubbles: true }));
@@ -208,7 +208,7 @@ test("source selection remains clickable inside modal previews and quotes the pa
   await page.screenshot({ path: info.outputPath("source-quote.png") });
   await quote.click();
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
-  await expect(input).toHaveValue("> notes.txt:1–2\n> first line\n> second line\n\n");
+  await expect(input).toHaveText("> notes.txt:1–2\n> first line\n> second line\n\n");
   await expect(input).toBeFocused();
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
 });

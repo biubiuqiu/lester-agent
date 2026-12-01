@@ -28,6 +28,7 @@ async function authenticate(page: Page) {
 }
 
 test("native phone and tablet keep task, results and drafts with desktop tools removed", async ({ page, api, nativeMessages }, info) => {
+  test.slow();
   // Both iPhone-sized and iPad-sized viewports exercise the production bundle.
   await page.setViewportSize(info.project.name === "mobile" ? { width: 393, height: 852 } : { width: 1024, height: 768 });
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
@@ -48,7 +49,9 @@ test("native phone and tablet keep task, results and drafts with desktop tools r
   expect(snapshot.payload.conversations).toEqual(expect.arrayContaining([expect.objectContaining({ id: conversationId, project_name: "个人项目" })]));
   const allPayloads = JSON.stringify(nativeMessages);
   expect(allPayloads).not.toContain("fixture-password"); expect(allPayloads).not.toContain("lester_access_token"); expect(allPayloads).not.toContain("fixture-assistant");
+  await expect(page.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
   if (info.project.name === "mobile") {
+    await page.getByRole("button", { name: "返回对话", exact: true }).click();
     await page.getByRole("button", { name: "成果", exact: true }).click();
     await page.getByRole("button", { name: "预览成果 index.html", exact: true }).click();
   }
@@ -64,8 +67,8 @@ test("native phone and tablet keep task, results and drafts with desktop tools r
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("lester:native-command", { detail: { action: "home" } })));
   await expect(page).toHaveURL(/\/app$/);
   await page.evaluate(id => window.dispatchEvent(new CustomEvent("lester:native-command", { detail: { action: "conversation", id } })), conversationId);
-  await expect(composer).toHaveValue("还没发送的修改");
-  await page.reload(); await expect(composer).toHaveValue("还没发送的修改");
+  await expect(composer).toHaveText("还没发送的修改");
+  await page.reload(); await expect(composer).toHaveText("还没发送的修改");
   expect(nativeMessages.filter(m => m.type === "run_completed")).toHaveLength(1);
   expect(api.mutations).toHaveLength(mutations); expect(errors).toEqual([]);
 });

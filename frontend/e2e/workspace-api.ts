@@ -106,6 +106,10 @@ export class WorkspaceApi {
     this.emit(this.nextEventId++, type, payload);
   }
 
+  toolEvent(type: "TOOL_STARTED" | "COMMAND_OUTPUT" | "TOOL_COMPLETED", payload: Record<string, unknown>) {
+    this.emit(this.nextEventId++, type, payload);
+  }
+
   contextEvent(type: "CONTEXT_COMPACTING" | "CONTEXT_COMPACTED" | "CONTEXT_COMPACTION_FAILED", payload: Record<string, unknown> = {}) {
     this.emit(this.nextEventId++, type, payload);
   }

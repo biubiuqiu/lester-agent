@@ -21,7 +21,7 @@ const tabs = (page: Page) => panel(page).getByRole("tablist", { name: "工作区
 async function openWorkspace(page: Page) {
   const toggle = page.locator(".workspace-panel-button");
   if ((page.viewportSize()?.width ?? 1440) > 1000) await toggle.click();
-  else await page.locator(".conversation-header").getByRole("button", { name: "成果", exact: true }).click();
+  else await page.locator(".session-toolbar").getByRole("button", { name: "成果", exact: true }).click();
   await expect(panel(page)).toBeVisible();
 }
 async function add(page: Page, label: string) {
@@ -65,8 +65,12 @@ test("one tab strip mixes files and optional tools, with singleton tools and key
   const addControl = panel(page).getByLabel("添加工作区标签", { exact: true }).first();
   await expect(addControl).toBeVisible();
   await panel(page).getByRole("button", { name: "添加标签", exact: true }).focus(); await page.keyboard.press("Enter");
-  await expect(addControl).toBeFocused(); await expect(panel(page).locator(".workspace-add-menu")).toBeVisible();
-  await page.keyboard.press("Escape"); await expect(panel(page).locator(".workspace-add-menu")).toBeHidden(); await expect(panel(page)).toBeVisible();
+  const addMenu = panel(page).locator(".workspace-add-menu");
+  await expect(addMenu.getByRole("button", { name: "文件", exact: true })).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(addMenu).toBeHidden();
+  await expect(panel(page)).toBeVisible();
+  await expect(addControl).toBeFocused();
   await add(page, "文件");
   await expect(tabs(page).getByRole("tab", { name: "文件", exact: true })).toHaveAttribute("aria-selected", "true");
   await add(page, "技能"); await add(page, "技能");
@@ -136,14 +140,14 @@ test("background files leave the terminal selected and preserve the draft and it
   await expect(tabs(page).getByRole("tab", { name: "report.html", exact: true })).toBeVisible();
   await expect(tabs(page).getByRole("tab", { name: "终端", exact: true })).toHaveAttribute("aria-selected", "true");
   if (info.project.name === "desktop") await expect(draft).toBeFocused();
-  else { await panel(page).getByRole("button", { name: "返回对话", exact: true }).click(); await expect(draft).toHaveValue("没有发送的任务补充"); await openWorkspace(page); await tabs(page).getByRole("tab", { name: "终端", exact: true }).click(); }
+  else { await panel(page).getByRole("button", { name: "返回对话", exact: true }).click(); await expect(draft).toHaveText("没有发送的任务补充"); await openWorkspace(page); await tabs(page).getByRole("tab", { name: "终端", exact: true }).click(); }
   expect(sockets).toHaveLength(1);
   await tabs(page).getByRole("tab", { name: "report.html", exact: true }).click();
   await expect(page.frameLocator('iframe[title="report.html preview"]').getByRole("heading", { name: "后台成果", exact: true })).toBeVisible();
-  await panel(page).getByRole("button", { name: "源码", exact: true }).click();
+  await panel(page).getByRole("radio", { name: "源码", exact: true }).click();
   await expect(panel(page).getByLabel("report.html 源代码", { exact: true })).toContainText("后台成果");
   await page.screenshot({ path: info.outputPath("file-and-terminal-tabs.png") });
-  await panel(page).getByRole("button", { name: "预览", exact: true }).click();
+  await panel(page).getByRole("radio", { name: "预览", exact: true }).click();
   await add(page, "文件"); await add(page, "终端"); await visibleTerminal(page);
   await tabs(page).getByRole("tab", { name: "report.html", exact: true }).click();
   await expect(page.frameLocator('iframe[title="report.html preview"]').getByRole("heading", { name: "后台成果", exact: true })).toBeVisible();
@@ -251,7 +255,7 @@ test("source and Markdown reading positions survive hidden tabs, file browsing a
   await page.goto(source); await expect.poll(() => api.streamCount).toBeGreaterThan(0);
   api.writeFile("long.txt", Array.from({ length: 200 }, (_, index) => `第 ${index + 1} 行：保留源码阅读位置`).join("\n"));
   await expect(tabs(page).getByRole("tab", { name: "long.txt", exact: true })).toBeVisible();
-  const text = panel(page).locator(".file-source-scroll:visible");
+  const text = panel(page).locator(".file-source-scroll:visible [data-scroll-axis]");
   await expect(text).toContainText("第 200 行");
   await text.evaluate(node => { node.scrollTop = 420; });
   const saved = (resource: string) => page.evaluate(({ key, resource }) => JSON.parse(sessionStorage.getItem(key) || "{}").positions?.[resource]?.top, { key: viewKey, resource });
@@ -321,7 +325,7 @@ test("native created-Agent configuration stays reachable and keeps unsaved edits
   }, info.project.name === "mobile" ? "android" : "ios");
   await page.goto(source);
   if ((page.viewportSize()?.width ?? 1440) > 1000) { await openWorkspace(page); await add(page, "智能体"); }
-  else await page.locator(".conversation-header").getByRole("button", { name: "智能体", exact: true }).click();
+  else await page.locator(".session-toolbar").getByRole("button", { name: "智能体", exact: true }).click();
   await expect(tabs(page).getByRole("tab", { name: "智能体", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(panel(page).locator(".designer-agent-panel")).toBeVisible();
   await expect(panel(page).getByRole("textbox", { name: "名称", exact: true })).toHaveValue("原生端配置回归");
@@ -334,4 +338,37 @@ test("native created-Agent configuration stays reachable and keeps unsaved edits
   await expect(panel(page).locator(".workspace-add-menu").getByRole("button", { name: "终端", exact: true })).toHaveCount(0);
   expect(sockets).toHaveLength(0);
   await page.screenshot({ path: info.outputPath("native-agent-configuration.png") });
+});
+
+test("result details and published site menus preserve the workspace and require explicit actions", async ({ page, context, api }, info) => {
+  await page.goto(source);
+  await expect.poll(() => api.streamCount).toBeGreaterThan(0);
+  api.finish();
+  await expect(tabs(page).getByRole("tab", { name: "index.html" })).toBeVisible();
+  await add(page, "成果");
+  const details = panel(page).locator(".deliverable-more").getByRole("button", { name: /详情与更多操作/ });
+  await details.focus();
+  await details.press("Enter");
+  await expect(details).toHaveAttribute("aria-expanded", "true");
+  await expect(panel(page).getByText("已登记，内容未验收", { exact: false })).toBeVisible();
+  await details.press("Escape");
+  await expect(details).toBeFocused();
+  await expect(panel(page)).toBeVisible();
+  await expect(details).toHaveAttribute("aria-expanded", "false");
+
+  await context.route("**/api/v1/artifacts", route => route.fulfill({ json: { artifacts: [{
+    id: "site-1", name: "测试站点", project_id: "fixture-project", conversation_id: conversationId,
+    source_path: "index.html", status: "published", url: "https://example.test/site", file_count: 2,
+    size_bytes: 1536, updated_at: "2026-11-02T00:00:00Z",
+  }] } }));
+  await page.goto("/app/artifacts");
+  const more = page.getByRole("button", { name: "测试站点 的更多操作" });
+  await more.press("ArrowDown");
+  const menu = page.getByRole("menu");
+  await expect(menu.getByRole("menuitem", { name: "来源会话" })).toHaveAttribute("href", source);
+  await expect(menu.getByRole("menuitem", { name: "更新部署" })).toBeVisible();
+  await expect(menu.getByRole("menuitem", { name: "下线" })).toBeVisible();
+  await page.screenshot({ path: info.outputPath("published-site-menu.png") });
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
 });

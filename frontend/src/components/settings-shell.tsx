@@ -1,4 +1,6 @@
 "use client";
+
+import { ActionButton, ContentButton } from "@/components/action-button";
 import { AssistantLauncherSlot } from "@/components/personal-assistant-dock";
 import { LanguageSelect } from "@/components/i18n";
 import { T, useT } from "@/components/i18n";
@@ -39,17 +41,17 @@ export function SettingsShell({ active, children, returnTo = "/app" }: { active:
     <aside className="settings-sidebar">
       <div className="settings-sidebar-brand"><Brand /></div>
       <nav ref={navigation}>
-        <button aria-current={active === "profile" ? "page" : undefined} className={active === "profile" ? "active" : ""} onClick={() => navigate("profile")}><ProductGlyph kind="profile" size={19} /><T>{"个人资料"}</T></button>
-        <button aria-current={active === "memory" ? "page" : undefined} className={active === "memory" ? "active" : ""} onClick={() => navigate("memory")}><ProductGlyph kind="memory" size={19} /><T>{"记忆"}</T></button>
-        <button aria-current={active === "models" ? "page" : undefined} className={active === "models" ? "active" : ""} onClick={() => navigate("models")}><ProductGlyph kind="model" size={19} /><T>{"模型"}</T></button>
-        <button aria-current={active === "connectors" ? "page" : undefined} className={active === "connectors" ? "active" : ""} onClick={() => navigate("connectors")}><ProductGlyph kind="connections" size={19} /><T>{"应用连接"}</T></button>
-        <button aria-current={active === "sandbox" ? "page" : undefined} className={active === "sandbox" ? "active" : ""} onClick={() => navigate("sandbox")}><ProductGlyph kind="computer" size={19} />Computer</button>
-        <button aria-current={active === "skills" ? "page" : undefined} className={active === "skills" ? "active" : ""} onClick={() => navigate("skills")}><ProductGlyph kind="skill" size={19} /><T>{"Skill 广场"}</T></button>
-        <button aria-current={active === "automations" ? "page" : undefined} className={active === "automations" ? "active" : ""} onClick={() => navigate("automations")}><ProductGlyph kind="automation" size={19} /><T>{"自动任务"}</T></button>
+        <ActionButton label={t("个人资料")} variant="ghost" icon={<ProductGlyph kind="profile" size={19} />} aria-current={active === "profile" ? "page" : undefined} className={active === "profile" ? "active" : ""} onClick={() => navigate("profile")} />
+        <ActionButton label={t("记忆")} variant="ghost" icon={<ProductGlyph kind="memory" size={19} />} aria-current={active === "memory" ? "page" : undefined} className={active === "memory" ? "active" : ""} onClick={() => navigate("memory")} />
+        <ActionButton label={t("模型")} variant="ghost" icon={<ProductGlyph kind="model" size={19} />} aria-current={active === "models" ? "page" : undefined} className={active === "models" ? "active" : ""} onClick={() => navigate("models")} />
+        <ActionButton label={t("应用连接")} variant="ghost" icon={<ProductGlyph kind="connections" size={19} />} aria-current={active === "connectors" ? "page" : undefined} className={active === "connectors" ? "active" : ""} onClick={() => navigate("connectors")} />
+        <ActionButton label="Computer" variant="ghost" icon={<ProductGlyph kind="computer" size={19} />} aria-current={active === "sandbox" ? "page" : undefined} className={active === "sandbox" ? "active" : ""} onClick={() => navigate("sandbox")} />
+        <ActionButton label={t("Skill 广场")} variant="ghost" icon={<ProductGlyph kind="skill" size={19} />} aria-current={active === "skills" ? "page" : undefined} className={active === "skills" ? "active" : ""} onClick={() => navigate("skills")} />
+        <ActionButton label={t("自动任务")} variant="ghost" icon={<ProductGlyph kind="automation" size={19} />} aria-current={active === "automations" ? "page" : undefined} className={active === "automations" ? "active" : ""} onClick={() => navigate("automations")} />
       </nav>
       <div className="settings-sidebar-utilities"><LanguageSelect />
       <AssistantLauncherSlot /><GuideLauncher />
-      <button className="back-button" aria-label={t("返回工作区")} title={t("返回工作区")} onClick={() => router.push(returnPath())}><ChevronLeft /><span><T>{"返回工作区"}</T></span></button></div>
+      <ContentButton className="back-button" aria-label={t("返回工作区")} title={t("返回工作区")} onClick={() => router.push(returnPath())}><ChevronLeft /><span className="back-button-label"><T>{"返回工作区"}</T></span></ContentButton></div>
     </aside>
     <section className="settings-main">{children}</section>
   </main>;

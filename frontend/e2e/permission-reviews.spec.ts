@@ -13,7 +13,7 @@ const test = base.extend<{ api: WorkspaceApi }>({ api: async ({ context, page },
 } });
 async function start(page: Page, api: WorkspaceApi, auto = false) {
   await page.goto("/app/new"); await page.getByLabel("邮箱", { exact: true }).fill("browser@example.test"); await page.getByLabel("密码", { exact: true }).fill("fixture-password-123"); await page.getByRole("button", { name: "登录", exact: true }).click();
-  if (auto) { await page.getByRole("button", { name: "权限设置", exact: true }).click(); await page.getByRole("group", { name: "权限设置", exact: true }).getByRole("button").filter({ hasText: "自动审批" }).click(); }
+  if (auto) { await page.getByRole("button", { name: "权限设置", exact: true }).click(); await page.getByRole("menu", { name: "权限设置", exact: true }).getByRole("menuitem", { name: /自动审批/ }).click(); }
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true }); await input.fill("运行测试并检查结果"); await input.press("Enter");
   await expect(page).toHaveURL(`/app/c/${conversationId}`); await expect.poll(() => api.streamCount).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: "权限设置", exact: true })).toBeEnabled();
@@ -25,8 +25,8 @@ test("live full access releases the current approval and retains the composer dr
   const input = await start(page, api); await input.fill("保留还没发送的补充");
   await expect(page.getByRole("button", { name: "允许一次", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "权限设置", exact: true }).click();
-  await page.getByRole("group", { name: "权限设置", exact: true }).getByRole("button").filter({ hasText: "完全访问权限" }).click();
-  await expect(page.locator(".permission-card")).toHaveCount(0); await expect(input).toHaveValue("保留还没发送的补充");
+  await page.getByRole("menu", { name: "权限设置", exact: true }).getByRole("menuitem", { name: /完全访问权限/ }).click();
+  await expect(page.locator(".permission-card")).toHaveCount(0); await expect(input).toHaveText("保留还没发送的补充");
   await expect(page.getByRole("button", { name: "权限设置", exact: true })).toContainText("完全访问权限");
   expect(api.mutations.filter(item => item.path === modePath)).toHaveLength(1);
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
@@ -41,9 +41,9 @@ test("the command card grants full access for the active run and synchronizes it
     return route.fulfill({ json: { ...command, status: "approved", decision: "full", permission_revision: 1 } });
   });
   const input = await start(page, api); await input.fill("不要清空我的草稿");
-  await page.locator(".permission-grants > summary").click();
+  await page.locator(".permission-grants > button").click();
   await page.getByRole("button", { name: "本次任务完全访问", exact: true }).click();
-  await expect(page.locator(".permission-card")).toHaveCount(0); await expect(page.getByRole("button", { name: "权限设置", exact: true })).toContainText("完全访问权限"); await expect(input).toHaveValue("不要清空我的草稿");
+  await expect(page.locator(".permission-card")).toHaveCount(0); await expect(page.getByRole("button", { name: "权限设置", exact: true })).toContainText("完全访问权限"); await expect(input).toHaveText("不要清空我的草稿");
   await page.screenshot({ path: info.outputPath("full-access-from-approval.png") });
 });
 
@@ -54,8 +54,8 @@ for (const decision of ["allow", "deny"] as const) test(`independent AI ${decisi
   await expect(page.locator(".permission-reviewing")).toContainText("AI 正在审批命令");
   await expect(page.getByRole("button", { name: "允许一次", exact: true })).toHaveCount(0); await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
   reviewing = false; api.permissionEvent("PERMISSION_REVIEW_COMPLETED", { permission_id: command.id, decision });
-  await expect(page.locator(".permission-reviewing")).toHaveCount(0); await openConversationRecords(page); await page.locator(".permission-history > summary").click();
-  await expect(page.locator(".permission-history")).toContainText("AI 审批"); await expect(page.locator(".permission-history")).toContainText(decision === "allow" ? "已允许" : "已拒绝"); await expect(input).toHaveValue("审查过程中继续写草稿");
+  await expect(page.locator(".permission-reviewing")).toHaveCount(0); await openConversationRecords(page); await page.locator(".permission-history > button").click();
+  await expect(page.locator(".permission-history")).toContainText("AI 审批"); await expect(page.locator(".permission-history")).toContainText(decision === "allow" ? "已允许" : "已拒绝"); await expect(input).toHaveText("审查过程中继续写草稿");
   expect(api.mutations.filter(item => item.path.endsWith("/respond"))).toHaveLength(0);
   await page.screenshot({ path: info.outputPath(`ai-${decision}.png`) });
 });
@@ -69,7 +69,7 @@ test("AI ask_user shows its reason and preserves an explicit once-only decision"
   await expect(page.locator(".permission-card")).toContainText(item.review_reason);
   await page.screenshot({ path: info.outputPath("ai-asks-user.png") });
   await page.getByRole("button", { name: "允许一次", exact: true }).click();
-  await expect(page.locator(".permission-card")).toHaveCount(0); await expect(input).toHaveValue("保留我的补充"); expect(api.currentPermissionMode).toBe("auto");
+  await expect(page.locator(".permission-card")).toHaveCount(0); await expect(input).toHaveText("保留我的补充"); expect(api.currentPermissionMode).toBe("auto");
 });
 
 test("a lost permission change response reads current state without replaying the mutation", async ({ page, context, api }) => {
@@ -79,14 +79,14 @@ test("a lost permission change response reads current state without replaying th
     writes++; api.changePermissionMode("full"); return route.fulfill({ status: 503, json: { error: "fixture lost mode response" } });
   });
   const input = await start(page, api); await input.fill("保留不确定响应时的草稿");
-  await page.getByRole("button", { name: "权限设置", exact: true }).click(); await page.getByRole("group", { name: "权限设置", exact: true }).getByRole("button").filter({ hasText: "完全访问权限" }).click();
-  await expect(page.getByRole("button", { name: "权限设置", exact: true })).toContainText("完全访问权限"); await expect(input).toHaveValue("保留不确定响应时的草稿"); expect(writes).toBe(1);
+  await page.getByRole("button", { name: "权限设置", exact: true }).click(); await page.getByRole("menu", { name: "权限设置", exact: true }).getByRole("menuitem", { name: /完全访问权限/ }).click();
+  await expect(page.getByRole("button", { name: "权限设置", exact: true })).toContainText("完全访问权限"); await expect(input).toHaveText("保留不确定响应时的草稿"); expect(writes).toBe(1);
 });
 
 test("permission changes synchronize across browser windows through workspace events", async ({ page, context, api }) => {
   await start(page, api);
   const other = await context.newPage(); await other.goto(`/app/c/${conversationId}`);
   await expect(other.getByRole("button", { name: "权限设置", exact: true })).toBeEnabled(); await expect.poll(() => api.streamCount).toBeGreaterThan(1);
-  await page.getByRole("button", { name: "权限设置", exact: true }).click(); await page.getByRole("group", { name: "权限设置", exact: true }).getByRole("button").filter({ hasText: "完全访问权限" }).click();
+  await page.getByRole("button", { name: "权限设置", exact: true }).click(); await page.getByRole("menu", { name: "权限设置", exact: true }).getByRole("menuitem", { name: /完全访问权限/ }).click();
   await expect(other.getByRole("button", { name: "权限设置", exact: true })).toContainText("完全访问权限"); await other.close();
 });

@@ -1,4 +1,8 @@
 "use client";
+import { Banner } from "@astryxdesign/core/Banner";
+
+import { FormTextInput, FormTextArea } from "@/components/form-field";
+import { ActionButton, ContentButton } from "@/components/action-button";
 import { AssistantLauncherSlot } from "@/components/personal-assistant-dock";
 import { T, useT } from "@/components/i18n";
 
@@ -6,7 +10,7 @@ import { GuideLauncher } from "@/components/user-guide";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus, Search } from "lucide-react";
+import { ArrowLeft, Plus } from "lucide-react";
 import { ProductGlyph } from "@/components/product-glyph";
 import { api, type ContextEntry } from "@/lib/api";
 
@@ -71,23 +75,23 @@ export default function ContextLibrary() {
   return <main className="context-library">
     <header className="context-library-header"><Link href="/app" onClick={(e) => { if (busy || !canLeave()) e.preventDefault(); }}><ArrowLeft size={16} /><T>{"返回工作区"}</T></Link><span><ProductGlyph kind="context" size={20} /><T>{"个人上下文库"}</T></span><AssistantLauncherSlot /><GuideLauncher /></header>
     <section className="context-library-main">
-      <div className="settings-heading"><div><p className="eyebrow">Context library</p><h1><T>{"把常用背景，留在手边"}</T></h1><p><T>{"维护术语、项目背景与写作要求。在聊天中输入 @，按需引用。"}</T></p></div><button className="primary-button" disabled={busy} onClick={() => { if (!canLeave()) return; setDirty(false); request.current++; setLoading(false); setEditing("new"); setConfirmDelete(false); setError(""); setNotice(""); }}><Plus size={16} /><T>{"新建词条"}</T></button></div>
-      {error && <p className="settings-error" role="alert">{t(error)}</p>}{notice && <p className="success-banner" role="status">{t(notice)}</p>}
-      {listError ? <p className="settings-error context-list-error" role="alert">{t(listError)} <button type="button" className="text-button" disabled={listLoading || busy} onClick={() => void load()}>{t("重试")}</button></p> : null}
+      <div className="settings-heading"><div><p className="eyebrow">Context library</p><h1><T>{"把常用背景，留在手边"}</T></h1><p><T>{"维护术语、项目背景与写作要求。在聊天中输入 @，按需引用。"}</T></p></div><ActionButton label={t("新建词条")} variant="primary" icon={<Plus size={16} />} isDisabled={busy} onClick={() => { if (!canLeave()) return; setDirty(false); request.current++; setLoading(false); setEditing("new"); setConfirmDelete(false); setError(""); setNotice(""); }} /></div>
+      {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}{notice && <Banner className="success-banner" status="success" role="status" title={t(notice)} />}
+      {listError ? <Banner className="settings-error context-list-error" status="error" role="alert" title={t(listError)} endContent={<ActionButton label={t("重试")} variant="ghost" type="button" className="text-button" isDisabled={listLoading || busy} onClick={() => void load()} />} /> : null}
       <div className="context-library-grid">
-        <aside className="context-library-list"><label className="admin-search"><Search size={16} /><input aria-label={t("搜索上下文")} value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("搜索名称或简介…")} /></label><p className="context-list-count">{listLoading ? t("正在加载…") : listError ? t("加载失败") : <>{entries.length} <T>{"个词条 · 仅自己可见"}</T></>}</p>
-          {visible.map((entry) => <button type="button" key={entry.id} disabled={busy} className={selected?.id === entry.id ? "active" : ""} onClick={() => void open(entry.id)}><strong>{entry.title}</strong><small>{entry.description || t("无简介")}</small></button>)}
+        <aside className="context-library-list"><FormTextInput fieldClassName="admin-search-field" isLabelHidden label={t("搜索上下文")} type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t("搜索名称或简介…")} /><p className="context-list-count">{listLoading ? t("正在加载…") : listError ? t("加载失败") : <>{entries.length} <T>{"个词条 · 仅自己可见"}</T></>}</p>
+          {visible.map((entry) => <ContentButton type="button" key={entry.id} disabled={busy} className={selected?.id === entry.id ? "active" : ""} onClick={() => void open(entry.id)}><strong>{entry.title}</strong><small>{entry.description || t("无简介")}</small></ContentButton>)}
           {!visible.length && !listLoading && !listError ? <p className="muted-block">{entries.length ? t("没有匹配的词条") : t("还没有词条。可以从团队术语、产品介绍或输出格式开始。")}</p> : null}
         </aside>
         <section className="context-library-editor">
           {editing ? <form key={selected ? `${selected.id}:${selected.version}` : "new"} onSubmit={save} onChange={() => setDirty(true)}>
             <header><h2>{selected ? t("编辑词条") : t("新建词条")}</h2><small>{selected ? t("版本 {0}", [selected.version]) : t("支持纯文本与 Markdown")}</small></header>
-            <label className="field"><T>{"名称"}</T><input disabled={busy} name="title" defaultValue={selected?.title || ""} required maxLength={80} placeholder={t("例如：品牌写作规范")} /></label>
-            <label className="field"><T>{"简介"}</T><input disabled={busy} name="description" defaultValue={selected?.description || ""} maxLength={240} placeholder={t("用一句话说明何时使用")} /></label>
-            <label className="field"><T>{"正文"}</T><textarea disabled={busy} name="content" defaultValue={selected?.content || ""} required maxLength={20000} rows={14} placeholder={t("输入需要提供给 Agent 的背景、术语定义或要求…")} /></label>
+            <FormTextInput fieldClassName="field" label={t("名称")} disabled={busy} name="title" defaultValue={selected?.title || ""} required maxLength={80} placeholder={t("例如：品牌写作规范")} />
+            <FormTextInput fieldClassName="field" label={t("简介")} disabled={busy} name="description" defaultValue={selected?.description || ""} maxLength={240} placeholder={t("用一句话说明何时使用")} />
+            <FormTextArea fieldClassName="field" label={t("正文")} disabled={busy} name="content" defaultValue={selected?.content || ""} required maxLength={20000} rows={14} placeholder={t("输入需要提供给 Agent 的背景、术语定义或要求…")} />
             <p className="admin-help"><T>{"发送消息时会保存词条的完整快照。每条正文最多 20,000 字，每次最多引用 8 条，合计最多 40,000 字。"}</T></p>
-            <footer>{selected && <button type="button" disabled={busy} className="context-delete" onClick={() => setConfirmDelete(true)}><T>{"删除词条"}</T></button>}<button className="primary-button" disabled={busy}>{busy ? t("保存中…") : t("保存词条")}</button></footer>
-            {confirmDelete && <div className="context-delete-confirm" role="alert"><p><T>{"删除“"}</T>{selected?.title}<T>{"”？此操作无法撤销，历史消息快照会保留。"}</T></p><button type="button" disabled={busy} onClick={() => setConfirmDelete(false)}><T>{"取消"}</T></button><button type="button" disabled={busy} onClick={() => void remove()}><T>{"确认删除"}</T></button></div>}
+            <footer>{selected && <ContentButton type="button" disabled={busy} className="context-delete" onClick={() => setConfirmDelete(true)}><T>{"删除词条"}</T></ContentButton>}<ActionButton label={busy ? t("保存中…") : t("保存词条")} variant="primary" isDisabled={busy} type="submit" /></footer>
+            {confirmDelete && <div className="context-delete-confirm" role="alert"><p><T>{"删除“"}</T>{selected?.title}<T>{"”？此操作无法撤销，历史消息快照会保留。"}</T></p><ContentButton type="button" disabled={busy} onClick={() => setConfirmDelete(false)}><T>{"取消"}</T></ContentButton><ContentButton type="button" disabled={busy} onClick={() => void remove()}><T>{"确认删除"}</T></ContentButton></div>}
           </form> : <div className="context-library-empty"><ProductGlyph kind="context" size={42} /><h2>{loading ? t("正在加载…") : t("选择一个词条，或新建上下文")}</h2><p><T>{"只在聊天中主动引用的词条，才会提供给 Agent。"}</T></p></div>}
         </section>
       </div>

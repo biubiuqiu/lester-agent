@@ -34,11 +34,11 @@ test("plan review starts with two actions and feedback submits changes instead o
   });
   const input = await start(page, api); await input.fill("尚未发送的聊天草稿");
   const card = page.locator(".plan-card");
-  await expect(card.getByRole("button")).toHaveCount(2);
+  await expect(card.locator(".interaction-actions").getByRole("button")).toHaveCount(2);
   await expect(card.getByRole("textbox", { name: "调整意见", exact: true })).not.toBeVisible();
   await expect(input).toBeFocused();
   await card.screenshot({ path: info.outputPath("plan-default.png") });
-  await card.locator(".plan-feedback > summary").click();
+  await card.locator(".plan-feedback > button").click();
   await card.getByRole("textbox", { name: "调整意见", exact: true }).fill("先不要修改布局，先给我两种方案。");
   await expect(card.getByRole("button", { name: "批准并执行", exact: true })).toHaveCount(0);
   await expect(card.getByRole("button", { name: "提交调整", exact: true })).toHaveClass(/primary/);
@@ -46,7 +46,7 @@ test("plan review starts with two actions and feedback submits changes instead o
   await card.getByRole("button", { name: "提交调整", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(card).toHaveCount(0);
-  await expect(input).toBeFocused(); await expect(input).toHaveValue("尚未发送的聊天草稿");
+  await expect(input).toBeFocused(); await expect(input).toHaveText("尚未发送的聊天草稿");
   await expect(page.locator(".interaction-mode")).toContainText("Plan");
   expect(responses).toBe(1);
 });
@@ -60,7 +60,7 @@ test("plan feedback survives reload and clearing it restores an explicit approve
     return route.fulfill({ json: { ...item, status: "approved", response } });
   });
   await start(page, api);
-  await page.locator(".plan-feedback > summary").click();
+  await page.locator(".plan-feedback > button").click();
   await page.getByRole("textbox", { name: "调整意见", exact: true }).fill("只提供建议");
   await page.reload();
   const feedback = page.getByRole("textbox", { name: "调整意见", exact: true });
@@ -82,12 +82,12 @@ test("declining a plan preserves its explicit feedback without approving executi
     return route.fulfill({ json: { ...item, status: "rejected", response } });
   });
   const input = await start(page, api); await input.fill("之后再发送的草稿");
-  await page.locator(".plan-feedback > summary").click();
+  await page.locator(".plan-feedback > button").click();
   await page.getByRole("textbox", { name: "调整意见", exact: true }).fill("暂不修改，等业务范围确定");
   await page.getByRole("button", { name: "暂不执行", exact: true }).click();
   await expect(page.locator(".plan-card")).toHaveCount(0);
   await expect(page.locator(".interaction-mode")).toContainText("Plan");
-  await expect(input).toHaveValue("之后再发送的草稿"); expect(responses).toBe(1);
+  await expect(input).toHaveText("之后再发送的草稿"); expect(responses).toBe(1);
 });
 
 test("a lost adjustment response is inspected without replay", async ({ page, context, api }) => {
@@ -100,10 +100,10 @@ test("a lost adjustment response is inspected without replay", async ({ page, co
   });
   await context.route(`**${prefix}/${item.id}`, route => { reads++; return route.fulfill({ json: { ...item, status: "changes_requested", response: received } }); });
   const input = await start(page, api); await input.fill("保留未发送要求");
-  await page.locator(".plan-feedback > summary").click();
+  await page.locator(".plan-feedback > button").click();
   await page.getByRole("textbox", { name: "调整意见", exact: true }).fill("先保留原文件");
   await page.getByRole("button", { name: "提交调整", exact: true }).click();
   await expect(page.locator(".plan-card")).toHaveCount(0);
-  await expect(input).toHaveValue("保留未发送要求");
+  await expect(input).toHaveText("保留未发送要求");
   expect(posts).toBe(1); expect(reads).toBe(1);
 });

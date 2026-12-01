@@ -61,7 +61,7 @@
   --lester-focus-width: 2px;
   --lester-icon-stroke-width-small: 1.8;
   --lester-space-inline: 7px;
-  --lester-shadow-composer: 0 4px 20px #29292706;
+  --lester-shadow-composer: 0 14px 32px -16px color-mix(in srgb, var(--lester-color-text) 22%, transparent), 0 2px 6px color-mix(in srgb, var(--lester-color-text) 4%, transparent);
   --lester-glyph-amber-ink: #6D471E;
   --lester-glyph-amber-main: #C28A32;
   --lester-glyph-amber-light: #F3D28C;
@@ -104,6 +104,8 @@
   --lester-glyph-slate-shade: #435D6B;
   --lester-glyph-slate-accent: #7FCBBF;
   --lester-glyph-slate-paper: #EFF5F7;
+  --lester-font-display: ui-serif, Georgia, "Songti SC", "Noto Serif CJK SC", "Yu Mincho", Batang, serif;
+  --lester-background-intro: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--lester-logo-fold-end) 45%, transparent), transparent 49%), linear-gradient(145deg, var(--lester-color-surface), var(--lester-color-canvas) 72%);
   --lester-color-canvas: #FAF9F6;
   --lester-color-surface: #FFFFFF;
   --lester-color-danger: #B4473B;
@@ -200,6 +202,8 @@
   --lester-logo-rim: #D5EDDF;
   --lester-logo-fold-shadow: #0B3E2E;
   --lester-shadow-focus: 0 0 0 3px color-mix(in srgb, var(--lester-color-focus) 16%, transparent);
+  --lester-shadow-composer: 0 14px 32px -16px color-mix(in srgb, var(--lester-color-text) 22%, transparent), 0 2px 6px color-mix(in srgb, var(--lester-color-text) 4%, transparent);
+  --lester-background-intro: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--lester-logo-fold-end) 45%, transparent), transparent 49%), linear-gradient(145deg, var(--lester-color-surface), var(--lester-color-canvas) 72%);
   --ink: var(--lester-color-text);
   --muted: var(--lester-color-text-muted);
   --faint: var(--lester-color-text-subtle);
@@ -260,6 +264,8 @@
   --lester-logo-rim: #E1E7FF;
   --lester-logo-fold-shadow: #253568;
   --lester-shadow-focus: 0 0 0 3px color-mix(in srgb, var(--lester-color-focus) 16%, transparent);
+  --lester-shadow-composer: 0 14px 32px -16px color-mix(in srgb, var(--lester-color-text) 22%, transparent), 0 2px 6px color-mix(in srgb, var(--lester-color-text) 4%, transparent);
+  --lester-background-intro: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--lester-logo-fold-end) 45%, transparent), transparent 49%), linear-gradient(145deg, var(--lester-color-surface), var(--lester-color-canvas) 72%);
   --ink: var(--lester-color-text);
   --muted: var(--lester-color-text-muted);
   --faint: var(--lester-color-text-subtle);
@@ -320,6 +326,8 @@
   --lester-logo-rim: #F6E7C9;
   --lester-logo-fold-shadow: #252522;
   --lester-shadow-focus: 0 0 0 3px color-mix(in srgb, var(--lester-color-focus) 16%, transparent);
+  --lester-shadow-composer: 0 14px 32px -16px color-mix(in srgb, var(--lester-color-text) 22%, transparent), 0 2px 6px color-mix(in srgb, var(--lester-color-text) 4%, transparent);
+  --lester-background-intro: radial-gradient(ellipse at 100% 0%, color-mix(in srgb, var(--lester-logo-fold-end) 45%, transparent), transparent 49%), linear-gradient(145deg, var(--lester-color-surface), var(--lester-color-canvas) 72%);
   --ink: var(--lester-color-text);
   --muted: var(--lester-color-text-muted);
   --faint: var(--lester-color-text-subtle);
