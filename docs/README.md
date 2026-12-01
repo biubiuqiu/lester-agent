@@ -23,7 +23,7 @@ Start with installation, then choose a chapter for the work you want to do. Comm
 | [Design system and tokens](design-system.md) | Brand, SVG rules, shared tokens and the offline HTML reference. |
 | [Desktop and local tasks](desktop.md) | macOS/Windows setup, device credentials, model routing and recovery. |
 | [Mobile clients](mobile.md) | iPhone, iPad and Android setup and support boundaries. |
-| [Walkthrough](walkthrough.md) | The video, timestamps, sample-data limits and recording source. |
+| [Walkthrough](walkthrough.md) | Current interface screenshots, the earlier video and capture sources. |
 
 ## Reading paths
 
@@ -36,6 +36,7 @@ Start with installation, then choose a chapter for the work you want to do. Comm
 These existing notes retain their own scope and language. They complement the chapters above.
 
 - [Personal assistant memory and delegation](personal-assistant.md)
+- [Web and desktop component migration checklist](zh-CN/component-migration.md) (Chinese)
 - [Agent memory research: OpenClaw, Letta and Mem0](research/agent-memory-design.md)
 - [Automations, webhooks and structured questions](automations-and-questions.md)
 - [Claude Code alignment](claude-code-alignment.md)

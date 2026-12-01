@@ -2,11 +2,40 @@
 
 [Documentation](README.md) · [Project home](../README.md) · [简体中文](zh-CN/walkthrough.md)
 
-The video, timestamps, sample-data limits and recording source.
+Current interface screenshots and an earlier video walkthrough. The examples use controlled sample data.
 
 ## In this chapter
 
+- [Current interface](#current-interface)
 - [Watch the walkthrough](#watch-the-walkthrough)
+
+## Current interface
+
+### Preview a task result
+
+Open a result's file tab to inspect its rendered page. Switch to **Source** to read the file, or keep the preview open while drafting a follow-up.
+
+![Web task conversation and composer beside an HTML preview](media/workspace-preview.webp)
+
+### Inspect a tool call on a phone
+
+Tap a tool call in the conversation to inspect its input and available output. The composer keeps your draft while new output arrives.
+
+<img src="media/mobile-tool-call.webp" width="360" alt="Phone task conversation with a running command expanded to show its input and output">
+
+### Keep the personal assistant open
+
+Open **Lester** to review prior replies and manage memory. On wide screens the assistant can stay open beside the task workspace.
+
+![Personal assistant panel beside the task workspace](media/personal-assistant.webp)
+
+### Preview a local result in Electron
+
+Open **Workspace**, then select an HTML file from **Files** to preview the local result. This screenshot uses the Windows renderer profile in Chromium with a test bridge.
+
+![Electron task conversation beside its local file list and HTML preview](media/desktop-workspace.webp)
+
+For the commands and screenshot sources, see [media reproduction](media/README.md#current-screenshots).
 
 ## Watch the walkthrough
 
@@ -14,7 +43,7 @@ The video, timestamps, sample-data limits and recording source.
 
 **[Watch or download the full MP4 — 97 seconds](media/lester-walkthrough.mp4)** · [Still preview](media/lester-walkthrough.png)
 
-Recorded in the production frontend with Chinese UI and English instructional captions, without voiceover. **This is an illustrative task using controlled REST/SSE sample data, not a live model run or generation-speed benchmark.** The video shows the simplified composer and real interface controls; the Agent’s decision to enter Plan is scripted for the example, and queued tasks and current-task clarifications remain pending in this example. Cloud task states, background command counts, elapsed time and token usage are sample records too; reported counts, estimates and missing output remain distinct. The GIF previews results, cloud tasks and usage; select it for the full story. The recording predates the personal assistant and memory; it demonstrates the task workspace, now also reachable at `/app/new`. The recording uses the previous Cloud tasks label; the current entry is **Recent conversations → Task status**.
+Recorded in an earlier production frontend with Chinese UI and English instructional captions, without voiceover. It uses controlled REST/SSE fixtures to demonstrate interface actions. The Agent’s decision to enter Plan is scripted, and queued tasks and clarifications remain pending. Cloud task states, background command counts, elapsed time and token usage are sample records. This recording predates the current component theme and the personal assistant panel. The current task list entry is **Recent conversations → Task status**.
 
 | Time | Operation |
 | --- | --- |

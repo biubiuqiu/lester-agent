@@ -11,6 +11,7 @@ An open-source, self-hostable AI agent workspace. Talk to one enduring Lester: i
 - **A personal assistant:** a persistent dialogue with [editable private memory](docs/personal-assistant.md), task delegation and unread replies across your projects. Add memories directly without a model, or remember them in conversation.
 - **Work in projects:** recent conversations, project context, task queues, questions and explicit permissions.
 - **See the results:** file tabs, HTML/Markdown previews, source inspection and static-site publishing.
+- **Inspect what ran:** expand tool calls in the conversation to see inputs, available outputs and their status.
 - **Choose your tools:** multiple model providers, custom Agents, @ references, Skills and attachments.
 - **Work beyond one visit:** scheduled tasks, inbound webhooks and persistent task records.
 - **Use your own deployment:** Web in six languages, iPhone/iPad and Android clients, and [desktop local tasks](docs/desktop.md) for macOS/Windows.
@@ -19,11 +20,11 @@ Lester focuses on conversation-driven work. It does not provide a Workflow/DAG e
 
 ## Watch the walkthrough
 
-[![Lester walkthrough: materials, planning, results, cloud tasks and usage](docs/media/lester-walkthrough.gif)](docs/media/lester-walkthrough.mp4)
+[![Lester task workspace with the conversation, follow-up composer and HTML preview](docs/media/workspace-preview.webp)](docs/walkthrough.md#current-interface)
 
-[Watch the 97-second video](docs/media/lester-walkthrough.mp4) · [Chapters and recording details](docs/walkthrough.md)
+Web and desktop share the Astryx Neutral theme and its bundled Figtree font. The screenshots show the current interface with sample data.
 
-The recording uses controlled sample data, not a live model run or speed benchmark. It predates the personal-assistant panel and shows the task workspace; the former Cloud tasks entry is now **Recent conversations → Task status**.
+[Tool calls, personal assistant and desktop screenshots](docs/walkthrough.md#current-interface) · [Earlier 97-second walkthrough](docs/walkthrough.md#watch-the-walkthrough)
 
 ## Quick start
 
@@ -74,7 +75,7 @@ Start with the [documentation index](docs/README.md), or open a chapter:
 | [Deployment](docs/deployment.md) | Upgrades, gateway, Docker/ACS and Kubernetes/Helm |
 | [Accounts and security](docs/accounts-and-security.md) | OAuth, rotating tokens, avatars and administration |
 | [Development and CI](docs/development.md) | Repository layout, local checks and GitHub Actions |
-| [Design system](docs/design-system.md) | Tokens, SVG rules and the offline HTML reference |
+| [Design system](docs/design-system.md) | Astryx components, theme, tokens and the offline HTML reference |
 | [Desktop and local tasks](docs/desktop.md) | macOS, Windows/WSL2, device models and local data |
 | [Mobile clients](docs/mobile.md) | iPhone, iPad and Android build/install guides |
 

@@ -11,6 +11,7 @@ Lester 是一个开源、可自部署的 AI Agent 工作区。常驻的个人助
 - **个人助理：** 独立的持续对话、[可编辑的私有记忆](docs/zh-CN/personal-assistant.md)、任务创建与续接，以及跨项目的未读回复。可直接手动新增记忆，也可在聊天中记住。
 - **按项目工作：** 最近会话、项目背景、消息队列、提问与明确的任务权限。
 - **直接查看成果：** 多标签文件、HTML/Markdown 预览、源码检查与静态站点发布。
+- **查看执行过程：** 在会话中展开工具调用，查看调用输入、已有输出及当前状态。
 - **选择模型与能力：** 多服务商模型、自定义 Agent、@ 引用、Skill 和附件。
 - **离开页面也能安排工作：** 定时任务、入站 Webhook 与持久化任务记录。
 - **使用自己的部署：** 六语言 Web、iPhone/iPad 和 Android 客户端，以及支持 macOS/Windows 的[桌面本地任务](docs/zh-CN/desktop.md)。
@@ -19,11 +20,11 @@ Lester 是一个开源、可自部署的 AI Agent 工作区。常驻的个人助
 
 ## 操作演示
 
-[![Lester 操作演示：成果预览、云端任务与用量](docs/media/lester-walkthrough.gif)](docs/media/lester-walkthrough.mp4)
+[![Lester 任务工作区，左侧为会话与追问输入框，右侧为 HTML 成果预览](docs/media/workspace-preview.webp)](docs/zh-CN/walkthrough.md#当前界面)
 
-[观看 97 秒完整视频](docs/media/lester-walkthrough.mp4) · [视频章节与录制说明](docs/zh-CN/walkthrough.md)
+Web 和桌面采用 Astryx Neutral 主题以及随附的 Figtree 字体。截图为当前界面，使用示例数据。
 
-演示使用受控示例数据，不代表真实模型调用或生成速度。录制早于个人助理面板，展示的是任务工作区；原“云端任务”入口现为“最近会话 → 任务状态”。
+[工具调用、个人助理和桌面端截图](docs/zh-CN/walkthrough.md#当前界面) · [早期 97 秒操作视频](docs/zh-CN/walkthrough.md#操作演示)
 
 ## 快速启动
 
@@ -74,7 +75,7 @@ docker compose --env-file deploy/.env -f deploy/docker-compose.yaml up -d --buil
 | [部署与升级](docs/zh-CN/deployment.md) | 网关、Docker/ACS、Kubernetes/Helm 与升级 |
 | [账号与安全](docs/zh-CN/accounts-and-security.md) | 单点登录、双令牌、头像、管理与安全配置 |
 | [开发与 CI](docs/zh-CN/development.md) | 仓库结构、本地检查与 GitHub Actions |
-| [设计规范](docs/zh-CN/design-system.md) | Token、SVG 规则与离线 HTML 规范页 |
+| [设计规范](docs/zh-CN/design-system.md) | Astryx 组件、主题、Token 与离线 HTML 规范页 |
 | [桌面与本地任务](docs/zh-CN/desktop.md) | macOS、Windows/WSL2、设备模型与本地数据 |
 | [移动客户端](docs/zh-CN/mobile.md) | iPhone、iPad 与 Android 的构建和安装入口 |
 

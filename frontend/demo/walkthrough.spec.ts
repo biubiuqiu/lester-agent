@@ -2,9 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { writeFile } from "node:fs/promises";
 import { WorkspaceApi, conversationId } from "../e2e/workspace-api";
 import type { RunInput, RunInputRequest } from "../src/lib/run-input";
+import { sampleResultHTML } from "./sample-result";
 
-// Controlled REST/SSE data; every control is the production UI. No live model calls.
-const html = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Lester — Make it happen</title><style>body{margin:0;background:#f6f8f4;color:#243c30;font-family:system-ui}main{padding:72px 40px}small{letter-spacing:.2em}h1{font-size:60px;line-height:1.1;font-weight:500;letter-spacing:-3px;margin:55px 0 25px}p{max-width:370px;line-height:1.8;color:#66736a}a{display:inline-block;margin-top:25px;padding:14px 22px;background:#345b43;color:white;border-radius:30px;text-decoration:none}footer{margin-top:100px;font-size:12px;color:#66736a}</style><main><small>LESTER / YOUR PERSONAL AGENT</small><h1>Make it<br>happen.</h1><p>A quiet workspace for ambitious ideas. Plan, create, and refine — with your files right beside you.</p><a href="https://github.com/biubiuqiu/lester-agent">View on GitHub ↗</a><footer id="details">Open source. Self hosted. Yours.</footer></main></html>`;
 
 test("record the current workspace story", async ({ context, page }, info) => {
   const api = new WorkspaceApi(), errors: string[] = [], chapters: { seconds: number; title: string }[] = [];
@@ -113,7 +112,7 @@ test("record the current workspace story", async ({ context, page }, info) => {
     await caption(page, "05 / The result opens beside the conversation, in its own tab.");
     api.finish();
     api.messages.at(-1)!.content = "示例成果：index.html 和 notes.txt 已更新，可以在右侧预览并查看修改。";
-    api.writeFile("index.html", html); api.writeFile("notes.txt", change.after_content);
+    api.writeFile("index.html", sampleResultHTML); api.writeFile("notes.txt", change.after_content);
     await expect(page.locator(".open-file-tabs [role=tab]").filter({ hasText: "index.html" })).toBeVisible();
     await page.locator(".open-file-tabs [role=tab]").filter({ hasText: "index.html" }).click();
     await page.getByRole("button", { name: "预览", exact: true }).click(); await hold(page, 6000);

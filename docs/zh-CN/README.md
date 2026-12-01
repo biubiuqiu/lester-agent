@@ -23,7 +23,7 @@
 | [设计规范与 Token](design-system.md) | 品牌、SVG 规则、共享 Token 与离线 HTML 规范页。 |
 | [桌面与本地任务](desktop.md) | macOS/Windows 设置、设备凭证、模型路由与恢复。 |
 | [移动客户端](mobile.md) | iPhone、iPad、Android 的安装入口与支持范围。 |
-| [操作演示](walkthrough.md) | 演示视频、时间章节、示例边界与录制方法。 |
+| [操作演示](walkthrough.md) | 当前界面截图、早期视频和录制方法。 |
 
 ## 推荐阅读顺序
 
@@ -36,6 +36,7 @@
 原有专题文档保留各自的语言与范围，与分章指南互相补充。
 
 - [个人助理的记忆、任务与未读回复](personal-assistant.md)
+- [Web 与桌面组件迁移清单](component-migration.md)
 - [Agent 记忆调研：OpenClaw、Letta 与 Mem0](../research/agent-memory-design.md)
 - [自动任务、入站 Webhook 与结构化提问](../automations-and-questions.md)
 - [Claude Code 对标](../claude-code-alignment.md)
