@@ -1,11 +1,14 @@
 /* Task first; the artifact gets room as soon as the user opens it. */
 .workspace-shell {
   --workspace-sidebar-width: 252px;
+  --workspace-header-height: 56px;
   --ink: var(--lester-color-text);
   --muted: var(--lester-color-text-muted);
   --line: var(--lester-color-border);
   grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr);
 }
+.workspace-shell .sidebar-top { padding-block-start: 0; }
+.workspace-shell .sidebar-brand-row { min-block-size: var(--workspace-header-height); }
 .workspace-shell.sidebar-collapsed { --workspace-sidebar-width: 0px; }
 .workspace-shell.workspace-panel-open {
   grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr) min(var(--computer-panel-width, 680px), calc(100vw - var(--workspace-sidebar-width) - 360px));

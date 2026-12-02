@@ -6,11 +6,11 @@ button img, .ui-icon { flex: none; }
 [hidden] { display: none !important; }
 .icon-sprite { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .ui-icon { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-#app { display: grid; grid-template-columns: 264px minmax(0, 1fr); height: 100dvh; overflow: hidden; }
-.sidebar { display: flex; flex-direction: column; min-height: 0; padding: 20px 16px 12px; background: var(--lester-color-surface-subtle); border-right: 1px solid var(--lester-color-border); }
-.brand { display: flex; align-items: center; gap: 11px; padding: 4px 10px 24px; font-size: 20px; letter-spacing: -.5px; }
+#app { --desktop-header-height: 64px; display: grid; grid-template-columns: 264px minmax(0, 1fr); height: 100dvh; overflow: hidden; }
+.sidebar { display: flex; flex-direction: column; min-height: 0; padding: 0 16px 12px; background: var(--lester-color-surface-subtle); border-right: 1px solid var(--lester-color-border); }
+.brand { display: flex; flex: none; align-items: center; gap: 11px; min-height: var(--desktop-header-height); padding-inline: 8px; font-size: 20px; letter-spacing: -.5px; }
 .brand strong { font-weight: 600; }
-.new-task { border-radius: 99px; display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 10px 13px; text-align: left; background: var(--lester-color-brand); color: var(--lester-color-on-brand); font-size: 14px; font-weight: 500; box-shadow: 0 1px 2px #2424220d; }
+.new-task { border-radius: 99px; display: flex; align-items: center; gap: 10px; min-height: 42px; margin-block-start: var(--spacing-2); padding: 10px 13px; text-align: left; background: var(--lester-color-brand); color: var(--lester-color-on-brand); font-size: 14px; font-weight: 500; box-shadow: 0 1px 2px #2424220d; }
 .new-task:not(:disabled):hover { background: var(--lester-color-brand-hover); }
 .sidebar-scroll { flex: 1; min-height: 0; overflow: auto; margin: 0 -5px; padding: 0 5px 16px; scrollbar-width: thin; }
 .sidebar-heading { display: flex; align-items: center; justify-content: space-between; min-height: 30px; padding: 0 8px; margin: 0 0 7px; font-size: 12px; color: var(--lester-color-text-muted); }
@@ -50,7 +50,7 @@ button img, .ui-icon { flex: none; }
 .shortcut { margin-left: auto; font-size: 11px; color: var(--lester-color-text-subtle); }
 .new-task .shortcut { color: inherit; opacity: .65; }
 main { display: flex; flex-direction: column; position: relative; min-width: 0; min-height: 0; }
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; min-height: 64px; padding: 12px 28px; border-bottom: 1px solid var(--lester-color-border); }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex: none; min-height: var(--desktop-header-height); padding-inline: var(--spacing-4); border-bottom: 1px solid var(--lester-color-border); }
 .context { min-width: 0; }
 .context strong { display: block; font-size: 15px; font-weight: 600; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .context > span { display: block; margin-top: 2px; font-size: 12px; color: var(--lester-color-text-muted); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
@@ -171,18 +171,16 @@ h2 { margin: 0; font-size: 18px; font-weight: 600; }
 @media (max-width: 1100px) {
   #app { grid-template-columns: 236px minmax(0, 1fr); }
   .sidebar { padding-left: 12px; padding-right: 12px; }
-  .topbar { padding-left: 24px; padding-right: 24px; }
   .composer-area, .chat.is-new .transcript { padding-left: 24px; padding-right: 24px; }
   .welcome h1 { font-size: 28px; }
-  .workspace { position: absolute; z-index: 3; top: 64px; right: 0; bottom: 0; width: min(560px, 100%); max-width: 100%; min-width: 0; box-shadow: var(--lester-shadow-panel); }
+  .workspace { position: absolute; z-index: 3; top: var(--desktop-header-height); right: 0; bottom: 0; width: min(560px, 100%); max-width: 100%; min-width: 0; box-shadow: var(--lester-shadow-panel); }
   .composer-select select { max-width: 130px; }
   .model-select select { max-width: 150px; }
 }
 @media (max-width: 820px) {
   #app { grid-template-columns: 218px minmax(0, 1fr); }
-  .sidebar { padding: 16px 10px 10px; }
-  .brand { padding: 5px 8px 20px; font-size: 19px; }
-  .topbar { padding-left: 20px; padding-right: 20px; }
+  .sidebar { padding: 0 10px 10px; }
+  .brand { font-size: 19px; }
   .transcript, .chat.is-new .transcript { padding-left: 22px; padding-right: 22px; }
   .composer-area { padding-left: 20px; padding-right: 20px; }
   .composer-controls { flex-wrap: wrap; gap: 5px; }
@@ -244,9 +242,17 @@ html[data-platform=darwin] .topbar .context { user-select: text; }
 .conversation-row.selected .ui-icon { color: var(--lester-color-brand); }
 .file-row.astryx-button > span:first-child { justify-content: flex-start; min-width: 0; }
 
-.local-chat-layout { flex: 1; min-height: 0; background: var(--color-background-surface); }
-.local-chat-layout #composer-area { max-height: 65dvh; overflow: auto; padding: 4px; }
-.local-chat-layout #welcome { padding-inline: var(--spacing-4); }
+.local-chat-layout {
+  --local-chat-column: 768px;
+  --local-composer-padding: var(--spacing-1);
+  --local-chat-gutter: calc(var(--spacing-3) + var(--local-composer-padding));
+  flex: 1;
+  min-height: 0;
+  background: var(--color-background-surface);
+}
+.local-chat-layout :is(#messages, #welcome) { width: min(var(--local-chat-column), calc(100% - 2 * var(--local-chat-gutter))); margin-inline: auto; }
+.local-chat-layout #messages .astryx-chat-message-list > :first-child { padding-inline: 0; }
+.local-chat-layout #composer-area { max-height: 65dvh; max-width: calc(var(--local-chat-column) + 2 * var(--local-composer-padding)); margin-inline: auto; overflow: auto; padding: var(--local-composer-padding); }
 .local-examples { display: flex; justify-content: center; gap: var(--spacing-2); margin-top: var(--spacing-3); }
 .local-examples[data-drafting] { visibility: hidden; }
 .chat.is-new .local-chat-layout { justify-content: center; }

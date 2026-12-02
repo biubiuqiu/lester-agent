@@ -22,7 +22,7 @@ export function setTranscript(node) {
 
 function renderShell() {
   const t = translate;
-  flushSync(() => layout.render(<DesktopTheme t={t}><ChatLayout id="transcript" density="spacious" className="local-chat-layout" composer={
+  flushSync(() => layout.render(<DesktopTheme t={t}><ChatLayout id="transcript" density="balanced" className="local-chat-layout" composer={
     <div id="composer-area">
       <div id="approval" className="approval" hidden /><div id="receipt" className="notice receipt" hidden />
       <form id="composer">{composer}</form><div id="task-examples" className="local-examples" hidden />

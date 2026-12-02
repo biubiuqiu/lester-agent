@@ -52,9 +52,30 @@ test("a live tool expands inline and receives streaming output without losing it
  api.toolEvent("COMMAND_OUTPUT", { tool_call_id: "fixture-tool", stdout: "fixture output\n", stderr: "" });
  await expect(call.locator(".astryx-code-block").filter({ hasText: "fixture output" })).toBeVisible();
  await expect(toggle).toBeFocused();
+ const composer = page.locator(".session-chat .astryx-chat-composer");
+ const supplement = (await composer.getByRole("button", { name: "补充当前任务", exact: true }).boundingBox())!;
+ const queue = (await composer.getByRole("button", { name: "发送到队列", exact: true }).boundingBox())!;
+ const stop = (await composer.getByRole("button", { name: "停止生成", exact: true }).boundingBox())!;
+ expect(supplement.x).toBeLessThan(queue.x);
+ expect(queue.x).toBeLessThan(stop.x);
+ expect(supplement.y + supplement.height / 2).toBeCloseTo(queue.y + queue.height / 2, 0);
+ expect(stop.y + stop.height / 2).toBeCloseTo(queue.y + queue.height / 2, 0);
+ if (info.project.name === "mobile") {
+   const permission = (await composer.getByRole("button", { name: "权限设置", exact: true }).boundingBox())!;
+   const model = (await composer.locator(".composer-model-picker").boundingBox())!;
+   expect(permission.y).toBeCloseTo(model.y, 0);
+ }
  await page.screenshot({ path: info.outputPath("tool-running-inline.png") });
  api.toolEvent("TOOL_COMPLETED", { tool: "bash", tool_call_id: "fixture-tool", result: { stdout: "fixture output\n", exit_code: 0 } });
  await expect(call.getByRole("button", { name: /已完成：运行命令/ })).toBeFocused();
  await expect(call.locator(".astryx-code-block").filter({ hasText: "fixture output" })).toHaveCount(1);
  await expect(input).toHaveText("问题解决后再发送这条补充");
+ if (info.project.name === "mobile") {
+   await page.setViewportSize({ width: 320, height: page.viewportSize()!.height });
+   for (const name of ["权限设置", "补充当前任务", "发送到队列", "停止生成"]) {
+     const button = (await composer.getByRole("button", { name, exact: true }).boundingBox())!;
+     expect(button.x).toBeGreaterThanOrEqual(0);
+     expect(button.x + button.width).toBeLessThanOrEqual(320);
+   }
+ }
 });

@@ -363,6 +363,13 @@ test("persistent assistant remembers, corrects, forgets and undoes without creat
   await expect(page.getByText("已撤销记忆更新", { exact: true })).toBeVisible();
   expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
   expect(errors).toEqual([]);
+  const dock = page.locator(".personal-dock");
+  const inbox = (await dock.locator(".personal-inbox").boundingBox())!;
+  const turn = (await dock.locator(".personal-turn").last().boundingBox())!;
+  const composer = (await dock.locator(".astryx-chat-composer").boundingBox())!;
+  expect(inbox.x).toBeCloseTo(composer.x, 0);
+  expect(turn.x).toBeCloseTo(composer.x, 0);
+  expect(turn.x + turn.width).toBeCloseTo(composer.x + composer.width, 0);
   await page.screenshot({ path: info.outputPath("personal-dialogue.png") });
 });
 

@@ -1,5 +1,5 @@
 /* One user-owned row for documents and tools; never shrink tabs into slivers. */
-.workspace-shell .computer-panel > .computer-panel-header { min-height: 52px; height: 52px; padding: 0 8px; gap: 4px; overflow: visible; }
+.workspace-shell .computer-panel > .computer-panel-header { min-height: var(--workspace-header-height); height: var(--workspace-header-height); padding: 0 8px; gap: 4px; overflow: visible; }
 .workspace-tab-bar { display: flex; flex: 1; min-width: 0; height: 100%; align-items: center; gap: 4px; }
 .workspace-tabs { display: flex; flex: 0 1 auto; align-items: center; min-width: 0; max-width: 100%; overflow-x: auto; gap: 4px; padding: 6px 2px; scrollbar-width: thin; }
 .workspace-tab { display: flex; flex: none; align-items: center; gap: 1px; min-width: 92px; max-width: 220px; padding: 0 3px; border: 1px solid transparent; border-radius: 8px; color: var(--lester-color-text-muted); }
@@ -40,7 +40,7 @@
   .workspace-tab:hover > .workspace-tab-close,.workspace-tab:focus-within > .workspace-tab-close { opacity: 1; }
 }
 @media (max-width: 700px) {
-  .workspace-shell .computer-panel > .computer-panel-header { min-height: 56px; height: 56px; padding: 0 6px; gap: 2px; }
+  .workspace-shell .computer-panel > .computer-panel-header { padding: 0 6px; gap: 2px; }
   .workspace-tab { min-width: 96px; max-width: 180px; }
   .workspace-tab > button[role=tab] { height: 40px; }
   .workspace-tab > .workspace-tab-close { width: 32px; height: 36px; }

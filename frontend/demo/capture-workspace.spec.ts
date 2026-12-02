@@ -31,6 +31,16 @@ test("capture the current task workspace with a sample HTML result", async ({ co
     await expect(page.frameLocator('iframe[title="index.html preview"]').getByRole("heading", { name: "Make it happen." })).toBeVisible();
     await expect(page.getByRole("log")).toContainText("介绍页已保存");
     await page.getByRole("textbox", { name: "消息输入框", exact: true }).fill("再帮我看看手机上的排版。");
+    const toolbar = (await page.locator(".session-toolbar > div").boundingBox())!;
+    const panel = (await page.getByRole("complementary", { name: "工作区功能", exact: true }).boundingBox())!;
+    const tabBar = (await page.locator(".computer-panel-header").boundingBox())!;
+    const sidebarHeader = (await page.locator(".sidebar-brand-row").boundingBox())!;
+    expect(toolbar.x + toolbar.width).toBeCloseTo(panel.x, 0);
+    expect(toolbar.y + toolbar.height).toBeCloseTo(tabBar.y + tabBar.height, 0);
+    expect(sidebarHeader.y + sidebarHeader.height / 2).toBeCloseTo(toolbar.y + toolbar.height / 2, 0);
+    const reply = (await page.locator(".conversation-stream .chat-message.assistant").boundingBox())!;
+    const composer = (await page.locator(".session-chat .astryx-chat-composer").boundingBox())!;
+    expect(reply.x).toBeCloseTo(composer.x, 0);
     await page.screenshot({ path: info.outputPath("workspace-preview.png") });
     expect(api.mutations).toEqual([]);
     expect(api.unexpected).toEqual([]);

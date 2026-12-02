@@ -113,6 +113,9 @@ try {
   }
   await page.screenshot({ path: join(artifacts, 'desktop-new-task.png') });
   await page.setViewportSize({ width: 1552, height: 1014 });
+  const welcome = await page.locator('#welcome h1').boundingBox();
+  const welcomeComposer = await page.locator('#composer .astryx-chat-composer').boundingBox();
+  assert.ok(Math.abs(welcome.x - welcomeComposer.x) < 1, 'welcome title and composer share their left edge');
   await page.screenshot({ path: join(artifacts, 'desktop-new-task-large.png') });
   await page.setViewportSize({ width: 1366, height: 864 });
 
@@ -262,6 +265,12 @@ try {
   await expect(preview.getByRole('button')).toHaveText('1');
   assert.equal(await preview.getByRole('heading').evaluate(() => typeof window.lesterDesktop === 'undefined'), true);
   assert.equal(await page.frameLocator('.preview-frame').locator('#document').getAttribute('sandbox'), 'allow-scripts');
+  const panel = await page.locator('#workspace').boundingBox();
+  const toolbar = await page.locator('.topbar').boundingBox();
+  const reply = await page.locator('#messages .astryx-chat-message.assistant').first().boundingBox();
+  const sessionComposer = await page.locator('#composer .astryx-chat-composer').boundingBox();
+  assert.ok(Math.abs(panel.y - (toolbar.y + toolbar.height)) < 1, 'workspace starts at the shared header divider');
+  assert.ok(Math.abs(reply.x - sessionComposer.x) < 1, 'reply and composer share their left edge in split view');
   await page.screenshot({ path: join(artifacts, 'desktop-conversation.png') });
   await page.locator('#workspace-body').getByRole('button', { name: 'README.md', exact: true }).click();
   const source = page.locator('#workspace-body .astryx-code-block');

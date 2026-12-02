@@ -1,13 +1,14 @@
 .personal-sidebar-nav { display: grid; gap: 2px; padding: 0 12px 10px; }
 .personal-sidebar-nav a { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 9px 14px; border-radius: var(--lester-radius-pill); background: var(--lester-color-brand); color: var(--lester-color-on-brand); font-size: 14px; font-weight: 500; text-decoration: none; }
 .personal-sidebar-nav a:hover,.personal-sidebar-nav a[aria-current] { background: var(--lester-color-brand-hover); color: var(--lester-color-on-brand); }
-.personal-assistant { display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; width: 100%; }
-.personal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 14px 14px; color: var(--muted); font-size: 12px; }
+.personal-assistant { --personal-gutter: var(--spacing-3); display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; width: 100%; }
+.personal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px var(--personal-gutter); color: var(--muted); font-size: 12px; }
 .personal-toolbar button { display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 8px; padding: 7px 9px; background: transparent; color: inherit; }
 .personal-toolbar button:hover { background: var(--lester-color-surface-subtle); color: var(--ink); }
 .personal-toolbar small { font-size: 10px; color: var(--faint); }
-.personal-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable; }
-.personal-transcript { max-width: 100%; margin: 0 auto; padding: 18px 20px 24px; overflow-wrap: anywhere; }
+.personal-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.personal-transcript { width: 100%; padding: 12px var(--personal-gutter) 24px; overflow-wrap: anywhere; }
+.personal-message-list > :first-child { padding-inline: 0; }
 .personal-welcome { display: flex; min-height: 260px; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px 0; }
 .personal-monogram { display: grid; width: 42px; height: 42px; place-items: center; margin-bottom: 20px; border-radius: 14px; background: var(--lester-color-surface-subtle); color: var(--dark); font-size: 22px; }
 .personal-welcome h2 { margin: 0; font-size: 24px; font-weight: 550; letter-spacing: -.035em; }
@@ -15,10 +16,12 @@
 .personal-suggestions { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; margin-top: 20px; }
 .personal-suggestions button { border: 1px solid var(--line); border-radius: 18px; padding: 7px 11px; background: var(--lester-color-surface-subtle); color: var(--muted); font-size: 11px; line-height: 1.5; cursor: pointer; }
 .personal-suggestions button:hover { background: var(--lester-color-surface-subtle); color: var(--ink); }
-.personal-inbox { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 39px; margin: 0 16px; border-bottom: 1px solid var(--lester-color-border); }
+.personal-inbox { display: flex; flex: 0 1 auto; flex-direction: column; min-height: 39px; margin-inline: var(--personal-gutter); border-bottom: 1px solid var(--lester-color-border); }
 .personal-inbox-toggle { display: flex; flex-shrink: 0; align-items: center; gap: 7px; width: 100%; min-height: 38px; border: 0; padding: 8px 2px; background: transparent; color: var(--muted); text-align: left; font-size: 12px; cursor: pointer; }
-.personal-inbox-toggle > svg:last-child { margin-left: auto; transition: transform .15s; }
-.personal-inbox-toggle[aria-expanded=true] > svg:last-child { transform: rotate(180deg); }
+.personal-inbox-toggle > span:first-child { width: 100%; }
+.personal-inbox-toggle .button-accessible-content { display: flex; align-items: center; width: 100%; gap: 7px; }
+.personal-inbox-toggle .button-accessible-content > svg:last-child { margin-inline-start: auto; transition: transform .15s; }
+.personal-inbox-toggle[aria-expanded=true] .button-accessible-content > svg:last-child { transform: rotate(180deg); }
 .personal-inbox-count { display: grid; place-items: center; min-width: 20px; height: 19px; padding: 0 5px; border-radius: 8px; background: var(--lester-color-surface-subtle); color: var(--lester-color-text-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
 .personal-inbox-content { flex: 0 1 auto; min-height: 0; max-height: min(280px, 32dvh); overflow: auto; overscroll-behavior: contain; padding: 0 2px 9px; }
 .personal-inbox-content ul { list-style: none; margin: 0; padding: 0; }
@@ -103,14 +106,13 @@
 .personal-spinner { animation: personal-spin 1s linear infinite; }
 @keyframes personal-spin { to { transform: rotate(360deg); } }
 @media (max-width: 700px) {
-  .personal-transcript { padding: 10px 20px 20px; }
-  .personal-toolbar { padding: 0 16px 8px; }
+  .personal-transcript { padding-block: 10px 20px; }
   .personal-composer-wrap { padding: 6px 12px max(12px, env(safe-area-inset-bottom)); }
   .personal-task-card { gap: var(--spacing-2); }
   .personal-task-card > a { max-width: 64px; font-size: 10px; }
   .personal-welcome { min-height: 32dvh; }
 }
-@media (prefers-reduced-motion: reduce) { .personal-spinner { animation: none; } .personal-recent summary > svg,.personal-inbox-toggle > svg:last-child { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .personal-spinner { animation: none; } .personal-recent summary > svg,.personal-inbox-toggle .button-accessible-content > svg:last-child { transition: none; } }
 
 .personal-task-inspect { flex-shrink: 0; padding: 5px 7px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--muted); font-size: 11px; }
 .personal-task-card > [role=alert] { color: #9d4334; font-size: 11px; }
@@ -152,9 +154,7 @@
   .personal-dock-launcher span { font-size: 12px; }
   .personal-dock { top: calc(var(--personal-viewport-top, 0px) + 8px); right: 8px; bottom: auto; left: 8px; width: auto; max-width: none; height: calc(var(--personal-viewport-height, 100dvh) - 16px); border-radius: 20px; }
   .personal-dock .personal-welcome { min-height: min(260px, 36dvh); padding: 20px 0; }
-  .personal-dock .personal-toolbar { padding: 12px; }
   .personal-dock .personal-composer .send-button { width: 40px; height: 40px; }
-  .personal-dock .personal-transcript { padding: 14px 18px 20px; }
 }
 @media (prefers-reduced-motion: reduce) { .personal-dock[open] { animation: none; } .personal-dock-launcher { transition: none; } }
 
