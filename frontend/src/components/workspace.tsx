@@ -54,7 +54,7 @@ import { UserMenu } from "./user-menu";
 import { API, api, Attachment, ComputerState, Conversation, ConversationRunStatus, Deployment, Message, Skill, ContextReference, UserProfile } from "@/lib/api";
 import { appendAttachments } from "@/lib/attachments";
 import { uploadConversationAttachments } from "@/lib/attachment-uploads";
-import { sendConversationMessage, SubmissionUnconfirmed, type AcceptedSubmission } from "@/lib/message-submission";
+import { defaultChatPermission, sendConversationMessage, SubmissionUnconfirmed, type AcceptedSubmission } from "@/lib/message-submission";
 import { randomId } from "@/lib/random-id";
 import { PendingAttachments } from "./pending-attachments";
 import { mentionPayload } from "@/lib/mentions";
@@ -448,7 +448,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     }
   }
 
-  async function sendMessage(content: string, attachments: Attachment[], references: ContextReference[], executionMode: "execute" | "plan" = "execute", permissionMode: PermissionModeValue = "standard") {
+  async function sendMessage(content: string, attachments: Attachment[], references: ContextReference[], executionMode: "execute" | "plan" = "execute", permissionMode: PermissionModeValue = defaultChatPermission) {
     if (!conversationId) return;
     if (modelMutations.current.has(conversationId)) throw new Error(t("正在保存模型，保存后可发送。"));
     const optimisticId = `optimistic-${randomId()}`;

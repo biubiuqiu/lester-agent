@@ -1,7 +1,6 @@
 "use client";
 import { Banner } from "@astryxdesign/core/Banner";
 import { FileInput } from "@astryxdesign/core/FileInput";
-import { Avatar } from "@astryxdesign/core/Avatar";
 
 import { ChatDraftInput, DraftSendButton } from "./chat-draft-input";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
@@ -144,7 +143,7 @@ export function AgentEditor({ slug }: { slug?: string }) {
             input={<ChatDraftInput label={t("给 Agent 创建助手发消息")} value={input} onChange={setInput} maxLength={3000} placeholder={t("例如：我需要一个帮助梳理产品需求的 Agent…")} />}
             sendButton={<DraftSendButton disabled={chatBusy || !input.trim()} aria-label={t("发送给创建助手")} />} />
         </form>}><ChatMessageList className="agent-builder-messages" align="top" isStreaming={chatBusy}>
-          {messages.map((message, index) => <ChatMessage key={index} avatar={message.role === "assistant" ? <Avatar name="Lester" size="sm" /> : undefined} sender={message.role}>
+          {messages.map((message, index) => <ChatMessage key={index} sender={message.role}>
             <ChatMessageBubble variant={message.role === "assistant" ? "ghost" : "filled"}>{message.interfaceCopy ? t(message.content) : message.content}</ChatMessageBubble>
           </ChatMessage>)}
           {chatBusy && <ChatSystemMessage><T>{"正在整理建议…"}</T></ChatSystemMessage>}

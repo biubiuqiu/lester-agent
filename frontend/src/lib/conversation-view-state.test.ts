@@ -177,3 +177,18 @@ test("legacy file layouts migrate without restoring removed internal tabs or rev
   assert.equal(closed.workspacePanelIntent, true);
   clearViewState();
 });
+
+test("new chats use full access and keep the selected permission on draft restore", () => {
+  clearViewState();
+  resumeViewState("");
+  const key = viewKey("user", "workspace", "new.default");
+  const draft = "lester.draft.v1." + key;
+  assert.equal(readView(key).permissionMode, "full");
+  values[draft] = JSON.stringify({ version: 1, permissionMode: "standard", text: "" });
+  assert.equal(readView(key).permissionMode, "full");
+  values[draft] = JSON.stringify({ version: 1, permissionMode: "standard", text: "unfinished" });
+  assert.equal(readView(key).permissionMode, "standard");
+  updateView(key, { permissionMode: "standard", text: "" });
+  values[draft] = JSON.stringify({ ...JSON.parse(values[draft]), agentSlug: "other" });
+  assert.equal(readView(key).permissionMode, "standard");
+});

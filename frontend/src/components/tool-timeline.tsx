@@ -1,5 +1,4 @@
 "use client";
-import { Avatar } from "@astryxdesign/core/Avatar";
 import { T, useT } from "@/components/i18n";
 import { CircleX, FileText, Square } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -87,7 +86,7 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
     if (item.kind === "text") {
-      rows.push(<ChatMessage sender="assistant" avatar={<Avatar name="Lester" size="md" />} className="assistant-progress" key={`text-${item.event.id}`}><ChatMessageBubble variant="ghost"><MessageContent isStreaming={item === liveText && status === "running"} content={String(item.event.payload.text ?? "")} quoteSource={t("引用回答")} /></ChatMessageBubble></ChatMessage>);
+      rows.push(<ChatMessage sender="assistant" className="assistant-progress" key={`text-${item.event.id}`}><ChatMessageBubble variant="ghost"><MessageContent isStreaming={item === liveText && status === "running"} content={String(item.event.payload.text ?? "")} quoteSource={t("引用回答")} /></ChatMessageBubble></ChatMessage>);
     } else if (item.kind === "failure") {
       rows.push(<RunFailure event={item.event} key={`failure-${item.event.id}`} />);
     } else if (item.kind === "cancellation") {

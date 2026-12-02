@@ -26,6 +26,7 @@ import { appendAttachments } from "@/lib/attachments";
 import { PendingAttachments } from "./pending-attachments";
 import { readView, updateView, viewKey } from "@/lib/conversation-view-state";
 import { mentionPayload } from "@/lib/mentions";
+import { defaultChatPermission } from "@/lib/message-submission";
 import { startConversation } from "@/lib/start-conversation";
 import { PermissionMode } from "./permission-mode";
 import { ProductGlyph } from "./product-glyph";
@@ -94,7 +95,7 @@ export function NewConversationComposer({ deployments, user, projectId, projectN
       const draft = readView(storageKey);
       // Navigation may have let the user start a different draft meanwhile.
       if (JSON.stringify(draft.contexts) === JSON.stringify(contexts) && draft.text === text && draft.files.length === files.length && draft.files.every((file, i) => file === files[i])) {
-        updateView(storageKey, { contexts: [], agentSlug:"lester", text: "", files: [], missingFiles: [] });
+        updateView(storageKey, { contexts: [], ...(draft.permissionMode === permissionMode ? { permissionMode: defaultChatPermission } : {}), agentSlug:"lester", text: "", files: [], missingFiles: [] });
       }
     };
     try {

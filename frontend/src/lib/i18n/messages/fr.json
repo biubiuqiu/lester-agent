@@ -1,4 +1,6 @@
 {
+  "设置": "Paramètres",
+  "新聊天预选「完全访问权限」，发送前可以切换。": "Les nouvelles conversations ont l’accès complet par défaut. Vous pouvez le modifier avant l’envoi.",
   "思考了 {0} 分 {1} 秒": "Réflexion de {0} min {1} s",
   "思考了 {0} 秒": "Réflexion de {0} s",
   "{0} · Lester Agent 帮助文档": "{0} · Aide Lester Agent",

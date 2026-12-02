@@ -1,5 +1,4 @@
 "use client";
-import { Avatar } from "@astryxdesign/core/Avatar";
 import { Card } from "@astryxdesign/core/Card";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { useI18n, useT } from "@/components/i18n";
@@ -42,7 +41,7 @@ function TimelineMessage({ message }: { message: Message }) {
   const contentRef = useRef<HTMLDivElement>(null);
   const isUser = message.role === "user";
   return (
-    <ChatMessage avatar={isUser ? undefined : <Avatar name="Lester" size="md" />} sender={isUser ? "user" : "assistant"} className={`chat-message ${isUser ? "user" : "assistant"}`}
+    <ChatMessage sender={isUser ? "user" : "assistant"} className={`chat-message ${isUser ? "user" : "assistant"}`}
       data-message-id={message.id} data-message-seq={message.seq?.toString()}>
       <ChatMessageBubble variant={isUser ? "filled" : "ghost"} metadata={
         <ChatMessageMetadata

@@ -3,6 +3,8 @@ import { api, ApiError, type ConversationRunStatus, type MentionInput } from "./
 import { clearConversationAttachmentUploads } from "./attachment-uploads";
 import { randomId } from "./random-id";
 
+export const defaultChatPermission = "full" as const;
+
 type Submission = { id: string; fingerprint: string };
 export type MessageSubmission = { content: string; context_ids?: string[]; references?: MentionInput[]; attachment_ids: string[]; execution_mode?: "plan"; permission_mode?: "standard" | "auto" | "full" };
 export type AcceptedSubmission = { run_id: string; status?: ConversationRunStatus };

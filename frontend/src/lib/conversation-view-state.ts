@@ -1,7 +1,7 @@
 import { clearRunInputs } from "./run-input";
 import type { ContextReference } from "./api";
 import { clearAttachmentUploads } from "./attachment-uploads";
-import { clearMessageSubmissions } from "./message-submission";
+import { defaultChatPermission, clearMessageSubmissions } from "./message-submission";
 import type { QuestionAnswer } from "./user-question";
 import { clearProjectViews, resumeProjectViews } from "./project-view-state";
 import { isInternalRuntimePath } from "./file-path-policy";
@@ -51,12 +51,12 @@ export function resumeViewState(scope: string, expectedEpoch = epoch) {
   if (expectedEpoch !== epoch) return false;
   writeScope = scope; resumeProjectViews(scope); return true;
 }
-const defaults = (): ViewState => ({ personalPending: "", personalProject: "", personalModel: "", recap: { enabled: true, seenAt: 0, eventId: 0, messageId: "" }, detailedProcess: false, contexts: [], agentSlug: "lester", executionMode: "execute", permissionMode: "standard", interactionDrafts: {}, sendNotice: "", text: "", files: [], missingFiles: [], reference: null, tabs: [], closedTabs: [], unreadFiles: [], selected: null, workspaceTabs: [], activeWorkspaceTab: null, workspacePanelOpen: false, workspacePanelIntent: false, treeOpen: true, directories: [""], modes: {}, positions: {}, thread: { top: 0, following: true } });
+const defaults = (): ViewState => ({ personalPending: "", personalProject: "", personalModel: "", recap: { enabled: true, seenAt: 0, eventId: 0, messageId: "" }, detailedProcess: false, contexts: [], agentSlug: "lester", executionMode: "execute", permissionMode: defaultChatPermission, interactionDrafts: {}, sendNotice: "", text: "", files: [], missingFiles: [], reference: null, tabs: [], closedTabs: [], unreadFiles: [], selected: null, workspaceTabs: [], activeWorkspaceTab: null, workspacePanelOpen: false, workspacePanelIntent: false, treeOpen: true, directories: [""], modes: {}, positions: {}, thread: { top: 0, following: true } });
 export const viewKey = (userId: string, workspaceId: string, conversationId: string) => `${userId}.${workspaceId}.${conversationId}`;
 
 function persistDraft(key: string, value: ViewState) {
   try {
-    window.localStorage.setItem(draftPrefix + key, JSON.stringify({ version: 1,
+    window.localStorage.setItem(draftPrefix + key, JSON.stringify({ version: 1, permissionDefault: defaultChatPermission,
       text: value.text.slice(0, 100_000), recap: value.recap, detailedProcess: value.detailedProcess, contexts: value.contexts, reference: value.reference,
       personalPending: value.personalPending, personalProject: value.personalProject, personalModel: value.personalModel,
       executionMode: value.executionMode, permissionMode: value.permissionMode, agentSlug: value.agentSlug,
@@ -88,7 +88,11 @@ export function readView(key: string): ViewState {
       value.contexts = Array.isArray(saved.contexts) ? saved.contexts.filter((v: unknown) => v && typeof v === "object" && "id" in v && typeof v.id === "string" && "title" in v && typeof v.title === "string" && (!("type" in v) || v.type === "context" || v.type === "conversation" || v.type === "skill")).map((item: ContextReference) => ({ id: item.id, title: item.title, ...(item.type ? { type: item.type } : {}) })).slice(0, 8) : [];
       value.agentSlug = typeof saved.agentSlug === "string" && saved.agentSlug.length <= 50 ? saved.agentSlug : "lester";
       value.executionMode = saved.executionMode === "plan" ? "plan" : "execute";
-      value.permissionMode = saved.permissionMode === "full" || saved.permissionMode === "auto" ? saved.permissionMode : "standard";
+      // Earlier composers saved "standard" even when merely opening a blank new task.
+      const oldBlankComposer = key.split(".")[2] === "new" && saved.permissionDefault === undefined
+        && !saved.text && !saved.attachmentNames?.length && !value.contexts.length;
+      if (saved.permissionMode === "auto" || saved.permissionMode === "full") value.permissionMode = saved.permissionMode;
+      else if (saved.permissionMode === "standard" && !oldBlankComposer) value.permissionMode = "standard";
       if (saved.interactionDrafts && typeof saved.interactionDrafts === "object") for (const [id, raw] of Object.entries(saved.interactionDrafts).slice(-8)) {
         if (!/^[0-9a-f-]{36}$/i.test(id) || !raw || typeof raw !== "object") continue;
         const draft = raw as { answers?: Record<string, QuestionAnswer>; feedback?: string };
@@ -145,7 +149,7 @@ export function updateView(key: string, patch: Partial<ViewState>) {
   try { draftSnapshots.set(key, window.localStorage.getItem(draftPrefix + key)); } catch { /* Keep the last readable snapshot. */ }
   try {
     const { files, missingFiles, ...serializable } = next;
-    window.sessionStorage.setItem(prefix + key, JSON.stringify({ ...serializable, text: next.text.slice(0, 100_000), version: 1, attachmentNames: [...files.map((file) => file.name), ...missingFiles] }));
+    window.sessionStorage.setItem(prefix + key, JSON.stringify({ ...serializable, permissionDefault: defaultChatPermission, text: next.text.slice(0, 100_000), version: 1, attachmentNames: [...files.map((file) => file.name), ...missingFiles] }));
     const keys = Object.keys(window.sessionStorage).filter((item) => item.startsWith(prefix));
     for (const old of keys.slice(0, Math.max(0, keys.length - 50))) if (old !== prefix + key) window.sessionStorage.removeItem(old);
   } catch { /* Quota/private mode must never break sending or navigation. */ }

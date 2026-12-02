@@ -1,6 +1,5 @@
 "use client";
 import { NativeSelect } from "@/components/ui/native-select";
-import { Avatar } from "@astryxdesign/core/Avatar";
 import { Card } from "@astryxdesign/core/Card";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { usePopover } from "@astryxdesign/core/Popover";
@@ -217,7 +216,7 @@ export function PersonalAssistant({ user, projects, deployments, revision, memor
         {state && !state.turns.length ? <div className="personal-welcome"><span className="personal-monogram" aria-hidden="true"><BrandMark /></span><h2>{t("随时接着聊。")}</h2><p>{t("我会记住重要的事，帮你安排接下来的工作。")}</p><div className="personal-suggestions"><ContentButton type="button" disabled={busy || !!pending} onClick={() => prepare("帮我新建一个任务会话，完成：")}>{t("安排新任务")}</ContentButton><ContentButton type="button" disabled={busy || !!pending} onClick={() => prepare("帮我看看哪些会话有新回复，但我还没看。")}>{t("查看未读回复")}</ContentButton></div></div> : null}
         <ChatMessageList align="top" className="personal-message-list" isStreaming={busy}>{state?.turns.map(turn => <div className="personal-turn" id={`personal-${turn.id}`} key={turn.id}>
           <ChatMessage sender="user"><ChatMessageBubble variant="filled" className="personal-user">{turn.content}</ChatMessageBubble></ChatMessage>
-          {turn.reply ? <ChatMessage sender="assistant" avatar={<Avatar name="Lester" size="sm" />}><ChatMessageBubble variant="ghost"><MessageContent content={turn.reply} /></ChatMessageBubble></ChatMessage> : null}
+          {turn.reply ? <ChatMessage sender="assistant"><ChatMessageBubble variant="ghost"><MessageContent content={turn.reply} /></ChatMessageBubble></ChatMessage> : null}
           {turn.status === "failed" || turn.status === "interrupted" ? <ChatSystemMessage className="personal-turn-notice" role="status">{t("这次回复未完成，未自动重试。你可以重新发送。")}</ChatSystemMessage> : turn.status === "pending" ? <ChatSystemMessage className="personal-turn-notice">{t("Lester 正在回复…")}</ChatSystemMessage> : null}
           {turn.memory_notice ? <ChatSystemMessage className="personal-turn-notice" role="status">{t(turn.memory_notice)}</ChatSystemMessage> : null}
           {turn.changes.length ? <div className="personal-memory-receipts">{turn.changes.map(change => <MemoryReceipt key={change.id} change={change} onUndo={() => undo(change.id)} onInspect={async () => accept(await api<PersonalTurn>(`/api/v1/personal/messages/${encodeURIComponent(turn.id)}`))} />)}</div> : null}
