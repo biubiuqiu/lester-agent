@@ -13,7 +13,7 @@ export const fileWorkspaceTabId = (path: string) => `file:${path}`;
 export const workspaceTabElementId = (id: string) => `workspace-tab-${encodeURIComponent(id)}`;
 export const workspacePaneElementId = (id: string) => `workspace-pane-${encodeURIComponent(id)}`;
 
-const toolKinds = new Set<unknown>(["files", "results", "skills", "agent"]);
+const toolKinds = new Set<unknown>(["files", "skills", "agent"]);
 const validPath = (path: unknown): path is string => typeof path === "string" && path.length > 0 && path.length <= 1000 &&
   !path.startsWith("/") && !/[\u0000-\u001f\\]/.test(path) &&
   !path.split("/").some(part => !part || part === "." || part === "..") && !isInternalRuntimePath(path);

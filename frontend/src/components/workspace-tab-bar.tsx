@@ -86,7 +86,6 @@ export function WorkspaceTabBar({ native, createdAgentId }: { native: boolean; c
     {render(
     <div className="workspace-add-menu" role="group" aria-label={t("选择标签内容")}>
         <ContentButton type="button" disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "files")} onClick={() => add("files")}><Folder />{t("文件")}</ContentButton>
-        <ContentButton type="button" disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "results")} onClick={() => add("results")}><ArtifactIcon size={16} />{t("成果")}</ContentButton>
         {!native ? <><ContentButton type="button" disabled={count >= MAX_TERMINAL_TABS || atCapacity} title={count >= MAX_TERMINAL_TABS ? t("最多同时打开 {0} 个终端", [MAX_TERMINAL_TABS]) : undefined} onClick={() => add("terminal")}><TerminalSquare />{t("终端")}</ContentButton>
           <ContentButton type="button" disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "skills")} onClick={() => add("skills")}><ProductGlyph kind="skill" size={16} />{t("技能")}</ContentButton>
         </> : null}

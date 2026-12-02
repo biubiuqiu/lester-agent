@@ -3,7 +3,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, LoaderCircle, ShieldCheck } from "lucide-react";
+import { ChevronRight, ShieldCheck } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import { useT } from "./i18n";
 import { ConversationRecord } from "./conversation-presentation";
@@ -82,12 +82,10 @@ export function PermissionApprovals({ conversationId, runId, active, revision }:
   }
   const waiting = items.filter(item => item.status === "pending" && active && item.run_id === runId);
   const selectedPermission = selection?.owner === owner ? waiting.find(item => item.id === selection.id) : waiting[0];
-  const reviewing = items.filter(item => item.status === "reviewing" && active && item.run_id === runId);
   const history = items.filter(item => !unresolved(item));
   if (!items.length && !error) return null;
-  return <>{error || waiting.length || reviewing.length ? <section className="permission-approvals" aria-label={t("操作审批")}>
+  return <>{error || waiting.length ? <section className="permission-approvals" aria-label={t("操作审批")}>
     {error ? <p role="alert">{error}<ContentButton type="button" onClick={() => refresh.current()}>{t("检查状态")}</ContentButton></p> : null}
-    {reviewing.map(item => <Card className="permission-card permission-reviewing" key={item.id} role="status"><header><LoaderCircle size={16} /><strong>{t("AI 正在审批命令")}</strong></header><pre>{operation(item)}</pre></Card>)}
     {!selectedPermission && waiting.length ? <div className="permission-next"><ShieldCheck size={16} aria-hidden="true" /><span>{t("另有 {0} 项待确认", [waiting.length])}</span><ContentButton type="button" disabled={pending} onClick={() => setSelection({ owner, id: waiting[0].id })}>{t("查看下一项")}<ChevronRight size={14} aria-hidden="true" /></ContentButton></div> : null}
     {selectedPermission ? <Card role="article" className="permission-card" key={selectedPermission.id}>
       <header><ShieldCheck size={16} aria-hidden="true" /><strong>{t(selectedPermission.tool === "github_publish" ? "推送 GitHub" : selectedPermission.tool === "github_checkout" ? "拉取 GitHub 仓库" : selectedPermission.tool === "bash" ? "执行命令" : selectedPermission.tool === "write" || selectedPermission.tool === "edit" ? "修改文件" : selectedPermission.tool === "read" ? "读取敏感文件" : "需要你的确认")}</strong>{waiting.length > 1 ? <small className="permission-remaining">{t("另有 {0} 项待确认", [waiting.length - 1])}</small> : null}</header>

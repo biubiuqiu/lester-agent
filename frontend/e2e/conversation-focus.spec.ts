@@ -31,14 +31,14 @@ test("completed conversations keep the answer and output primary, without execut
   api.finish();
   api.messages.at(-1)!.content = "已整理需求评审文档。\n\n- 目标：覆盖核心业务目标与衡量指标。\n- 功能范围：区分当前版本和后续迭代。\n- 验收标准：整理可核对的验收用例。\n\n文档已保存，请预览并确认业务细节。";
   for (let i = 0; i < 11; i++) api.writeFile(`support-${i}.txt`, "这是浏览器测试资料，不是真实模型输出。");
-  await expect(page.locator(".delivery-receipt")).toBeVisible();
+  await expect(page.locator(".delivery-receipt, .conversation-options-button")).toHaveCount(0);
   await expect(page.locator(".computer-panel[open]")).toHaveCount(0);
   await expect(page.locator(".workspace-tab-strip [role=tab]")).toHaveCount(0);
   await expect(page.locator(".conversation-records, .tool-activity")).toHaveCount(0);
   if (info.project.name === "mobile") {
     const menu = (await page.getByRole("button", { name: "打开会话栏", exact: true }).boundingBox())!;
-    const options = (await page.getByRole("button", { name: "更多会话选项", exact: true }).boundingBox())!;
-    expect(menu.y + menu.height / 2).toBeCloseTo(options.y + options.height / 2, 0);
+    const workspace = (await page.getByRole("button", { name: "工作区", exact: true }).boundingBox())!;
+    expect(menu.y + menu.height / 2).toBeCloseTo(workspace.y + workspace.height / 2, 0);
     const fullStatusFits = await page.locator(".session-heading > :nth-child(2)").evaluate(node => node.scrollWidth <= node.clientWidth);
     expect(fullStatusFits).toBe(true);
   }
@@ -85,20 +85,12 @@ test("pending questions and approvals stay above the composer while history stay
   expect(api.mutations.filter(item => /respond|inputs/.test(item.path))).toHaveLength(0);
 });
 
-test("failed background task reads stay visible without adding empty history or sending the draft", async ({ page, context, api }) => {
-  let recovered = false;
-  await context.route(`**${prefix}/tasks`, route => recovered ? route.fulfill({ json: { tasks: [] } }) : route.fulfill({ status: 503, json: { error: "fixture read unavailable" } }));
-  await context.route(`**${prefix}/interactions`, route => route.fulfill({ json: { interactions: [], execution_mode: "execute" } }));
-  await context.route(`**${prefix}/permissions`, route => route.fulfill({ json: { permissions: [] } }));
+test("background commands do not add a monitoring prompt to chat", async ({ page, context, api }) => {
+  await context.route(`**${prefix}/tasks`, route => route.fulfill({ json: {
+    tasks: [{ task_id: "background", run_id: "fixture-run", status: "running", revision: 1, description: "检查文档" }],
+  } }));
   const input = await start(page, api);
-  await input.fill("同步失败时保留的草稿");
-  const error = page.getByRole("status").filter({ hasText: "命令任务状态同步失败。" });
-  await expect(error).toBeVisible();
-  await expect(page.locator(".conversation-records")).not.toBeVisible();
-  recovered = true;
-  await error.getByRole("button", { name: "重新同步状态", exact: true }).click();
-  await expect(error).toHaveCount(0);
-  await expect(page.locator(".conversation-records")).not.toBeVisible();
-  await expect(input).toHaveText("同步失败时保留的草稿");
-  expect(api.mutations.filter(item => /respond|inputs/.test(item.path))).toHaveLength(0);
+  await input.fill("保留草稿");
+  await expect(page.locator(".background-command-notice, .command-tasks")).toHaveCount(0);
+  await expect(input).toHaveText("保留草稿");
 });

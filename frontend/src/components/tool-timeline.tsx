@@ -48,9 +48,27 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
   const liveText = tail?.kind === "text" && (!latestModel || tail.event.id > latestModel.id)
     && (status === "running" || status === "completed" && !hideFinalText) ? tail : undefined;
   const staysInline = (item: NarrativeItem) => item === liveText || item.kind === "failure" || item.kind === "cancellation";
+  const steps = items.flatMap((item): ChatToolCallItem[] => {
+    if (item.kind !== "tool" || presentation !== "focus") return [];
+    const { activity } = item;
+    const input = activity.events[0].payload.arguments;
+    const args = commandResult(input);
+    const command = activity.events.find(event => event.type === "COMMAND_STARTED");
+    const description = command?.payload.description ?? args?.description;
+    return [{
+      key: String(activity.id),
+      name: activity.tool,
+      target: typeof description === "string" && description.trim() ? description.trim() : undefined,
+      status: activity.status === "failed" ? "error" : activity.status === "running" && status === "running" ? "running" : "complete",
+      resultDetail: <CodeBlock code={args ? JSON.stringify(args, null, 2) : String(input ?? "{}")} title={t("调用输入")} language="json" width="100%" maxHeight={280} size="sm" />,
+    }];
+  });
+  const progress = !steps.length ? null : status === "running"
+    ? steps.map(step => <ChatToolCalls className="tool-progress-note" key={step.key} calls={[step]} />)
+    : <ChatToolCalls key="completed-steps" className="tool-progress-note" calls={steps} label={t("工具操作 · {0}", [steps.length])} />;
   if (presentation === "focus") items = items.filter(staysInline);
   if (presentation === "history") items = items.filter(item => !staysInline(item));
-  if (items.length === 0) return null;
+  if (items.length === 0) return progress;
 
   const rows = [];
   for (let index = 0; index < items.length; index++) {
@@ -80,7 +98,7 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
         calls={calls} label={t("工具操作 · {0}", [calls.length])} defaultIsExpanded={detailed} />);
     }
   }
-  return <section className="run-narrative" aria-label={t("工具执行过程")}>{rows}</section>;
+  return <section className="run-narrative" aria-label={t("工具执行过程")}>{progress}{rows}</section>;
 }
 
 function ContextActivity({ event, running }: { event: RunEvent; running: boolean }) {
@@ -174,7 +192,7 @@ function narrativeItems(events: RunEvent[]): NarrativeItem[] {
       if (!text) continue;
       const previous = items.at(-1);
       if (!textBoundary && previous?.kind === "text" && previous.event.run_id === event.run_id) {
-        previous.event = { ...event, type: "MODEL_TEXT", payload: { text: String(previous.event.payload.text ?? "") + text } };
+        previous.event = { ...previous.event, type: "MODEL_TEXT", payload: { text: String(previous.event.payload.text ?? "") + text } };
       } else {
         items.push({ kind: "text", event: { ...event, type: "MODEL_TEXT", payload: { text } } });
       }
