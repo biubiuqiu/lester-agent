@@ -128,7 +128,6 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     updateView(storageKey, { text: `${draft}${draft ? "\n\n" : ""}${quote}` });
     setQuoteRevision(value => value + 1);
     setExpanded(false); setPanelOpenState(false); updateView(storageKey, { workspacePanelOpen: false, workspacePanelIntent: true });
-    panelIntent.current = true;
   }, [storageKey]);
   const autoOpen = useRef<AutoOpenFiles | null>(null);
   if (!autoOpen.current) autoOpen.current = new AutoOpenFiles(conversationId ?? "");
@@ -143,7 +142,6 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
   const [expanded, setExpanded] = useState(Boolean(requestedPreview));
   const [treeOpen, setTreeOpenState] = useState(() => requestedPreview ? false : readView(storageKey).treeOpen);
   const setTreeOpen = useCallback((value: boolean) => { updateView(storageKey, { treeOpen: value }); setTreeOpenState(value); }, [storageKey]);
-  const panelIntent = useRef(Boolean(requestedPreview || readView(storageKey).workspacePanelIntent || readView(storageKey).workspaceTabs.length || readView(storageKey).selected));
   const [panelOpen, setPanelOpenState] = useState(() => Boolean(requestedPreview || readView(storageKey).workspacePanelOpen));
   const activeTab = workspace.tabs.find(tab => tab.id === workspace.active);
   const panelTab = activeTab?.kind === "file" ? "files" : activeTab?.kind ?? "files";
@@ -151,7 +149,6 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     const current = workspaceRef.current;
     const tab = current.tabs.find(item => item.id === id);
     if (!tab) return;
-    panelIntent.current = true;
     updateView(storageKey, { workspacePanelIntent: true });
     if (tab.kind === "file") {
       selectedPathRef.current = tab.path; setSelectedPath(tab.path);
@@ -160,14 +157,13 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     commitWorkspace({ ...current, active: id });
   }, [commitWorkspace, storageKey]);
   const setPanelOpen = useCallback((value: boolean) => {
-    panelIntent.current = true; setPanelOpenState(value);
+    setPanelOpenState(value);
     updateView(storageKey, { workspacePanelOpen: value, workspacePanelIntent: true });
     const current = workspaceRef.current;
     if (value && !current.active && current.tabs[0]) selectWorkspaceTab(current.tabs[0].id);
   }, [storageKey, selectWorkspaceTab]);
   const addWorkspaceTab = useCallback((kind: WorkspaceTabKind) => {
     const current = workspaceRef.current;
-    panelIntent.current = true;
     updateView(storageKey, { workspacePanelIntent: true });
     const existing = kind !== "terminal" ? current.tabs.find(tab => tab.kind === kind) : undefined;
     if (existing) { selectWorkspaceTab(existing.id); return; }
@@ -197,37 +193,25 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
   const runningRef = useRef(running);
   useEffect(() => { runRef.current = runId; runningRef.current = running; }, [runId, running]);
   const revision = events.findLast((event) => refreshEvents.has(event.type))?.id ?? 0;
-  const openBatch = useCallback((files: FileEntry[], automatic = false) => {
-    const originalFocus = automatic ? null : document.activeElement;
-    // Live updates add tabs and refresh bytes, but keep any selected tool/file.
-    const current = selectedPathRef.current;
-    const selected = automatic && current ? files.find(file => file.path === current) ?? tabsRef.current.find(file => file.path === current) : files.at(-1);
+  const openBatch = useCallback((files: FileEntry[]) => {
+    const originalFocus = document.activeElement;
+    const selected = files.at(-1);
     if (!selected) return;
-    if (!automatic && originalFocus instanceof HTMLElement) pendingFileFocus.current = { storageKey, origin: originalFocus, target: fileWorkspaceTabId(selected.path) };
+    if (originalFocus instanceof HTMLElement) pendingFileFocus.current = { storageKey, origin: originalFocus, target: fileWorkspaceTabId(selected.path) };
     const next = mergeFileTabs(tabsRef.current, files, selected.path);
     tabsRef.current = next;
     const currentWorkspace = workspaceRef.current;
     const nextWorkspaceTabs = mergeWorkspaceFiles(currentWorkspace.tabs, next.map(file => file.path));
-    const preserveActive = automatic && (currentWorkspace.active !== null || panelIntent.current);
-    const nextActive = preserveActive ? currentWorkspace.active : fileWorkspaceTabId(selected.path);
-    commitWorkspace({ tabs: nextWorkspaceTabs, active: nextWorkspaceTabs.some(tab => tab.id === nextActive) ? nextActive : null });
+    commitWorkspace({ tabs: nextWorkspaceTabs, active: fileWorkspaceTabId(selected.path) });
     for (const file of files) watchDirectory(file.path.split("/").slice(0, -1).join("/"));
     updateView(storageKey, { tabs: next.map((file) => file.path), selected: selected.path });
     selectedPathRef.current = selected.path;
     setTabs(next); setSelectedPath(selected.path);
-    if (!automatic) {
-      const recent = readView(storageKey).closedTabs.filter(path => !files.some(file => file.path === path));
-      updateView(storageKey, { closedTabs: recent }); setClosedTabs(recent);
-    }
-    // Background file arrivals must not cover a modal or an inline file review.
-    // Tabs are still recorded; opening the panel remains an explicit choice.
-    const occupied = automatic && document.querySelector("dialog:modal, .file-changes > button[aria-expanded=true], .file-browser-changes-trigger[aria-expanded=true]");
-    if (!automatic || (!currentWorkspace.active && !panelIntent.current && !occupied)) {
-      if (!automatic) panelIntent.current = true;
-      setPanelOpenState(true); updateView(storageKey, { workspacePanelOpen: true, ...(!automatic ? { workspacePanelIntent: true } : {}) });
-      if (automatic) setTreeOpen(false);
-    }
-  }, [storageKey, watchDirectory, setTreeOpen, commitWorkspace]);
+    const recent = readView(storageKey).closedTabs.filter(path => !files.some(file => file.path === path));
+    updateView(storageKey, { closedTabs: recent, workspacePanelOpen: true, workspacePanelIntent: true });
+    setClosedTabs(recent);
+    setPanelOpenState(true);
+  }, [storageKey, watchDirectory, commitWorkspace]);
 
   useEffect(() => {
     const pending = pendingFileFocus.current;
@@ -330,7 +314,6 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
         const ready = autoOpen.current!.take(next.files);
         if (ready.length) {
           markFilesUpdated(ready.map(file => file.path));
-          openBatch(ready, true);
           // An explicit edit can keep both size and timestamp unchanged.
           setFileRevisions((value) => Object.fromEntries(Object.entries({ ...value, ...Object.fromEntries(ready.map((file) => [file.path, (value[file.path] ?? 0) + 1])) }).slice(-2000)));
         }
@@ -354,7 +337,7 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     document.addEventListener("visibilitychange", onVisible);
     void scan();
     return () => { stopped = true; controller.abort(); clearTimeout(timer); document.removeEventListener("visibilitychange", onVisible); refreshRef.current = () => {}; };
-  }, [conversationId, openBatch, markFilesUpdated]);
+  }, [conversationId, markFilesUpdated]);
 
   useEffect(() => {
     if (!revision) return;
@@ -378,7 +361,6 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     openBatch([file]);
   }, [openBatch, setPreviewMode, setTreeOpen]);
   const close = (path: string) => {
-    panelIntent.current = true;
     updateView(storageKey, { workspacePanelIntent: true });
     const index = tabsRef.current.findIndex((file) => file.path === path);
     if (index < 0) return;
@@ -403,7 +385,6 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     const tab = current.tabs.find(item => item.id === id);
     if (!tab) return;
     if (tab.kind === "file") { close(tab.path); return; }
-    panelIntent.current = true;
     updateView(storageKey, { workspacePanelIntent: true });
     const mixed = removeWorkspaceTab(current.tabs, current.active, id);
     const replacement = mixed.tabs.find(item => item.id === mixed.active);

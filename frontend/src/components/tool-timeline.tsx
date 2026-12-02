@@ -43,12 +43,11 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
     const lastText = items.findLastIndex((item) => item.kind === "text");
     if (lastText >= 0) items = items.filter((_, index) => index !== lastText);
   }
-  // Keep tool calls in the transcript and park routine narration in Execution
-  // details. The active reply stays inline until its durable message arrives.
+  // Keep the active reply inline until its durable message arrives.
   const tail = items.at(-1), latestModel = events.findLast(event => event.type === "MODEL_STARTED");
   const liveText = tail?.kind === "text" && (!latestModel || tail.event.id > latestModel.id)
     && (status === "running" || status === "completed" && !hideFinalText) ? tail : undefined;
-  const staysInline = (item: NarrativeItem) => item === liveText || item.kind === "tool" || item.kind === "failure" || item.kind === "cancellation";
+  const staysInline = (item: NarrativeItem) => item === liveText || item.kind === "failure" || item.kind === "cancellation";
   if (presentation === "focus") items = items.filter(staysInline);
   if (presentation === "history") items = items.filter(item => !staysInline(item));
   if (items.length === 0) return null;

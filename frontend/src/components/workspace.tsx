@@ -11,7 +11,6 @@ import { T, useT, useI18n } from "@/components/i18n";
 import { ensureSession, redirectToLogin, SessionExpired } from "@/lib/auth-client";
 import { GuideLauncher } from "./user-guide";
 
-import { SessionAwareness, useSessionRecap } from "./session-awareness";
 import { Selector } from "@astryxdesign/core/Selector";
 import { Toolbar } from "@astryxdesign/core/Toolbar";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
@@ -36,6 +35,7 @@ import { NewConversationComposer } from "./new-conversation-composer";
 import { ArtifactCards, FileReferenceChip, FileWorkspaceProvider, OpenFilesButton, useFileWorkspace } from "./file-workspace";
 import { Deliverables } from "./deliverables";
 import { WorkspaceSurface, useWorkspaceDialog } from "./workspace-layout";
+import { SessionAwareness, useSessionRecap } from "./session-awareness";
 import { ConversationTimeline } from "./conversation-timeline";
 import { FileExplorer } from "./file-explorer";
 import { WorkspaceTabBar, workspacePaneId, workspaceTabId } from "./workspace-tab-bar";
@@ -43,9 +43,8 @@ import type { WorkspaceTab } from "@/lib/workspace-tabs";
 import { isNativeShell, NativeRunFeedback, nativeWorkspaceSnapshot, postNative, nativeShellSnapshot, nativeShellServerSnapshot, subscribeNativeShell } from "@/lib/native-shell";
 import { ComputerTerminal } from "./computer-terminal";
 import { AgentConfiguration } from "./agent-configuration";
-import { AgentActivityIndicator, RunFailureRecovery, RunNotice, RunNoticeToast, UnreadRunResult } from "./run-awareness";
+import { RunFailureRecovery, RunNotice, RunNoticeToast, UnreadRunResult } from "./run-awareness";
 import { RunInteractions } from "./run-interactions";
-import { FileChanges } from "./file-changes";
 import { PermissionMode, type PermissionModeValue } from "./permission-mode";
 import { useRunPermissionMode } from "./use-run-permission-mode";
 import { PermissionApprovals } from "./permission-approvals";
@@ -62,7 +61,7 @@ import { randomId } from "@/lib/random-id";
 import { PendingAttachments } from "./pending-attachments";
 import { mentionPayload } from "@/lib/mentions";
 import { ConversationOptions } from "./conversation-options";
-import { ConversationPresentation, ConversationRecords } from "./conversation-presentation";
+import { ConversationPresentation } from "./conversation-presentation";
 import { CommandTasks } from "./command-tasks";
 import { AssistantLauncherSlot, usePersonalAssistantDock } from "./personal-assistant-dock";
 
@@ -708,12 +707,11 @@ function ConversationView({ user, conversation, messages, events, runState, mode
     window.requestAnimationFrame(() => textInput.current?.focus());
   };
   const recap = useSessionRecap(storageKey, messages, events, Boolean(text.trim() || files.length || missingFiles.length || contexts.length || reference));
-  const [detailedProcess, setDetailedProcess] = useState(() => readView(storageKey).detailedProcess);
-  const awareness = <SessionAwareness messages={messages} events={events} references={contexts} attachmentNames={[...files.map(file => file.name), ...missingFiles]} fileReference={reference} recap={recap} detailed={detailedProcess} onDetail={() => { setDetailedProcess(value => !value); updateView(storageKey, { detailedProcess: !detailedProcess }); }} working={runState === "running"} status={t(runState === "sending" ? "发送中" : runState === "unconfirmed" ? "发送结果待确认" : runState === "running" ? "正在工作" : runState === "failed" ? "上次运行失败" : runState === "cancelled" ? "已停止" : runState === "stopping" ? "正在停止" : "已就绪")} onPrepare={prepareRecovery} recoverable={runState === "failed" || runState === "cancelled"} />;
+  const awareness = <SessionAwareness messages={messages} events={events} references={contexts} attachmentNames={[...files.map(file => file.name), ...missingFiles]} fileReference={reference} recap={recap} working={runState === "running"} status={t(runState === "sending" ? "发送中" : runState === "unconfirmed" ? "发送结果待确认" : runState === "running" ? "正在工作" : runState === "failed" ? "上次运行失败" : runState === "cancelled" ? "已停止" : runState === "stopping" ? "正在停止" : "已就绪")} onPrepare={prepareRecovery} recoverable={runState === "failed" || runState === "cancelled"} />;
   const helper = modelSaving ? t("正在保存模型，保存后可发送。") : uploading ? t("正在上传 {0} 个附件…", [files.length]) : runState === "sending" ? t("消息已发送，正在创建任务…") : runState === "stopping" ? t("正在安全停止当前任务…") : runActive && (text.trim() || files.length || contexts.length || reference) ? t("发送后排队，当前任务完成后开始。") : runState === "cancelled" ? t("已停止；已产生的文件修改不会撤销") : reference ? t("围绕已引用的文件继续修改") : "";
   const composer = <><div className="question-dock" id={`question-dock-${conversation.id}`} /><form className="composer" onSubmit={submit}>{runState === "failed" || runState === "cancelled" ? <RunFailureRecovery stopped={runState === "cancelled"} reason={String(runState === "cancelled" ? t("已停止") : failure?.payload.error ?? t("任务执行失败"))} lastPrompt={lastPrompt} onPrepare={prepareRecovery} /> : null}{recoveryNotice ? <p role="status" className="composer-status">{recoveryNotice}</p> : null}{helper ? <p role="status" className={busy ? "composer-status active" : "composer-status"}>{helper}</p> : null}{livePermission.error ? <p className="compose-error" role="alert">{t(livePermission.error)}<ActionButton label={t("检查状态")} variant="ghost" type="button" onClick={livePermission.refresh} /></p> : null}<div className="composer-dock"><PermissionApprovals key={`permissions.${conversation.id}`} conversationId={conversation.id} runId={runId} active={runActive} revision={events.findLast(event => event.type.startsWith("PERMISSION_") || event.type === "RUN_INPUT_ACCEPTED")?.id || 0} /><RunInputs key={conversation.id} conversationId={conversation.id} active={runActive} accepted={inputReceipt?.conversationId === conversation.id ? inputReceipt.items : undefined} revision={inputRevision + (events.findLast(event => event.type.startsWith("RUN_INPUT_"))?.id || 0)} onRestore={prepareRecovery} /><div className="compose-box"><FileReferenceChip />{missingFiles.length ? <p className="draft-attachment-notice" role="status"><T>{"草稿已恢复；刷新前的本地附件需要重新选择："}</T>{missingFiles.join("、")}<ActionButton label={t("知道了")} variant="ghost" type="button" onClick={() => { setMissingFiles([]); updateView(storageKey, { missingFiles: [] }); }} /></p> : null}{attachmentNotice ? <p className="attachment-notice" role="status">{attachmentNotice}</p> : null}<ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={uploading || runState === "sending"} onRemove={index => { setFiles(current => current.filter((_, itemIndex) => itemIndex !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} conversationId={conversation.id} references={contexts} onReferences={setContexts} inputRef={textInput} value={text} onText={value => { setText(value); setRecoveryNotice(""); }} onFiles={addFiles} aria-label={t("消息输入框")} placeholder={reference ? t("描述要如何修改这个文件…") : conversation.agent_slug === "agent-designer" ? t("描述你想创建的智能体…") : t("给 {0} 一个目标…", [agentName(conversation.agent_slug,conversation.agent_name,t)])} disabled={uploading || runState === "sending"} onUpload={() => fileInput.current?.click()} sendButton={<>{runState === "running" && text.trim() ? <ActiveTaskActions disabled={livePermission.busy || uploading || modelSaving || !runId} textOnly={!files.length && !contexts.length} onAccept={() => submitRunInput("adjust")} /> : null}{runState === "running" && (text.trim() || files.length > 0) ? <DraftSendButton aria-label={t("发送到队列")} disabled={livePermission.busy || uploading || modelSaving || !runId || (!text.trim() && files.length === 0)} /> : null}{runActive ? <DraftSendButton isStopShown aria-label={runState === "stopping" ? t("正在停止任务") : t("停止生成")} disabled={!runId || runState === "sending" || runState === "stopping"} onStop={() => void onStop()} /> : <DraftSendButton aria-label={t("发送消息")} disabled={busy || (!text.trim() && files.length === 0)} />} </>} tools={<> <div hidden><FileInput ref={fileInput} label={t("添加附件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div><PermissionMode mode={livePermission.mode} currentTask={runActive} disabled={uploading || runState === "sending" || runState === "stopping" || livePermission.busy} onChange={mode => { void livePermission.change(mode); }} />{modelPicker} </>} />{error ? <p className="compose-error">{t(error)}</p> : null}</div></div></form></>;
-  return <>{awareness}<ConversationRecords /><ChatLayout ref={thread} className="session-chat" density="balanced" composer={composer}>
-    <div ref={threadContent} className="session-chat-content">{conversation.agent_slug === "agent-designer" && messages.length === 0 ? <div className="designer-welcome"><span><ProductGlyph kind="designer" size={22} /></span><h2><T>{"先聊聊，你想创建怎样的智能体？"}</T></h2><p><T>{"我是智能体设计师。告诉我它要帮谁做什么，平时会收到哪些材料，以及你希望它如何交付结果。我会先了解需求，再和你一起确定配置。"}</T></p></div> : null}<ConversationTimeline isStreaming={runActive} messages={messages} events={events} detailed={detailedProcess} /><RunInteractions questionTargetId={`question-dock-${conversation.id}`} key={events.findLast(event => event.type === "EXECUTION_MODE_CHANGED")?.id || 0} conversationId={conversation.id} storageKey={storageKey} active={runActive} runId={runId} revision={events.findLast(event => (event.type.startsWith("INTERACTION_") || event.type === "EXECUTION_MODE_CHANGED" || event.type === "RUN_INPUT_ACCEPTED"))?.id || 0} /><CommandTasks conversationId={conversation.id} revision={events.findLast(event => event.type === "TASK_UPDATED")?.id || 0} /><FileChanges conversationId={conversation.id} active={runActive} revision={events.findLast(event => event.type === "FILE_CHANGE_RECORDED" || event.type === "FILE_ROLLBACK_UPDATED")?.id || 0} /><Deliverables /><ArtifactCards />{runActive ? <AgentActivityIndicator agent={agentName(conversation.agent_slug,conversation.agent_name,t)} state={runState} runId={runId} events={events} /> : null}</div>
+  return <>{awareness}<ChatLayout ref={thread} className="session-chat" density="balanced" composer={composer}>
+    <div ref={threadContent} className="session-chat-content">{conversation.agent_slug === "agent-designer" && messages.length === 0 ? <div className="designer-welcome"><span><ProductGlyph kind="designer" size={22} /></span><h2><T>{"先聊聊，你想创建怎样的智能体？"}</T></h2><p><T>{"我是智能体设计师。告诉我它要帮谁做什么，平时会收到哪些材料，以及你希望它如何交付结果。我会先了解需求，再和你一起确定配置。"}</T></p></div> : null}<ConversationTimeline isStreaming={runActive} messages={messages} events={events} /><RunInteractions questionTargetId={`question-dock-${conversation.id}`} key={events.findLast(event => event.type === "EXECUTION_MODE_CHANGED")?.id || 0} conversationId={conversation.id} storageKey={storageKey} active={runActive} runId={runId} revision={events.findLast(event => (event.type.startsWith("INTERACTION_") || event.type === "EXECUTION_MODE_CHANGED" || event.type === "RUN_INPUT_ACCEPTED"))?.id || 0} /><CommandTasks conversationId={conversation.id} revision={events.findLast(event => event.type === "TASK_UPDATED")?.id || 0} /><Deliverables /><ArtifactCards />{runState === "running" ? <p className="composer-status" role="status">{t("正在工作")}</p> : null}</div>
   </ChatLayout></>;
 }
 
@@ -728,8 +726,8 @@ function OpenResultsButton({ compact = false }: { compact?: boolean }) {
 
 function OpenWorkspaceButton() {
   const t = useT();
-  const { panelOpen, setPanelOpen, setExpanded } = useFileWorkspace();
-  return <ActionButton label={t("工作区")} variant="ghost" icon={<PanelRight size={16} />} type="button" className="workspace-panel-button" aria-pressed={panelOpen} aria-controls="conversation-workspace-panel" tooltip={panelOpen ? t("关闭工作区面板") : t("打开工作区面板")} onClick={() => { setExpanded(false); setPanelOpen(!panelOpen); }} />;
+  const { panelOpen, setPanelOpen, setExpanded, setPanelTab, activeWorkspaceTab } = useFileWorkspace();
+  return <ActionButton label={t("工作区")} variant="ghost" icon={<PanelRight size={16} />} type="button" className="workspace-panel-button" aria-pressed={panelOpen} aria-controls="conversation-workspace-panel" tooltip={panelOpen ? t("关闭工作区面板") : t("打开工作区面板")} onClick={() => { setExpanded(false); if (!panelOpen && !activeWorkspaceTab) setPanelTab("results"); setPanelOpen(!panelOpen); }} />;
 }
 
 function OpenAgentButton() {

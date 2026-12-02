@@ -4,7 +4,6 @@ import { ContentButton } from "@/components/action-button";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { LoaderCircle, X } from "lucide-react";
-import { usePathname } from "next/navigation";
 import { api, type Deployment, type Project, type UserProfile } from "@/lib/api";
 import { resumeViewState, viewStateEpoch } from "@/lib/conversation-view-state";
 import { useT } from "./i18n";
@@ -38,7 +37,6 @@ export function AssistantLauncherSlot() {
 // mounted while task/project/settings pages change. It owns no event stream.
 export function PersonalAssistantDock({ children }: { children: React.ReactNode }) {
   const t = useT();
-  const pathname = usePathname();
   const [open, setOpen] = useState(false), [visited, setVisited] = useState(false);
   const [resources, setResources] = useState<Resources | null>(null);
   const [revision, setRevision] = useState(0), [delegatedRevision, setDelegatedRevision] = useState(0);
@@ -74,34 +72,6 @@ export function PersonalAssistantDock({ children }: { children: React.ReactNode 
   const assistantMemoriesChanged = useCallback(() => setMemorySourceRevision(value => value + 1), []);
   const context = useMemo(() => ({ publish, tasksChanged, delegatedRevision, registerLauncher, registerMemoryHost, openMemory }), [publish, tasksChanged, delegatedRevision, registerMemoryHost, openMemory]);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; request.current?.abort(); }; }, []);
-  useEffect(() => {
-    // Keep the entry above bottom input controls, including the right-hand
-    // workspace, and follow taller unsent task drafts.
-    let observer: ResizeObserver | undefined;
-    const measure = () => {
-      const composer = [...document.querySelectorAll<HTMLElement>(".compose-box")].find(element => element.getBoundingClientRect().height > 0);
-      if (!composer) { launcher.current?.style.setProperty("--personal-launcher-bottom", "20px"); return false; }
-      const controls = composer.closest<HTMLElement>(".composer") ?? composer;
-      const question = document.querySelector<HTMLElement>(".question-dock");
-      const place = () => {
-        const rect = composer.getBoundingClientRect();
-        if (!composer.isConnected || !rect.height) {
-          observer?.disconnect(); pending.observe(document.body, { childList: true, subtree: true });
-          return;
-        }
-        const overlaps = rect.bottom > window.innerHeight - 100;
-        launcher.current?.style.setProperty("--personal-launcher-bottom", `${overlaps ? Math.max(20, window.innerHeight - Math.min(controls.getBoundingClientRect().top, question?.getBoundingClientRect().height ? question.getBoundingClientRect().top : rect.top) + 12) : 20}px`);
-      };
-      observer = new ResizeObserver(place); observer.observe(controls); if (question) observer.observe(question); place();
-      return true;
-    };
-    const pending = new MutationObserver(() => { if (measure()) pending.disconnect(); });
-    if (!measure()) pending.observe(document.body, { childList: true, subtree: true });
-    const resize = () => { observer?.disconnect(); if (!measure()) pending.observe(document.body, { childList: true, subtree: true }); };
-    window.addEventListener("resize", resize);
-    return () => { pending.disconnect(); observer?.disconnect(); window.removeEventListener("resize", resize); };
-  }, [pathname, mobile]);
-
   const load = useCallback(async () => {
     request.current?.abort();
     const controller = new AbortController(); request.current = controller;
@@ -161,7 +131,7 @@ export function PersonalAssistantDock({ children }: { children: React.ReactNode 
     </ContentButton>;
   return <Context.Provider value={context}>
     <div className={`personal-app-surface${open ? " personal-companion-open" : ""}`}>{children}</div>
-    {mobile !== null && (mobile && launcherHost ? createPortal(entry, launcherHost) : entry)}
+    {mobile && launcherHost ? createPortal(entry, launcherHost) : null}
     <dialog ref={dialog} id="personal-assistant-panel" className="personal-dock" aria-label={t("个人助理")} onCancel={event => { if (event.target === event.currentTarget) { event.preventDefault(); close(); } }} onKeyDown={event => { if (event.key === "Escape" && !event.nativeEvent.isComposing && event.target instanceof Element && !event.target.closest(".personal-memory-dialog")) { event.preventDefault(); event.stopPropagation(); close(); } }} onClick={event => { if (event.target === event.currentTarget) { const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close(); } }}>
       {visited && resources ? <PersonalAssistant key={`${resources.user.user_id}:${resources.user.workspace_id}`} {...resources} revision={revision} memoryRevision={memoryRevision} onOpenMemory={openMemory} onMemoryChanged={assistantMemoriesChanged} active={open} onClose={close} onActivity={activity} onDelegated={() => { setDelegatedRevision(value => value + 1); tasksChanged(); }} /> : <div className="personal-dock-loading"><header><strong>{t("个人助理")}</strong><ContentButton type="button" className="icon-button" aria-label={t("收起个人助理")} onClick={close}><X size={18} /></ContentButton></header>{error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => void load()}>{t("检查状态")}</ContentButton></p> : <p role="status">{t("正在载入…")}</p>}</div>}
     </dialog>

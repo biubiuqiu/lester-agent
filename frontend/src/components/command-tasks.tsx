@@ -10,7 +10,6 @@ import { T, useT } from "@/components/i18n";
 import { API, api } from "@/lib/api";
 import { authenticatedFetch } from "@/lib/auth-client";
 import { CommandLogDecoder } from "@/lib/command-log-decoder";
-import { ConversationRecord, useConversationPresentation } from "./conversation-presentation";
 
 type Task = { task_id: string; run_id: string; status: string; revision?: number; description?: string; shell?: string; exit_code?: number | null; cleanup_confirmed?: boolean; stored_bytes?: number; omitted_bytes?: number; truncated?: boolean; sync_error?: boolean; page?: { data: string; offset: number; next_offset: number; has_more: boolean } };
 const labels: Record<string, string> = { starting: "正在启动", running: "运行中", stopping: "正在停止", exited: "已结束", cancelled: "已停止", timed_out: "命令执行超时", unknown: "命令状态尚未确认" };
@@ -67,7 +66,6 @@ function TaskRow({ conversationId, initial, onObserved }: { conversationId: stri
 
 export function CommandTasks({ conversationId, revision }: { conversationId: string; revision: number }) {
   const t = useT();
-  const presentation = useConversationPresentation();
   const [tasks, setTasks] = useState<Task[]>([]);
   const observed = useRef(new Map<string, Task>());
   const remember = useCallback((task: Task) => {
@@ -105,7 +103,6 @@ export function CommandTasks({ conversationId, revision }: { conversationId: str
   const unsettled = tasks.filter(needsAttention);
   return <>
     {error ? <p className="conversation-records-error" role="status"><T>{"命令任务状态同步失败。"}</T><ActionButton label={t("重新同步状态")} variant="ghost" type="button" className="text-button" onClick={() => setRetry(value => value + 1)} /></p> : null}
-    {unsettled.length && presentation ? <div className="background-command-notice" role="status"><span>{t("后台命令仍需检查 · {0}", [unsettled.length])}</span><ContentButton type="button" onClick={() => presentation.reveal("commands")}>{t("查看后台命令")}</ContentButton></div> : null}
-    {tasks.length ? <ConversationRecord slot="commands"><Collapsible className="command-tasks" chevronPosition="start" defaultIsOpen={false} trigger={t("命令任务 · {0}", [tasks.length])}><p className="field-help"><T>{"后台命令可在 Agent 回复后继续运行。停止生成不会停止这些命令。"}</T></p>{tasks.map(task => <TaskRow key={task.task_id} initial={task} conversationId={conversationId} onObserved={remember} />)}</Collapsible></ConversationRecord> : null}
+    {unsettled.length ? <Collapsible className="command-tasks" chevronPosition="start" defaultIsOpen={false} trigger={t("后台命令仍需检查 · {0}", [unsettled.length])}><p className="field-help"><T>{"后台命令可在 Agent 回复后继续运行。停止生成不会停止这些命令。"}</T></p>{unsettled.map(task => <TaskRow key={task.task_id} initial={task} conversationId={conversationId} onObserved={remember} />)}</Collapsible> : null}
   </>;
 }

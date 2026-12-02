@@ -3,7 +3,7 @@ import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Layers, ListTree, X } from "lucide-react";
+import { BookOpen, Layers, X } from "lucide-react";
 import type { ContextReference, Message } from "@/lib/api";
 import { readView, updateView } from "@/lib/conversation-view-state";
 import { recapAwayMs, recapChanged, recapExcerpt, shouldOfferRecap } from "@/lib/session-recap";
@@ -49,9 +49,9 @@ export function useSessionRecap(storageKey: string, messages: Message[], events:
   return { open, available, enabled, show, close: () => { setOpen(false); setAvailable(false); }, toggle: (value: boolean) => { setEnabled(value); updateView(storageKey, { recap: { ...readView(storageKey).recap, enabled: value } }); } };
 }
 
-export function SessionAwareness({ messages, events, references, attachmentNames, fileReference, recap, detailed, onDetail, status, onPrepare, recoverable, working }: {
+export function SessionAwareness({ messages, events, references, attachmentNames, fileReference, recap, status, onPrepare, recoverable, working }: {
   messages: Message[]; events: RunEvent[]; references: ContextReference[]; attachmentNames: string[]; fileReference: string | null;
-  recap: ReturnType<typeof useSessionRecap>; detailed: boolean; onDetail: () => void; status: string; onPrepare: (text: string) => void; recoverable: boolean; working: boolean;
+  recap: ReturnType<typeof useSessionRecap>; status: string; onPrepare: (text: string) => void; recoverable: boolean; working: boolean;
 }) {
   const t = useT(), [contextOpen, setContextOpen] = useState(false);
   const recapButton = useRef<HTMLButtonElement>(null), contextButton = useRef<HTMLButtonElement>(null);
@@ -75,7 +75,6 @@ export function SessionAwareness({ messages, events, references, attachmentNames
     <ConversationTools><div className="session-awareness-tools">
       <ContentButton ref={recapButton} type="button" onClick={() => { setContextOpen(false); if (recap.open) recap.close(); else recap.show(); }} aria-expanded={recap.open} title={recap.available ? t("离开后有新进展") : "/recap"}><BookOpen /><span>{t("会话回顾")}</span>{recap.available ? <i aria-hidden="true" /> : null}</ContentButton>
       <ContentButton ref={contextButton} type="button" aria-label={t("上下文概览")} onClick={() => { recap.close(); setContextOpen(value => !value); }} aria-expanded={contextOpen}><Layers /><span>{t("上下文概览")}</span>{materials + references.length + attachmentNames.length + Number(Boolean(fileReference)) > 0 ? <small aria-hidden="true">{materials + references.length + attachmentNames.length + Number(Boolean(fileReference))}</small> : null}</ContentButton>
-      <ContentButton type="button" onClick={onDetail} aria-pressed={detailed}><ListTree /><span>{t("显示执行过程")}</span></ContentButton>
     </div></ConversationTools>
     {recap.open || contextOpen ? <section className="session-awareness" aria-label={t("会话导航")}>
     {recap.open ? <section className="session-recap" onKeyDown={event => { if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); closeRecap(); } }} aria-label={t("会话回顾")}>

@@ -26,24 +26,15 @@ async function start(page: Page, api: WorkspaceApi) {
   return input;
 }
 
-test("completed conversations keep the answer and output primary, with one history disclosure", async ({ page, api }, info) => {
+test("completed conversations keep the answer and output primary, without execution details", async ({ page, api }, info) => {
   const input = await start(page, api);
   api.finish();
   api.messages.at(-1)!.content = "已整理需求评审文档。\n\n- 目标：覆盖核心业务目标与衡量指标。\n- 功能范围：区分当前版本和后续迭代。\n- 验收标准：整理可核对的验收用例。\n\n文档已保存，请预览并确认业务细节。";
   for (let i = 0; i < 11; i++) api.writeFile(`support-${i}.txt`, "这是浏览器测试资料，不是真实模型输出。");
-  await expect(page.locator(".workspace-tab-strip [role=tab]")).toHaveCount(8);
-  const close = page.locator(".computer-panel .close-files-panel");
-  if (await close.isVisible()) await close.click();
   await expect(page.locator(".delivery-receipt")).toBeVisible();
-  const records = page.locator(".conversation-records");
-  const recordsToggle = records.getByRole("button", { name: "执行详情", exact: true });
-  await expect(records).toBeVisible();
-  await expect(recordsToggle).toHaveAttribute("aria-expanded", "false");
-  const detailsBounds = (await records.boundingBox())!;
-  const chatBounds = (await page.locator(".session-chat").boundingBox())!;
-  const timelineBounds = (await page.locator(".conversation-stream").boundingBox())!;
-  expect(detailsBounds.y + detailsBounds.height).toBeLessThanOrEqual(chatBounds.y);
-  expect(detailsBounds.x).toBeCloseTo(timelineBounds.x, 0);
+  await expect(page.locator(".computer-panel[open]")).toHaveCount(0);
+  await expect(page.locator(".workspace-tab-strip [role=tab]")).toHaveCount(0);
+  await expect(page.locator(".conversation-records, .tool-activity")).toHaveCount(0);
   if (info.project.name === "mobile") {
     const menu = (await page.getByRole("button", { name: "打开会话栏", exact: true }).boundingBox())!;
     const options = (await page.getByRole("button", { name: "更多会话选项", exact: true }).boundingBox())!;
@@ -53,7 +44,7 @@ test("completed conversations keep the answer and output primary, with one histo
   }
   await expect(page.locator(".interaction-receipt")).not.toBeVisible();
   await expect(page.locator(".command-tasks")).not.toBeVisible();
-  await expect(records.locator(".file-changes")).not.toBeVisible();
+  await expect(page.locator(".session-chat .file-changes")).not.toBeVisible();
   await expect(page.locator(".permission-history")).not.toBeVisible();
   await expect(page.locator(".composer .permission-history")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "会话回顾", exact: true })).toHaveCount(0);
@@ -61,16 +52,6 @@ test("completed conversations keep the answer and output primary, with one histo
   await input.fill("保留尚未发送的反馈");
   const mutations = api.mutations.length;
   await page.screenshot({ path: info.outputPath("completed-conversation.png"), fullPage: false });
-  await recordsToggle.focus(); await page.keyboard.press("Enter");
-  await expect(recordsToggle).toHaveAttribute("aria-expanded", "true");
-  await expect(records.locator(".command-tasks > button")).toContainText("7");
-  await expect(records.locator(".file-changes > button")).toContainText("3");
-  await expect(records.locator(".permission-history > button")).toContainText("9");
-  await expect(records.locator(".interaction-receipt > button")).toHaveText("已回答");
-  await records.locator(".permission-history > button").click();
-  await expect(records.getByText("check-document 0", { exact: true })).toBeVisible();
-  await page.screenshot({ path: info.outputPath("execution-details.png"), fullPage: false });
-  await recordsToggle.click();
   await expect(input).toHaveText("保留尚未发送的反馈");
   expect(api.mutations).toHaveLength(mutations);
   const width = page.viewportSize()!.width;
@@ -93,7 +74,7 @@ test("pending questions and approvals stay above the composer while history stay
   await context.route(`**${prefix}/permissions`, route => route.fulfill({ json: { permissions: [{ id: "pending-permission", run_id: "fixture-run", tool: "bash", status: "pending", request_digest: "permission-digest", allow_run: false, summary: { command: "npm test" } }] } }));
   const input = await start(page, api);
   await input.fill("还没发送的后续要求");
-  await expect(page.locator(".conversation-records > button")).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator(".conversation-records")).toHaveCount(0);
   await expect(page.locator(".question-dock").getByRole("article", { name: "等待你的回答", exact: true })).toBeVisible();
   await expect(page.locator(".composer-dock").getByRole("button", { name: "允许一次", exact: true })).toBeVisible();
   await expect(page.locator(".conversation-records .permission-card")).toHaveCount(0);
@@ -104,19 +85,18 @@ test("pending questions and approvals stay above the composer while history stay
   expect(api.mutations.filter(item => /respond|inputs/.test(item.path))).toHaveLength(0);
 });
 
-test("failed history reads stay visible without adding empty history or sending the draft", async ({ page, context, api }) => {
+test("failed background task reads stay visible without adding empty history or sending the draft", async ({ page, context, api }) => {
   let recovered = false;
-  await context.route(`**${prefix}/tasks`, route => route.fulfill({ json: { tasks: [] } }));
+  await context.route(`**${prefix}/tasks`, route => recovered ? route.fulfill({ json: { tasks: [] } }) : route.fulfill({ status: 503, json: { error: "fixture read unavailable" } }));
   await context.route(`**${prefix}/interactions`, route => route.fulfill({ json: { interactions: [], execution_mode: "execute" } }));
   await context.route(`**${prefix}/permissions`, route => route.fulfill({ json: { permissions: [] } }));
-  await context.route(`**${prefix}/file-changes`, route => recovered ? route.fulfill({ json: { changes: [] } }) : route.fulfill({ status: 503, json: { error: "fixture read unavailable" } }));
   const input = await start(page, api);
   await input.fill("同步失败时保留的草稿");
-  const error = page.getByRole("alert").filter({ hasText: "文件审阅加载失败，请重试。" });
+  const error = page.getByRole("status").filter({ hasText: "命令任务状态同步失败。" });
   await expect(error).toBeVisible();
   await expect(page.locator(".conversation-records")).not.toBeVisible();
   recovered = true;
-  await error.getByRole("button", { name: "重试", exact: true }).click();
+  await error.getByRole("button", { name: "重新同步状态", exact: true }).click();
   await expect(error).toHaveCount(0);
   await expect(page.locator(".conversation-records")).not.toBeVisible();
   await expect(input).toHaveText("同步失败时保留的草稿");

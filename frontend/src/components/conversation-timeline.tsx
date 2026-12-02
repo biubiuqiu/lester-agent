@@ -14,13 +14,12 @@ import { ConversationIcon } from "./workspace-icons";
 import { withoutPersistedModelText } from "@/lib/model-text-events";
 import { orderedMessages, runSegments, segmentOrder } from "@/lib/timeline-order";
 import { Fragment, useMemo, useRef } from "react";
-import { ConversationRecord } from "./conversation-presentation";
 
 type TimelineItem =
   | { kind: "message"; id: string; order: number; message: Message }
   | { kind: "run"; id: string; order: number; events: RunEvent[]; hideFinalText: boolean };
 
-export function ConversationTimeline({ messages, events, detailed = false, isStreaming }: { messages: Message[]; events: RunEvent[]; detailed?: boolean; isStreaming: boolean }) {
+export function ConversationTimeline({ messages, events, isStreaming }: { messages: Message[]; events: RunEvent[]; isStreaming: boolean }) {
   const items = useMemo(() => buildTimeline(messages, events), [messages, events]);
   const { locale } = useI18n();
   const date = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "long" }), [locale]);
@@ -31,10 +30,9 @@ export function ConversationTimeline({ messages, events, detailed = false, isStr
   return <><ChatMessageList className="conversation-stream" isStreaming={isStreaming}>{items.map((item, index) => {
     const day = dates[index], showDate = day && day !== dates[index - 1];
     return <Fragment key={item.id}>{showDate && <ChatSystemMessage variant="divider">{day}</ChatSystemMessage>}
-      {item.kind === "message" ? <TimelineMessage message={item.message} /> : <RunNarrative presentation={detailed ? "full" : "focus"} detailed={detailed} events={item.events} hideFinalText={item.hideFinalText} />}
+      {item.kind === "message" ? <TimelineMessage message={item.message} /> : <RunNarrative presentation="focus" events={item.events} hideFinalText={item.hideFinalText} />}
     </Fragment>;
   })}</ChatMessageList>
-    {!detailed ? <ConversationRecord slot="activity">{items.filter(item => item.kind === "run").map(item => <RunNarrative presentation="history" detailed events={item.events} hideFinalText={item.hideFinalText} key={item.id} />)}</ConversationRecord> : null}
   </>;
 }
 
@@ -108,7 +106,7 @@ function buildTimeline(messages: Message[], events: RunEvent[]): TimelineItem[] 
 }
 
 function hasVisibleNarrative(events: RunEvent[], hideFinalText: boolean) {
-  if (events.some((event) => event.type === "RUN_FAILED" || event.type === "RUN_CANCELLED" || event.type === "TOOL_STARTED" || event.type.startsWith("CONTEXT_COMPACT"))) return true;
+  if (events.some((event) => event.type === "RUN_FAILED" || event.type === "RUN_CANCELLED")) return true;
   const textCount = events.filter((event) => event.type === "MODEL_TEXT" || event.type === "MODEL_DELTA").length;
   const completed = events.some((event) => event.type === "RUN_COMPLETED");
   return completed && hideFinalText ? textCount > 1 : textCount > 0;
