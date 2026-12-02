@@ -1,4 +1,6 @@
 {
+  "思考了 {0} 分 {1} 秒": "Reflexión de {0} min {1} s",
+  "思考了 {0} 秒": "Reflexión de {0} s",
   "{0} · Lester Agent 帮助文档": "{0} · Ayuda de Lester Agent",
   "快速开始 · Lester Agent 帮助文档": "Inicio rápido · Ayuda de Lester Agent",
   "部署 Lester，配置模型，并完成你的第一项任务。": "Despliega Lester, configura un modelo y completa tu primera tarea.",

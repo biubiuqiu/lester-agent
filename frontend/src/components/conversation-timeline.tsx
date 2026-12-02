@@ -82,6 +82,8 @@ function buildTimeline(messages: Message[], events: RunEvent[]): TimelineItem[] 
     order: index * 10,
     message,
   }));
+  const foldedMessages = new Set<string>();
+  const byID = new Map(messages.filter(message => message.role === "assistant").map(message => [message.id, message]));
   const runs = new Map<string, RunEvent[]>();
   for (const event of events) {
     const run = runs.get(event.run_id) ?? [];
@@ -90,7 +92,14 @@ function buildTimeline(messages: Message[], events: RunEvent[]): TimelineItem[] 
   }
   for (const [runID, runEvents] of runs) {
     for (const segment of runSegments(runEvents)) {
-      const sortedEvents = withoutPersistedModelText(segment, messages);
+      const lastTool = segment.findLast(event => event.type === "TOOL_STARTED");
+      const sortedEvents = withoutPersistedModelText(segment, messages).map(event => {
+        if (!lastTool || event.id >= lastTool.id || event.type !== "MODEL_COMPLETED") return event;
+        const message = byID.get(String(event.payload.message_id));
+        if (!message) return event;
+        foldedMessages.add(message.id);
+        return { ...event, type: "MODEL_TEXT", payload: { text: message.content } };
+      });
       const hideFinalText = hasPersistedFinalMessage(sortedEvents, messages);
       if (!hasVisibleNarrative(sortedEvents, hideFinalText)) continue;
       items.push({
@@ -102,7 +111,7 @@ function buildTimeline(messages: Message[], events: RunEvent[]): TimelineItem[] 
       });
     }
   }
-  return items.toSorted((a, b) => a.order - b.order || itemPriority(a) - itemPriority(b));
+  return items.filter(item => item.kind !== "message" || !foldedMessages.has(item.message.id)).toSorted((a, b) => a.order - b.order || itemPriority(a) - itemPriority(b));
 }
 
 function hasVisibleNarrative(events: RunEvent[], hideFinalText: boolean) {

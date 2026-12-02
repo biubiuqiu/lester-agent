@@ -48,27 +48,40 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
   const liveText = tail?.kind === "text" && (!latestModel || tail.event.id > latestModel.id)
     && (status === "running" || status === "completed" && !hideFinalText) ? tail : undefined;
   const staysInline = (item: NarrativeItem) => item === liveText || item.kind === "failure" || item.kind === "cancellation";
-  const steps = items.flatMap((item): ChatToolCallItem[] => {
-    if (item.kind !== "tool" || presentation !== "focus") return [];
+  let headline = "";
+  const steps = items.flatMap((item) => {
+    if (presentation !== "focus") return [];
+    if (item.kind === "text" && item !== liveText) {
+      return [<div className="tool-progress-message" key={`message-${item.event.id}`}><MessageContent content={String(item.event.payload.text ?? "")} /></div>];
+    }
+    if (item.kind !== "tool") return [];
     const { activity } = item;
     const input = activity.events[0].payload.arguments;
     const args = commandResult(input);
     const command = activity.events.find(event => event.type === "COMMAND_STARTED");
     const description = command?.payload.description ?? args?.description;
-    return [{
+    headline = typeof description === "string" && description.trim() ? description.trim() : activityLabel(activity, t);
+    const call: ChatToolCallItem = {
       key: String(activity.id),
       name: activity.tool,
       target: typeof description === "string" && description.trim() ? description.trim() : undefined,
       status: activity.status === "failed" ? "error" : activity.status === "running" && status === "running" ? "running" : "complete",
       resultDetail: <CodeBlock code={args ? JSON.stringify(args, null, 2) : String(input ?? "{}")} title={t("调用输入")} language="json" width="100%" maxHeight={280} size="sm" />,
-    }];
+    };
+    return [<ChatToolCalls key={activity.id} calls={[call]} />];
   });
-  const progress = !steps.length ? null : status === "running"
-    ? steps.map(step => <ChatToolCalls className="tool-progress-note" key={step.key} calls={[step]} />)
-    : <ChatToolCalls key="completed-steps" className="tool-progress-note" calls={steps} label={t("工具操作 · {0}", [steps.length])} />;
+  const terminal = events.findLast(event => ["RUN_COMPLETED", "RUN_CANCELLED", "RUN_FAILED"].includes(event.type));
+  const seconds = terminal ? Math.max(0, Math.round((Date.parse(terminal.created_at) - Date.parse(events[0].created_at)) / 1000)) : 0;
+  const duration = Number.isFinite(seconds) && seconds >= 60
+    ? t("思考了 {0} 分 {1} 秒", [Math.floor(seconds / 60), seconds % 60].map(String))
+    : Number.isFinite(seconds) ? t("思考了 {0} 秒", [String(seconds)]) : t("工具执行过程");
+  const progress = steps.length ? <details className="tool-progress-note" key={terminal ? "finished" : "active"}>
+    <summary>{!terminal && <Spinner size="sm" shade="subtle" aria-hidden />}{terminal ? duration : headline || t("正在工作")}</summary>
+    <div className="tool-progress-list">{steps}</div>
+  </details> : null;
   if (presentation === "focus") items = items.filter(staysInline);
   if (presentation === "history") items = items.filter(item => !staysInline(item));
-  if (items.length === 0) return progress;
+  if (items.length === 0 && !progress) return null;
 
   const rows = [];
   for (let index = 0; index < items.length; index++) {

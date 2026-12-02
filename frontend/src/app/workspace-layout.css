@@ -220,3 +220,7 @@
   .workspace-shell .computer-panel:not(.preview-expanded) .panel-resizer { left: 0; width: 12px; display: block; }
   .workspace-shell .panel-resizer svg { opacity: .65; }
 }
+
+.tool-progress-note summary > * { vertical-align: middle; margin-inline-end: 6px; }
+.tool-progress-list { display: grid; gap: 6px; padding: 8px 0 4px 14px; border-inline-start: 1px solid var(--line); margin: 5px 0 4px 4px; }
+.tool-progress-message { color: var(--ink); }
