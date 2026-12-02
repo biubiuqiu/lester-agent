@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
-import { ListTree } from "lucide-react";
+import { Text } from "@astryxdesign/core/Text";
 import { useT } from "./i18n";
 
 type RecordSlot = "activity" | "questions" | "commands" | "changes" | "permissions" | "inputs" | "files";
@@ -51,9 +51,11 @@ export function ConversationRecords() {
   const bind = presentation?.bindHistory;
   const attach = useCallback((node: HTMLDivElement | null) => { bind?.(node); }, [bind]);
   if (!presentation) return null;
-  return <Collapsible className="conversation-records" chevronPosition="start" isOpen={presentation.recordsOpen} onOpenChange={presentation.setRecordsOpen} trigger={<span className="conversation-records-label"><ListTree size={15} aria-hidden="true" />{t("执行详情")}</span>}>
-    <div className="conversation-records-body" ref={attach}>{slots.map(slot => <div key={slot} data-record-slot={slot} />)}</div>
-  </Collapsible>;
+  return <div className="conversation-records-rail">
+    <Collapsible className="conversation-records" chevronPosition="start" isOpen={presentation.recordsOpen} onOpenChange={presentation.setRecordsOpen} trigger={<Text type="label" color="secondary">{t("执行详情")}</Text>}>
+      <div className="conversation-records-body" ref={attach}>{slots.map(slot => <div key={slot} data-record-slot={slot} />)}</div>
+    </Collapsible>
+  </div>;
 }
 
 export function ConversationRecord({ slot, children }: { slot: RecordSlot; children: ReactNode }) {

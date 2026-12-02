@@ -1,10 +1,13 @@
 /* Conversation content stays primary; historical receipts share one disclosure. */
-.conversation-records { max-width: 780px; margin: 14px auto 20px; color: var(--muted); font-size: 12px; }
+.conversation-records-rail { flex-shrink: 0; overflow-y: auto; }
+@media (pointer: fine) {
+  :is(.conversation-records-rail, .session-chat) { scrollbar-gutter: stable both-edges; }
+}
+.conversation-records { margin-block: var(--spacing-1) 0; color: var(--muted); font-size: 12px; }
 .conversation-records:not(:has([data-record-slot] > *)) { display: none; }
-.conversation-records > .astryx-collapsible-trigger { width: fit-content; min-height: 36px; padding-inline: 2px; }
-.conversation-records-label { display: inline-flex; align-items: center; gap: var(--spacing-2); }
+.conversation-records > .astryx-collapsible-trigger { width: fit-content; min-height: 36px; padding-inline: 0 var(--spacing-2); }
 .conversation-records summary:focus-visible,.conversation-records button:not(.astryx-collapsible-trigger):focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: 2px; }
-.conversation-records-body { padding: 4px 0 0 22px; border-left: 1px solid var(--line); }
+.conversation-records-body { max-height: min(30dvh, 320px); overflow: auto; overscroll-behavior: contain; padding: var(--spacing-1) var(--spacing-2) var(--spacing-2) var(--spacing-4); border-inline-start: 1px solid var(--line); }
 .conversation-records [data-record-slot]:empty { display: none; }
 .conversation-records [data-record-slot] + [data-record-slot]:has(> *) { margin-top: 8px; }
 .conversation-records [data-record-slot] > :is(details,div) { max-width: 100%; margin: 0; }
@@ -39,8 +42,6 @@
 .conversation-options-popover .session-awareness-tools svg { width: 15px; height: 15px; flex: none; stroke-width: 1.65; }
 .conversation-options-popover .session-awareness-tools small { margin-left: auto; }
 @media(max-width:700px) {
- .conversation-records { margin-block: 10px 14px; }
  .conversation-records .astryx-collapsible-trigger { min-height: 40px; }
- .conversation-records-body { padding-left: 12px; }
  .background-command-notice button { min-height: 40px; }
 }

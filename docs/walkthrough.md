@@ -13,7 +13,9 @@ Current interface screenshots and an earlier video walkthrough. The examples use
 
 ### Preview a task result
 
-Open a result's file tab to inspect its rendered page. Switch to **Source** to read the file, or keep the preview open while drafting a follow-up.
+Select the result below the reply to preview a single file. With several files, select **Conversation results** to see the list. Switch to **Source** to read the file, or keep the preview open while drafting a follow-up.
+
+Open **Execution details** above the chat to see command, permission and change history. It starts collapsed.
 
 ![Web task conversation and composer beside an HTML preview](media/workspace-preview.webp)
 

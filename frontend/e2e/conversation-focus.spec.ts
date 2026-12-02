@@ -39,6 +39,18 @@ test("completed conversations keep the answer and output primary, with one histo
   const recordsToggle = records.getByRole("button", { name: "执行详情", exact: true });
   await expect(records).toBeVisible();
   await expect(recordsToggle).toHaveAttribute("aria-expanded", "false");
+  const detailsBounds = (await records.boundingBox())!;
+  const chatBounds = (await page.locator(".session-chat").boundingBox())!;
+  const timelineBounds = (await page.locator(".conversation-stream").boundingBox())!;
+  expect(detailsBounds.y + detailsBounds.height).toBeLessThanOrEqual(chatBounds.y);
+  expect(detailsBounds.x).toBeCloseTo(timelineBounds.x, 0);
+  if (info.project.name === "mobile") {
+    const menu = (await page.getByRole("button", { name: "打开会话栏", exact: true }).boundingBox())!;
+    const options = (await page.getByRole("button", { name: "更多会话选项", exact: true }).boundingBox())!;
+    expect(menu.y + menu.height / 2).toBeCloseTo(options.y + options.height / 2, 0);
+    const fullStatusFits = await page.locator(".session-heading > :nth-child(2)").evaluate(node => node.scrollWidth <= node.clientWidth);
+    expect(fullStatusFits).toBe(true);
+  }
   await expect(page.locator(".interaction-receipt")).not.toBeVisible();
   await expect(page.locator(".command-tasks")).not.toBeVisible();
   await expect(records.locator(".file-changes")).not.toBeVisible();
@@ -64,6 +76,16 @@ test("completed conversations keep the answer and output primary, with one histo
   const width = page.viewportSize()!.width;
   const bounds = await page.locator(".composer-dock").boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(0); expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
+  api.writeFile("review.md", "# 第二份成果");
+  const receipt = page.getByRole("region", { name: "任务成果", exact: true });
+  await expect(receipt.getByRole("button")).toHaveCount(1);
+  await receipt.getByRole("button", { name: "查看会话成果", exact: true }).click();
+  const results = page.getByRole("region", { name: "会话成果", exact: true });
+  await expect(results.getByRole("article")).toHaveCount(2);
+  await expect(results.getByRole("button", { name: "预览成果 review.md", exact: true })).toBeVisible();
+  await expect(results.getByText("待验收", { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: info.outputPath("compact-results.png"), fullPage: false });
+  expect(api.mutations).toHaveLength(mutations);
 });
 
 test("pending questions and approvals stay above the composer while history stays closed", async ({ page, context, api }, info) => {

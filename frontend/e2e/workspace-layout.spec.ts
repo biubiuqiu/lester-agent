@@ -144,9 +144,13 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
         await expect(panel).toBeVisible();
         await panel.getByRole("button", { name: compact ? t("返回对话") : t("关闭工作区面板"), exact: true }).click();
         await expect(panel).toBeHidden();
-        await expect(page.locator(".thread .deliverable-card")).toHaveCount(0);
-        await expect(page.locator(".delivery-receipt")).toContainText(t("待验收"));
-        await expect(page.locator(".delivery-receipt-files button")).toHaveCount(1);
+        await expect(page.locator(".session-chat .deliverable-card")).toHaveCount(0);
+        const receipt = page.getByRole("region", { name: t("任务成果"), exact: true });
+        await expect(receipt.getByRole("button")).toHaveCount(1);
+        await receipt.getByRole("button", { name: t("查看 {0}", ["Lester 介绍页"]), exact: true }).click();
+        await expect(panel.locator('iframe[title="index.html preview"]')).toBeVisible();
+        await panel.getByRole("button", { name: compact ? t("返回对话") : t("关闭工作区面板"), exact: true }).click();
+        await expect(panel).toBeHidden();
         api.writeFile("later.txt", "后台写入不重新打开已关闭的面板");
         await expect(page.locator(".related-files button[aria-expanded]")).toContainText("3");
         await expect(panel).toBeHidden();
@@ -159,6 +163,8 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
           await expect(opener).toBeFocused();
           await opener.click();
         }
+        await panel.getByRole("tab", { name: t("成果"), exact: true }).click();
+        await panel.locator(".deliverable-more button[aria-expanded]").click();
         await panel.getByRole("button", { name: t("继续修改 {0}", ["index.html"]), exact: true }).click();
         await expect(panel).toBeHidden();
         await expect(composer).toBeFocused();

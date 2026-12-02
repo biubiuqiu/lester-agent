@@ -92,6 +92,9 @@ test("streaming handoff keeps one reply and an empty process stays hidden", asyn
   await expect(stream.locator(".assistant-progress .astryx-markdown")).toHaveCount(0);
   await expect(stream.locator(".chat-message.assistant")).toHaveCount(1);
   await expect(stream).not.toContainText(progress);
+  const workspace = page.locator(".computer-panel");
+  await expect(workspace.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
+  await workspace.locator(".close-files-panel").click();
   const records = page.locator(".conversation-records");
   const recordsToggle = records.getByRole("button", { name: "执行详情", exact: true });
   await expect(recordsToggle).toHaveAttribute("aria-expanded", "false");
