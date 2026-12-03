@@ -11,6 +11,7 @@ import { ensureSession, redirectToLogin, SessionExpired } from "@/lib/auth-clien
 import { GuideLauncher } from "./user-guide";
 
 import { Selector } from "@astryxdesign/core/Selector";
+import { SideNavItem } from "@astryxdesign/core/SideNav";
 import { Toolbar } from "@astryxdesign/core/Toolbar";
 import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
@@ -19,7 +20,7 @@ import { ContextInput, useContextReferences } from "./context-input";
 import { CSSProperties, FormEvent, ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, GripVertical, Maximize2, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, PanelRightOpen, Plus, X } from "lucide-react";
+import { ArrowLeft, Check, GripVertical, Maximize2, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, PanelRightOpen, Plus, SquarePen, X } from "lucide-react";
 import { readView, updateView, viewKey, resumeViewState } from "@/lib/conversation-view-state";
 import { useConversationScroll } from "./use-conversation-scroll";
 import { useConversationRead } from "./use-conversation-read";
@@ -570,11 +571,11 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   return <FileWorkspaceProvider key={`${user?.user_id ?? "pending"}:${displayedCurrent?.id ?? "empty"}`} conversationId={displayedCurrent?.id} storageKey={user && displayedCurrent ? viewKey(user.user_id, user.workspace_id, displayedCurrent.id) : ""} liveFileEvents={liveFiles.events} events={eventsByConversation[displayedCurrent?.id ?? ""] ?? []} runId={runStatus.conversationId === conversationId ? runStatus.runId : undefined} running={runState === "running" || runState === "sending" || runState === "stopping"} runOutcome={runState === "failed" || runState === "cancelled" ? runState : undefined}><ConversationPresentation><WorkspaceSurface className={`workspace-shell ${renderedSidebarCollapsed ? "sidebar-collapsed" : ""} ${panelResize ? "panel-resizing" : ""}`} style={shellStyle}>
     <aside className={`conversation-sidebar ${mobileMenu ? "mobile-open" : ""}`}>
       <div className="sidebar-top"><div className="sidebar-brand-row"><Brand /><ActionButton label={t("收起会话栏")} variant="ghost" icon={<PanelLeftClose />} isIconOnly type="button" className="sidebar-collapse-button" onClick={() => setConversationSidebar(true)} tooltip={t("收起会话栏")} /></div><ActionButton label={t("关闭")} variant="ghost" icon={<X />} isIconOnly className="icon-button mobile-close" onClick={() => setMobileMenu(false)} /></div>
-
-
-
-      <nav className="personal-sidebar-nav" aria-label={t("主要导航")}><Link href={newConversationPath} onClick={() => setMobileMenu(false)}><Plus size={16} />{t("新任务")}</Link></nav>
-      <div className="conversation-list">{user ? <RecentConversations key={`${user.user_id}:${user.workspace_id}`} revision={taskRevision} onOpen={openConversation} conversations={conversations} projects={projects} currentId={conversationId} unread={unreadRunResults} /> : null}{loading ? <p className="muted-block"><T>{"正在载入…"}</T></p> : <ProjectRail projects={projects} conversations={visibleConversations} currentId={conversationId} selectedProject={selectedProject} unread={unreadRunResults} onOpen={openConversation} onNew={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}`);}} onProject={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}/overview`);}} projectPage={projectOverview} search={conversationSearch} onSearch={setConversationSearch} onProjects={setProjects} onConversation={updateOrganizedConversation}/>}</div>
+      <nav className="rail-shortcuts" aria-label={t("主要导航")}>
+        <SideNavItem as={Link} href={newConversationPath} onClick={() => setMobileMenu(false)} icon={<SquarePen size={17} />} label={t("新任务")} />
+        {user ? <RecentConversations key={`${user.user_id}:${user.workspace_id}`} revision={taskRevision} onOpen={openConversation} conversations={conversations} projects={projects} currentId={conversationId} unread={unreadRunResults} /> : null}
+      </nav>
+      <div className="conversation-list">{loading ? <p className="muted-block"><T>{"正在载入…"}</T></p> : <ProjectRail projects={projects} conversations={visibleConversations} currentId={conversationId} selectedProject={selectedProject} unread={unreadRunResults} onOpen={openConversation} onNew={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}`);}} onProject={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}/overview`);}} projectPage={projectOverview} search={conversationSearch} onSearch={setConversationSearch} onProjects={setProjects} onConversation={updateOrganizedConversation}/>}</div>
       <div className="sidebar-footer"><UserMenu user={user} onSettingsClose={() => setWorkspaceAttempt(value => value + 1)} /></div>
     </aside>
     <section className={`conversation-main ${displayedCurrent ? "" : "empty-conversation"} ${projectOverview ? "project-overview-mode" : ""}`}>

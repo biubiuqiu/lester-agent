@@ -117,3 +117,26 @@ test("empty recent history and an empty search remain distinct without creating 
   await expect(dialog.getByRole("status")).toHaveText("没有找到匹配的会话");
   expect(history.api.mutations).toEqual([]);
 });
+
+test("the sidebar keeps project disclosure separate from navigation and search", async ({ page, history }, info) => {
+  await page.goto(`/app/c/${conversationId}`);
+  if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
+  const tree = page.getByRole("navigation", { name: "项目与会话" });
+  const project = tree.getByRole("button", { name: "打开项目 Lester 官网", exact: true });
+  const disclosure = tree.locator(".astryx-side-nav-item").filter({ has: project }).locator("button[aria-controls][aria-expanded]").first();
+  const current = tree.getByRole("button", { name: "整理季度报告", exact: true });
+  await expect(current).toHaveAttribute("aria-current", "page");
+  await disclosure.click();
+  await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+  await expect(current).toBeHidden();
+  const search = page.getByRole("textbox", { name: "搜索会话", exact: true });
+  await search.fill("季度");
+  await expect(current).toBeVisible();
+  await search.fill("");
+  await expect(current).toBeHidden();
+  await disclosure.focus();
+  await disclosure.press("Enter");
+  await expect(current).toBeVisible();
+  await expect(page).toHaveURL(`/app/c/${conversationId}`);
+  expect(history.api.mutations).toEqual([]);
+});

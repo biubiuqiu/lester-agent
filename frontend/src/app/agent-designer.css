@@ -6,7 +6,6 @@
 .designer-welcome > span { display: grid; width: 54px; height: 54px; place-items: center; margin: 0 auto 22px; border: 1px solid var(--lester-color-border-strong); border-radius: 16px; background: var(--lester-color-surface-subtle); color: var(--lester-color-text-muted); }
 .designer-welcome h2 { margin: 0; font-size: clamp(20px, 2.3vw, 27px); letter-spacing: -.035em; }
 .designer-welcome p { margin: 12px auto 0; max-width: 470px; color: var(--lester-color-text-muted); line-height: 1.8; }
-.tree-conversation.is-designer .tree-conversation-link > svg:first-child { color: var(--lester-color-brand-text); }
 .open-agent-button { display: none; align-items: center; gap: 5px; border: 1px solid var(--lester-color-border-strong); border-radius: 8px; background: var(--lester-color-surface-subtle); padding: 7px 9px; color: var(--lester-color-brand-text); font-size: 12px; cursor: pointer; }
 .designer-expand-button { display: inline-grid; flex: none; place-items: center; width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--lester-color-brand-text); cursor: pointer; }
 .designer-expand-button:hover { background: var(--lester-color-surface-subtle); color: var(--lester-color-brand-text); }

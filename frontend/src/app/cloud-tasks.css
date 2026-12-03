@@ -1,6 +1,3 @@
-.workspace-shell .cloud-tasks-trigger { display:flex;align-items:center;gap:9px;width:100%;min-height:38px;padding:8px 12px;margin:0 0 6px;border:0;border-radius:9px;background:transparent;color:var(--muted);font:inherit;font-size:13px;text-align:left;cursor:pointer; }
-.workspace-shell .cloud-tasks-trigger:hover { background:var(--lester-color-brand-soft);color:var(--lester-color-brand-text); }
-.cloud-tasks-trigger small { margin-left:auto;min-width:19px;padding:2px 5px;border-radius:8px;background:#f1e9d9;color:#7e6036;text-align:center;font-size:10px; }
 .cloud-tasks-dialog { width:min(760px,calc(100vw - 32px));max-height:min(800px,calc(100dvh - 48px));padding:0;border:1px solid var(--lester-color-border);border-radius:18px;background:var(--lester-color-surface);color:var(--lester-color-text);box-shadow:0 24px 80px color-mix(in srgb, var(--lester-color-text) 14.12%, transparent);overflow:hidden; }
 .cloud-tasks-dialog[open] { display:flex;flex-direction:column; }
 .cloud-tasks-dialog::backdrop { background:color-mix(in srgb, var(--lester-color-text) 25.1%, transparent); }
@@ -12,7 +9,7 @@
 .cloud-tasks-dialog button:disabled { opacity:.5;cursor:default; }
 .cloud-tasks-dialog > header button { display:grid;place-items:center;flex:none;width:40px;height:40px;border:0;border-radius:9px;background:transparent;color:var(--lester-color-text-muted); }
 .cloud-tasks-dialog > header button:hover { background:var(--lester-color-surface-subtle); }
-.cloud-tasks-dialog :focus-visible,.workspace-shell .cloud-tasks-trigger:focus-visible { outline:2px solid var(--lester-color-focus);outline-offset:-2px; }
+.cloud-tasks-dialog :focus-visible { outline:2px solid var(--lester-color-focus);outline-offset:-2px; }
 .cloud-task-filters { display:flex;gap:4px;padding:0 22px 12px;overflow:auto;flex:none; }
 .cloud-task-filters button { flex:none;white-space:nowrap;min-height:36px;padding:7px 12px;border:0;border-radius:9px;background:transparent;color:var(--lester-color-text-muted);font-size:12px; }
 .cloud-task-filters button[aria-pressed=true] { background:var(--lester-color-brand-soft);color:var(--lester-color-brand-text); }

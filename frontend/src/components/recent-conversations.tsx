@@ -2,6 +2,7 @@
 
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { SideNavItem } from "@astryxdesign/core/SideNav";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -64,7 +65,9 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
   const current = feed?.query === filter ? feed.data : null;
   const stamp = (value: string) => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
   return <>
-    <ContentButton ref={trigger} type="button" className="cloud-tasks-trigger" onClick={() => { setView("recent"); setOpen(true); }} aria-label={t("最近会话")} title={t("最近会话")}><History size={17} /><span>{t("最近会话")}</span>{attention > 0 ? <small aria-label={t("{0} 个任务需要处理", [attention])}>{attention > 99 ? "99+" : attention}</small> : null}</ContentButton>
+    <SideNavItem ref={trigger} label={t("最近会话")} icon={<History size={17} />}
+      onClick={() => { setView("recent"); setOpen(true); }}
+      endContent={attention > 0 ? <small className="rail-attention-count" aria-label={t("{0} 个任务需要处理", [attention])}>{attention > 99 ? "99+" : attention}</small> : undefined} />
     {open ? createPortal(<Dialog ref={dialog} isOpen purpose="form" width={680} maxHeight="90dvh"
       className={`cloud-tasks-dialog ${taskOpen ? "" : "recent-conversations-dialog"}`} aria-label={t(taskOpen ? "任务状态" : "最近会话")}
       onOpenChange={next => { if (!next) close(); }}>

@@ -25,6 +25,7 @@ Implementation phase labels are internal planning terms. Do not expose labels su
 
 The owner's core design principle is **“做减法，让功能恰到好处，不多不少。”** Elegance comes from removing unnecessary choices, copy and steps while keeping each capability complete and understandable. Treat this as a product requirement for every future change.
 
+- For frontend design work, use the Hallmark skill when available and build on Lester’s existing Astryx components and design tokens.
 - Start with the user's immediate goal. Improve or consolidate an existing interaction before adding a new feature, setting, panel, toolbar or permanent explanation.
 - Give each state one clear primary action. Reveal broader scopes, optional input and technical detail when requested; keep the default view focused on what the user needs now.
 - Remove repeated labels, metadata and instructions. Reuse consistent controls and status language so the user does not need to learn the same behavior again.

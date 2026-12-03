@@ -19,7 +19,7 @@
 .workspace-shell :is(button, input, select, summary, a):focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: 3px; }
 .conversation-sidebar { background: var(--workspace-surface); }
 .sidebar-top { padding: var(--lester-space-5) var(--lester-space-4) var(--lester-space-3); }
-.sidebar-brand-row { margin-bottom: 22px; }
+.sidebar-brand-row { margin-bottom: 0; }
 .sidebar-top .new-button { min-height: 40px; border-color: var(--lester-color-border); border-radius: var(--lester-radius-control); box-shadow: 0 1px 2px color-mix(in srgb, var(--lester-color-text) 6.275%, transparent); font-size: var(--lester-font-size-base); font-weight: var(--lester-font-weight-medium); }
 .conversation-search { display: flex; align-items: center; gap: var(--lester-space-2); margin: 0 16px 12px; padding: 0 9px; min-height: 36px; border: 1px solid transparent; border-radius: var(--lester-radius-md); color: var(--lester-color-text-muted); }
 .conversation-search:focus-within { background: var(--lester-color-surface); border-color: var(--lester-color-focus); }
@@ -124,23 +124,7 @@
 .workspace-shell .new-chat-options .new-chat-hint { margin: 10px 0 0; font-size: var(--lester-font-size-xs); }
 .workspace-shell .task-examples { margin-top: 24px; font-size: var(--lester-font-size-md); }
 .workspace-shell .task-example-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.workspace-shell .tree-project-name,
-.workspace-shell .tree-conversation-link { font-size: var(--lester-font-size-md); }
-.workspace-shell .tree-conversation.active { background: var(--lester-color-brand-soft); }
-.workspace-shell .tree-project-toggle { min-height: 40px; }
-.workspace-shell .tree-project-toggle small { font-size: var(--lester-font-size-xs); }
 .workspace-shell .computer-panel-header .computer-tabs button.active { border-radius: 0; background: transparent; box-shadow: inset 0 -2px var(--lester-color-brand); }
-@media (hover: hover) and (pointer: fine) {
-  .workspace-shell .tree-project-row .rail-actions-trigger,
-  .workspace-shell .tree-project-row .tree-new,
-  .workspace-shell .tree-conversation .rail-actions-trigger { opacity: 0; }
-  .workspace-shell .tree-project-row:hover .rail-actions-trigger,
-  .workspace-shell .tree-project-row:hover .tree-new,
-  .workspace-shell .tree-project-row:focus-within .rail-actions-trigger,
-  .workspace-shell .tree-project-row:focus-within .tree-new,
-  .workspace-shell .tree-conversation:hover .rail-actions-trigger,
-  .workspace-shell .tree-conversation:focus-within .rail-actions-trigger { opacity: 1; }
-}
 @media (max-width: 700px) {
   .workspace-shell .conversation-header .guide-launcher,
   .workspace-shell .workspace-artifacts-link { min-width: 44px; min-height: 44px; }

@@ -1,6 +1,3 @@
-.personal-sidebar-nav { display: grid; gap: 2px; padding: 0 12px 10px; }
-.personal-sidebar-nav a { display: flex; align-items: center; gap: 10px; min-height: 42px; padding: 9px 14px; border-radius: var(--lester-radius-pill); background: var(--lester-color-brand); color: var(--lester-color-on-brand); font-size: 14px; font-weight: 500; text-decoration: none; }
-.personal-sidebar-nav a:hover,.personal-sidebar-nav a[aria-current] { background: var(--lester-color-brand-hover); color: var(--lester-color-on-brand); }
 .personal-assistant { --personal-gutter: var(--spacing-3); display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; width: 100%; }
 .personal-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px var(--personal-gutter); color: var(--muted); font-size: 12px; }
 .personal-toolbar button { display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 8px; padding: 7px 9px; background: transparent; color: inherit; }

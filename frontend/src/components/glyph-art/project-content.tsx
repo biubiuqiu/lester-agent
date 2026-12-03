@@ -3,25 +3,6 @@ import type { GlyphArtProps } from "./types";
 /** Filled, layered objects: the silhouette carries identity before the detail. */
 export function ProjectContentArt({ kind, compact, paint, gradient, depth }: GlyphArtProps) {
   switch (kind) {
-    case "personal-project":
-      return <>
-        <path d="M2.7 7V5.6A2.1 2.1 0 0 1 4.8 3.5h4.1l2.5 2.8h7.8a2.1 2.1 0 0 1 2.1 2.1v10.1a2.1 2.1 0 0 1-2.1 2.1H4.8a2.1 2.1 0 0 1-2.1-2.1V7Z" fill={depth} />
-        <path d="M4.3 8.3h15.4" stroke={paint.paper} strokeWidth=".8" strokeOpacity=".45" />
-        <path d="M2.7 10.1c0-.8.6-1.4 1.4-1.4h15.8c.8 0 1.4.6 1.4 1.4v8.6a2 2 0 0 1-2 2H4.7a2 2 0 0 1-2-2v-8.6Z" fill={gradient} stroke={paint.shade} strokeWidth=".65" strokeOpacity=".55" />
-        <rect x="8.2" y="11.1" width="7.6" height="7.4" rx="2.1" fill={paint.paper} />
-        <circle cx="12" cy="13.5" r="1.2" fill={paint.ink} />
-        <path d="M9.9 17.1v-.2a2.1 2.1 0 0 1 4.2 0v.2H9.9Z" fill={paint.ink} />
-        {!compact && <path d="M5 18.6h1.4m10.8 0h1.8" stroke={paint.paper} strokeWidth=".8" strokeOpacity=".55" />}
-      </>;
-    case "project":
-      return <>
-        <path d="M2.7 7V5.6A2.1 2.1 0 0 1 4.8 3.5h4.1l2.5 2.8h7.8a2.1 2.1 0 0 1 2.1 2.1v10.1a2.1 2.1 0 0 1-2.1 2.1H4.8a2.1 2.1 0 0 1-2.1-2.1V7Z" fill={depth} />
-        {!compact && <rect x="9.7" y="7.5" width="8.4" height="9.4" rx="1.1" transform="rotate(7 13.9 12.2)" fill={paint.accent} />}
-        <rect x="6.5" y="7.3" width="9.2" height="10.3" rx="1.2" transform="rotate(-6 11.1 12.45)" fill={paint.paper} />
-        <path d="M2.7 12.6c0-.8.6-1.4 1.4-1.4h6.8l1.5-1.8h7.5c.8 0 1.4.6 1.4 1.4v7.9a2 2 0 0 1-2 2H4.7a2 2 0 0 1-2-2v-6.1Z" fill={gradient} stroke={paint.shade} strokeWidth=".65" strokeOpacity=".55" />
-        <path d="M5.4 17.4h4.3" stroke={paint.paper} strokeWidth="1.3" strokeLinecap="round" strokeOpacity=".9" />
-        {!compact && <path d="M5 13.1h4.3l1.5-1.8h7.7" stroke={paint.paper} strokeWidth=".65" strokeOpacity=".45" />}
-      </>;
     case "artifact":
       return <>
         <rect x="7" y="2.8" width="14.1" height="16.3" rx="2.4" fill={depth} />
@@ -39,14 +20,6 @@ export function ProjectContentArt({ kind, compact, paint, gradient, depth }: Gly
         <rect x="8.1" y={compact ? "11.1" : "10.5"} width="8.1" height="1.25" rx=".625" fill={paint.ink} fillOpacity=".85" />
         <rect x="8.1" y={compact ? "15.1" : "14"} width={compact ? "5.6" : "8.1"} height="1.25" rx=".625" fill={paint.ink} fillOpacity=".65" />
         {!compact && <rect x="8.1" y="17.5" width="5.2" height="1.1" rx=".55" fill={paint.ink} fillOpacity=".45" />}
-      </>;
-    case "conversation":
-      return <>
-        <path d="M10.1 3.1h8.3a3.1 3.1 0 0 1 3.1 3.1v9.2l-4-2.4h-7.4A3.1 3.1 0 0 1 7 9.9V6.2a3.1 3.1 0 0 1 3.1-3.1Z" fill={depth} />
-        {!compact && <path d="M11 5.1h6.3" stroke={paint.paper} strokeWidth=".8" strokeOpacity=".35" />}
-        <path d="M5.5 6.8h10.1a3 3 0 0 1 3 3v6.6a3 3 0 0 1-3 3H8.1l-5.6 3V9.8a3 3 0 0 1 3-3Z" fill={gradient} stroke={paint.shade} strokeWidth=".6" strokeOpacity=".5" />
-        <rect x="6" y="10.5" width="9" height="1.4" rx=".7" fill={paint.paper} />
-        <rect x="6" y="14.2" width="6.2" height="1.4" rx=".7" fill={paint.paper} fillOpacity=".85" />
       </>;
     case "web":
       return <>

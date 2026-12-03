@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, type SVGProps } from "react";
+import { Folder, FolderClosed, MessageSquare } from "lucide-react";
 import { BrandMark } from "./brand";
 import { ProjectContentArt } from "./glyph-art/project-content";
 import { WorkArt } from "./glyph-art/work-art";
@@ -15,6 +16,13 @@ export function ProductGlyph({ kind, size = 24, className = "", appearance = "co
   const prefix = `pg-${kind}-${instance.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const compact = size <= 20;
   const inherited = appearance === "monochrome" || stroke && stroke !== "none" ? stroke || "currentColor" : undefined;
+  if (kind === "project" || kind === "personal-project" || kind === "conversation") {
+    const Icon = kind === "conversation" ? MessageSquare : kind === "personal-project" ? Folder : FolderClosed;
+    return <Icon size={size} strokeWidth={strokeWidth ?? 1.65} color={inherited || "currentColor"}
+      className={`product-glyph ${className}`.trim()} data-product-glyph={kind} data-glyph-family={glyphFamilies[kind]}
+      data-glyph-appearance="monochrome" data-optical-size={compact ? "compact" : "regular"}
+      style={style} aria-hidden="true" focusable="false" {...props} />;
+  }
   const paint = glyphPaint(kind, inherited);
   const art: GlyphArtProps = { kind, compact, paint, gradient: `url(#${prefix}-light)`, depth: `url(#${prefix}-depth)` };
   return <svg className={`product-glyph ${className}`.trim()} data-product-glyph={kind} data-glyph-family={glyphFamilies[kind]} data-glyph-appearance={inherited ? "monochrome" : "color"} data-optical-size={compact ? "compact" : "regular"} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="none" style={{ strokeWidth: strokeWidth ?? 1.2, ...style }} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...props}>
