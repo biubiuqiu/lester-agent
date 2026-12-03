@@ -22,7 +22,6 @@ import { Copy, MoreHorizontal, Plus, RefreshCw, X } from "lucide-react";
 import { api, API, ApiError, type Agent, type Deployment, type Project } from "@/lib/api";
 import { automations, type Automation, type AutomationConfig, type AutomationDelivery } from "@/lib/automation";
 import { useI18n, useT } from "./i18n";
-import { SettingsShell } from "./settings-shell";
 import { ProductGlyph } from "./product-glyph";
 
 function mergeVersions(current:Automation[],incoming:Automation[]){return incoming.map(item=>current.find(old=>old.id===item.id&&old.revision>item.revision)||item);}
@@ -73,7 +72,7 @@ export function AutomationSettings() {
  const toggle=async(item:Automation)=>{if(mutation.current)return;mutation.current=true;setBusy(item.id);setError("");try{const result=await automations.save(item.id,{...item,enabled:!item.enabled},item.revision);update(result.automation);}catch(reason){setError(reason instanceof ApiError?reason.message:"操作结果未确认，请刷新后检查。");}finally{mutation.current=false;setBusy(null);}};
  const remove=async()=>{if(!removing||mutation.current)return;mutation.current=true;setBusy(removing.id);setError("");try{await automations.remove(removing);mutationEpoch.current++;setItems(old=>old.filter(item=>item.id!==removing.id));focusAfterClose.current="create";setRemoving(null);}catch(reason){setError(reason instanceof ApiError?reason.message:"操作结果未确认，请刷新后检查。");}finally{mutation.current=false;setBusy(null);}};
  const stamp=(value:string,zone?:string)=>new Intl.DateTimeFormat(locale,{dateStyle:"medium",timeStyle:"short",...(zone?{timeZone:zone}:{})}).format(new Date(value));
- return <SettingsShell active="automations">
+ return <>
   <header className="settings-heading"><div><p className="eyebrow">Settings / Automations</p><h1>{t("自动任务")}</h1><p>{t("按时间或外部事件，让 Lester 开始工作。")}</p></div><ActionButton id="new-automation" label={t("新建自动任务")} variant="primary" icon={<Plus size={16}/>} type="button" isDisabled={loading||Boolean(busy)||Boolean(error)&&!projects.length} onClick={event=>{dialogOrigin.current=event.currentTarget;setEditor("new");}} /></header>
   {error?<Banner className="settings-error" status="error" role="alert" title={t(error)} endContent={<ActionButton label={t("刷新")} variant="ghost" type="button" className="text-button" onClick={()=>{setLoading(true);setAttempt(value=>value+1);}} />} />:null}
   {notice?<Banner status="info" role="status" title={t(notice)} />:null}
@@ -97,7 +96,7 @@ export function AutomationSettings() {
   </article>)}</div>
   {editor?<AutomationEditor key={typeof editor==="string"?"new":editor.id} item={editor==="new"?null:editor} projects={projects} models={models} agents={agents} onSaved={update} onClose={closeEditor}/>:null}
   {removing?<AutomationDialog title={t("删除自动任务")} onClose={()=>{if(!busy)closeRemoval();}}><p>{t("删除会取消尚未开始的触发，不会停止已进入会话的任务。")}</p><div className="automation-actions"><ContentButton type="button" disabled={Boolean(busy)} onClick={closeRemoval}>{t("取消")}</ContentButton><ContentButton type="button" disabled={Boolean(busy)} onClick={()=>void remove()}>{t("确认删除")}</ContentButton></div></AutomationDialog>:null}
- </SettingsShell>;
+ </>;
 }
 
 function AutomationDialog({title,onClose,children}:{title:string;onClose:()=>void;children:React.ReactNode}){

@@ -211,11 +211,7 @@
 
 .tool-progress-note { margin: 6px 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
 .tool-progress-note summary { cursor: pointer; }
-.account-settings-dialog { padding: 0; width: min(1024px, 95vw); height: min(760px, 92dvh); border: 1px solid var(--line); border-radius: 14px; background: var(--lester-color-surface); }
-.account-settings-dialog::backdrop { background: rgb(0 0 0 / 30%); }
-.account-settings-dialog[open] { display: flex; flex-direction: column; }
-.account-settings-dialog header { display: flex; justify-content: space-between; align-items: center; padding: 10px 18px; }
-.account-settings-dialog iframe { width: 100%; flex: 1; border: 0; }
+
 @media (min-width: 1001px) {
   .workspace-shell .computer-panel:not(.preview-expanded) .panel-resizer { left: 0; width: 12px; display: block; }
   .workspace-shell .panel-resizer svg { opacity: .65; }

@@ -46,11 +46,10 @@
 .workspace-shell .session-chat :is(.composer, .question-dock) { max-width: var(--session-column-width); margin-inline: auto; }
 .workspace-shell .session-chat .chat-message { margin: 0; padding: 0; }
 .workspace-shell .new-chat-home { background: var(--color-background-surface); }
-.chat-landing-content { width: min(720px, 100%); margin: auto; padding: var(--spacing-6); }
+.chat-landing-content { width: min(680px, 100%); min-width: 0; margin: auto; }
 .chat-landing-content a { color: inherit; text-decoration: none; }
-.chat-landing-content .home-task-examples { margin: 0; }
 .workspace-shell .chat-landing-content .compose-box { padding: 0; overflow: visible; }
-.chat-landing-content .astryx-chat-composer-input { min-height: 84px; }
+.chat-landing-content .astryx-chat-composer-input { min-height: 50px; font-size: 16px; }
 .workspace-shell .astryx-chat-composer .compose-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--spacing-1); min-width: 0; }
 .composer-model-picker { min-width: 0; max-width: min(100%, 220px); }
 .composer-model-picker .astryx-selector { min-width: 0; max-width: 100%; }
@@ -77,3 +76,9 @@
 }
 
 .builder-chat-layout { flex: 1; min-height: 0; }
+
+.session-toolbar .workspace-panel-button[aria-expanded="true"] {
+  background: var(--lester-color-brand-soft);
+  color: var(--lester-color-text);
+  box-shadow: inset 0 0 0 1px var(--lester-color-border);
+}

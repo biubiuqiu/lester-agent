@@ -37,7 +37,7 @@ test("completed conversations keep the answer and output primary, without execut
   await expect(page.locator(".conversation-records, .tool-activity")).toHaveCount(0);
   if (info.project.name === "mobile") {
     const menu = (await page.getByRole("button", { name: "打开会话栏", exact: true }).boundingBox())!;
-    const workspace = (await page.getByRole("button", { name: "工作区", exact: true }).boundingBox())!;
+    const workspace = (await page.getByRole("button", { name: "打开工作区面板", exact: true }).boundingBox())!;
     expect(menu.y + menu.height / 2).toBeCloseTo(workspace.y + workspace.height / 2, 0);
     const fullStatusFits = await page.locator(".session-heading > :nth-child(2)").evaluate(node => node.scrollWidth <= node.clientWidth);
     expect(fullStatusFits).toBe(true);

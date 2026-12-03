@@ -43,7 +43,7 @@ for (const locale of ["zh-CN", "fr"] as const) {
         const before = (await header.boundingBox())!;
         await expect(header.getByText(/^Lester ·/)).toBeVisible();
         if (!compact) {
-          await expect(header.getByRole("button", { name: t("工作区"), exact: true })).toBeVisible();
+          await expect(header.getByRole("button", { name: t("打开工作区面板"), exact: true })).toBeVisible();
           await expect(header.getByRole("button", { name: t("成果"), exact: true })).toHaveCount(0);
           await expect(header.getByRole("button", { name: t("文件"), exact: true })).toHaveCount(0);
         }

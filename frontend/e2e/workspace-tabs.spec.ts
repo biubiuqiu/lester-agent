@@ -20,8 +20,9 @@ const panel = (page: Page) => page.locator(".computer-panel");
 const tabs = (page: Page) => panel(page).getByRole("tablist", { name: "工作区标签", exact: true });
 async function openWorkspace(page: Page) {
   const toggle = page.locator(".workspace-panel-button");
-  if ((page.viewportSize()?.width ?? 1440) > 1000) await toggle.click();
-  else await page.locator(".session-toolbar").getByRole("button", { name: "成果", exact: true }).click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
   await expect(panel(page)).toBeVisible();
 }
 async function add(page: Page, label: string) {

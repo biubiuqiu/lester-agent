@@ -97,7 +97,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
           await expect.poll(() => panel.evaluate(element => element.matches(":modal"))).toBe(true);
           await page.keyboard.press("Escape");
           await expect(panel).toBeHidden();
-          await page.getByRole("toolbar", { name: t("会话"), exact: true }).getByRole("button", { name: t("工作区"), exact: true }).click();
+          await page.getByRole("toolbar", { name: t("会话"), exact: true }).getByRole("button", { name: t("打开工作区面板"), exact: true }).click();
           await expect(panel).toBeVisible();
           expect(await panel.evaluate(element => element.matches(":modal"))).toBe(false);
         }
@@ -154,7 +154,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
         api.writeFile("later.txt", "后台写入不重新打开已关闭的面板");
         await expect(page.locator(".related-files button[aria-expanded]")).toContainText("3");
         await expect(panel).toBeHidden();
-        const opener = page.getByRole("toolbar", { name: t("会话"), exact: true }).getByRole("button", { name: t(compact ? "成果" : "工作区"), exact: true });
+        const opener = page.getByRole("toolbar", { name: t("会话"), exact: true }).getByRole("button", { name: t("打开工作区面板"), exact: true });
         await opener.click();
         await expect(panel).toBeVisible();
         if (compact) {

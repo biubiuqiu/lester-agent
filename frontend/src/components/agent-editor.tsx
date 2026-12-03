@@ -138,7 +138,7 @@ export function AgentEditor({ slug }: { slug?: string }) {
           <fieldset className="agent-skill-section"><legend><T>{"预设 Skill"}</T></legend><p><T>{"首次使用此 Agent 时，会在会话中安装所选 Skill。"}</T></p><div className="agent-skill-list">{skills.map(skill => <CheckboxInput key={skill.slug} label={skill.name} description={skill.description} value={draft.skill_slugs.includes(skill.slug)} onChange={() => toggleSkill(skill.slug)} />)}</div></fieldset>
           {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}<div className="agent-save-row"><ActionButton label={busy ? t("保存并上传中…") : existing ? t("保存修改") : t("创建 Agent")} variant="primary" isDisabled={busy} type="submit" /></div>
         </form>
-        <aside className="agent-builder"><header><ProductGlyph kind="designer" size={19} /><div><strong><T>{"Agent 创建助手"}</T></strong><small><T>{"聊一聊，整理出可编辑的草稿"}</T></small></div></header><ChatLayout density="compact" className="builder-chat-layout" composer={<form ref={composerForm} onSubmit={send}>
+        <aside className="agent-builder"><header><ProductGlyph kind="designer" size={19} /><div><strong><T>{"Agent 创建助手"}</T></strong><small><T>{"聊一聊，整理出可编辑的草稿"}</T></small></div></header><ChatLayout scrollButton={null} density="compact" className="builder-chat-layout" composer={<form ref={composerForm} onSubmit={send}>
           <ChatComposer value={input} onChange={setInput} onSubmit={() => composerForm.current?.requestSubmit()}
             input={<ChatDraftInput label={t("给 Agent 创建助手发消息")} value={input} onChange={setInput} maxLength={3000} placeholder={t("例如：我需要一个帮助梳理产品需求的 Agent…")} />}
             sendButton={<DraftSendButton disabled={chatBusy || !input.trim()} aria-label={t("发送给创建助手")} />} />

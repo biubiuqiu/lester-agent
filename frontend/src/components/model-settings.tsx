@@ -43,7 +43,7 @@ const providers = [
   ["anthropic_compatible", "Anthropic Compatible", "Anthropic"],
 ];
 
-export function ModelSettings({ admin = false, requestedReturn = "/app" }: { admin?: boolean; requestedReturn?: string }) {
+export function ModelSettings({ admin = false, requestedReturn = "/app", onReturn }: { admin?: boolean; requestedReturn?: string; onReturn?: () => void }) {
   const t = useT();
 
   const returnTo = workspaceReturnPath(requestedReturn);
@@ -254,7 +254,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app" }: { adm
         </Stepper>
         {hasAvailableModel ? <ActionButton label={t("返回模型列表")} variant="ghost" type="button" className="text-button" isDisabled={busy !== ""} onClick={showList} /> : null}
         </div> : null}
-        {hasAvailableModel && step === "list" && <div className="model-ready"><div><strong><T>{"可以开始任务了"}</T></strong><p><T>{"配置已保存；实际调用将在任务运行时确认。"}</T></p></div><Link className="primary-button" href={returnTo}><T>{"返回工作区"}</T><ArrowRight size={16} /></Link></div>}
+        {hasAvailableModel && step === "list" && <div className="model-ready"><div><strong><T>{"可以开始任务了"}</T></strong><p><T>{"配置已保存；实际调用将在任务运行时确认。"}</T></p></div>{onReturn ? <ActionButton type="button" variant="secondary" label={t("返回工作区")} onClick={onReturn} /> : <Link className="primary-button" href={returnTo}><T>{"返回工作区"}</T><ArrowRight size={16} /></Link>}</div>}
       </>}
       {loading && <p role="status" className="field-help"><T>{"正在加载模型配置…"}</T></p>}
       <section className={admin ? "settings-grid" : "settings-grid model-setup-grid"}>

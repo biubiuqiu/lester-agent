@@ -1,13 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { readView, updateView } from "@/lib/conversation-view-state";
 
 export function useConversationScroll(key: string, revision: string) {
   const thread = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const following = useRef(readView(key).thread.following);
-  const [unseen, setUnseen] = useState(false);
   const previousRevision = useRef(revision);
   useLayoutEffect(() => {
     const node = thread.current;
@@ -31,7 +30,6 @@ export function useConversationScroll(key: string, revision: string) {
         return;
       }
       following.current = node.scrollHeight - node.clientHeight - node.scrollTop < 64;
-      if (following.current) setUnseen(false);
     };
     const observer = new ResizeObserver(() => {
       if (following.current) node.scrollTop = node.scrollHeight;
@@ -56,12 +54,10 @@ export function useConversationScroll(key: string, revision: string) {
     previousRevision.current = revision;
     const node = thread.current;
     if (following.current && node) node.scrollTop = node.scrollHeight;
-    else setUnseen(true);
   }, [revision]);
   const jump = () => {
     following.current = true;
-    setUnseen(false);
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   };
-  return { thread, content, unseen, jump };
+  return { thread, content, jump };
 }

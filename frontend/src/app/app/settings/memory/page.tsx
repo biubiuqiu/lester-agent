@@ -1,9 +1,6 @@
-"use client";
-
-import { usePersonalAssistantDock } from "@/components/personal-assistant-dock";
 import { SettingsShell } from "@/components/settings-shell";
+import { MemorySettings } from "@/components/memory-settings";
 
-export default function MemorySettings() {
-  const dock = usePersonalAssistantDock();
-  return <SettingsShell active="memory"><div className="personal-memory-settings-host" ref={dock?.registerMemoryHost} /></SettingsShell>;
+export default function Page() {
+  return <SettingsShell active="memory"><MemorySettings /></SettingsShell>;
 }

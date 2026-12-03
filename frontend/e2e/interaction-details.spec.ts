@@ -29,7 +29,7 @@ async function start(page: Page, api: WorkspaceApi) {
 async function closePanel(page: Page) {
   const close = page.locator(".computer-panel .close-files-panel");
   if (await close.isVisible()) await close.click();
-  else await page.getByRole("button", { name: "工作区", exact: true }).click();
+  else await page.getByRole("button", { name: "打开工作区面板", exact: true }).click();
 }
 async function selectText(locator: Locator) {
   await locator.evaluate(node => {

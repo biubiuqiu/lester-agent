@@ -33,7 +33,7 @@ const callbackErrors: Record<string, string> = {
   provider_error: "应用授权未完成，请检查配置后重新连接。",
 };
 
-export function AppConnections() {
+export function AppConnections({ returnTo }: { returnTo?: string } = {}) {
   const t = useT(), native = useSyncExternalStore(subscribeNativeShell, nativeShellSnapshot, nativeShellServerSnapshot);
   const [connections, setConnections] = useState<AppConnection[] | null>(null), [loading, setLoading] = useState(true);
   const [error, setError] = useState(""), [loadError, setLoadError] = useState(""), [notice, setNotice] = useState<{ kind: "connected" | "disconnected"; provider: AppProvider } | null>(null);
@@ -108,7 +108,7 @@ export function AppConnections() {
     if (pending.current || native || !item.configured) return;
     pending.current = true; setBusy(item.provider); setError(""); setNotice(null);
     try {
-      const back = workspaceReturnPath(new URLSearchParams(window.location.search).get("returnTo"));
+      const back = workspaceReturnPath(returnTo || new URLSearchParams(window.location.search).get("returnTo"));
       const response = await api<{ url: string }>(`/api/v1/connectors/${item.provider}/connect`, { method: "POST", body: JSON.stringify({ revision: item.revision, return_to: back, ...(item.provider === "github" && (githubCode || item.github_code_enabled) ? { github_code: true } : {}) }), signal: AbortSignal.timeout(20000) });
       const target = appAuthorizationURL(item.provider, response.url, window.location.origin);
       if (!target) throw new Error("应用返回的授权地址无效，请联系管理员。");

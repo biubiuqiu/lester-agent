@@ -199,7 +199,7 @@ export function PersonalAssistant({ user, projects, deployments, revision, memor
       </div>, { placement: "below", alignment: "end", style: { width: "min(260px, calc(100vw - 40px))" } })}
       <ContentButton type="button" aria-label={t("收起个人助理")} title={t("收起个人助理")} onClick={onClose}><Minus size={17} /></ContentButton></div></div>
     {state ? <PersonalInbox snapshot={state.inbox} active={active} /> : null}
-    <ChatLayout density="balanced" className="personal-scroll" ref={scroll} onScroll={event => { const node = event.currentTarget; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80; }} composer={<>
+    <ChatLayout scrollButton={null} density="balanced" className="personal-scroll" ref={scroll} onScroll={event => { const node = event.currentTarget; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80; }} composer={<>
       {error ? <p className="personal-error" role="alert">{t(error)}<ContentButton type="button" disabled={checking || busy} onClick={() => pending ? void check() : void refresh().then(() => setError("")).catch(reason => setError(reason.message))}>{t("检查状态")}</ContentButton></p> : null}
       {pending && !busy ? <p className="personal-pending" role="status">{t("这条消息的回复状态待确认。")}<ContentButton type="button" disabled={checking} onClick={() => void check()}>{t("检查状态")}</ContentButton></p> : null}
       {!deployments.length ? <p className="personal-setup"><Link href="/app/settings/models?returnTo=%2Fapp">{t("配置第一个模型")}</Link></p> : null}

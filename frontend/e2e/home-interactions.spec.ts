@@ -55,50 +55,28 @@ test("new-task entry, example disclosure and focus feedback preserve explicit su
     const composer = page.getByRole("textbox", { name: "消息输入框", exact: true });
     await expect(composer).toBeVisible();
     await expect(composer).toHaveCSS("font-family", /^Figtree,/);
-    expect(await page.locator(".chat-landing-content h1").evaluate(element => getComputedStyle(element).animationName)).toBe("workspace-home-enter");
-    const suggestions = page.getByRole("group", { name: "任务示例", exact: true });
-    await expect(suggestions.getByRole("button")).toHaveCount(3);
+    await expect(page.locator(".chat-landing-content h1")).toHaveCount(0);
+    const examples = page.getByRole("button", { name: "试试一个任务", exact: true });
+    const webExample = page.getByRole("menuitem", { name: "制作一个网页", exact: true });
+    await expect(webExample).toHaveCount(0);
     await composer.fill("保留我的输入草稿");
-    await expect(suggestions).toHaveCount(0);
-    const disclosure = page.locator(".task-examples");
-    const before = (await disclosure.boundingBox())!.height;
-    // Astryx animates the entering content with opacity and translation.
-    // The layout takes its final height at the start of the transition.
-    await disclosure.evaluate(element => {
-      const trigger = element.querySelector("button[aria-expanded]")!;
-      const content = element.querySelector(".astryx-collapsible-content")!;
-      trigger.addEventListener("pointerdown", () => {
-        const started = performance.now();
-        function sample() {
-          const opacity = Number(getComputedStyle(content).opacity);
-          if (opacity > 0 && opacity < 1) element.setAttribute("data-observed-entrance", "true");
-          else if (performance.now() - started < 750) requestAnimationFrame(sample);
-        }
-        requestAnimationFrame(sample);
-      }, { once: true });
-    });
-    await disclosure.getByRole("button", { name: "试试一个任务" }).click();
-    await expect(disclosure).toHaveAttribute("data-observed-entrance", "true");
-    expect((await disclosure.boundingBox())!.height).toBeGreaterThan(before);
-    await page.getByRole("button", { name: "整理需求文档", exact: true }).click();
+    await examples.click();
+    await page.keyboard.press("Escape");
+    await expect(composer).toHaveText("保留我的输入草稿");
+    await examples.click();
+    await page.getByRole("menuitem", { name: "整理需求文档", exact: true }).click();
     await expect(composer).toBeFocused();
     await expect(composer).toHaveText(/验收标准/);
-    await expect(disclosure.getByRole("button", { name: "试试一个任务" })).toHaveAttribute("aria-expanded", "false");
     expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
-    await disclosure.getByRole("button", { name: "试试一个任务" }).press("Escape");
-    await expect(disclosure.getByRole("button", { name: "试试一个任务" })).toHaveAttribute("aria-expanded", "false");
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    // Media-query change events are delivered asynchronously to Web Animations listeners.
-    await expect.poll(() => page.locator(".chat-landing-content").evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
-    await disclosure.getByRole("button", { name: "试试一个任务" }).click();
-    await page.getByRole("button", { name: "制作一个网页", exact: true }).click();
+    await examples.click();
+    await webExample.click();
     await expect(composer).toHaveText("帮我制作一个产品介绍网页，先和我确认目标用户、内容和视觉风格。");
     await page.locator('.new-chat-composer input[type="file"]').setInputFiles({ name: "材料.txt", mimeType: "text/plain", buffer: Buffer.from("示例材料") });
     await expect(page.locator(".pending-attachments")).toContainText("材料.txt");
     await composer.fill("");
-    await expect(suggestions).toHaveCount(0);
+    await expect(webExample).toHaveCount(0);
     await page.getByRole("button", { name: "移除 材料.txt", exact: true }).click();
-    await expect(suggestions.getByRole("button")).toHaveCount(3);
+    await expect(examples).toBeEnabled();
     if (info.project.name === "mobile") await page.setViewportSize({ width: 320, height: 839 });
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: info.outputPath("workspace-home.png") });

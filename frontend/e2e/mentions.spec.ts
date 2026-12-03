@@ -160,7 +160,7 @@ test("installed Skill panel refreshes from a confirmed installation event", asyn
   await page.getByRole("button", { name: "发送消息", exact: true }).click();
   await expect(page).toHaveURL(`/app/c/${conversationId}`);
   await expect.poll(() => api.streamCount).toBeGreaterThan(0);
-  const workspace = page.getByRole("button", { name: "工作区", exact: true });
+  const workspace = page.getByRole("button", { name: "打开工作区面板", exact: true });
   if (await workspace.isVisible()) await workspace.click();
   else await page.getByRole("button", { name: "成果", exact: true }).click();
   await page.getByLabel("添加工作区标签", { exact: true }).first().click();

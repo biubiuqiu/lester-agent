@@ -68,7 +68,8 @@ test("login, explicit first task, live file tabs and independent HTML preview", 
   await expect(composer).toBeVisible();
   expect((await context.cookies()).find(cookie => cookie.name === "lester_access_token")?.httpOnly).toBe(true);
   await expect(page.getByRole("group", { name: "任务示例", exact: true })).toBeVisible();
-  await page.getByText("制作一个网页", { exact: true }).click();
+  await page.getByRole("button", { name: "试试一个任务", exact: true }).click();
+  await page.getByRole("menuitem", { name: "制作一个网页", exact: true }).click();
   await expect(composer).not.toHaveText("");
   expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
   await composer.fill(prompt);
