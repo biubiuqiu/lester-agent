@@ -210,13 +210,20 @@
 }
 
 .tool-progress-note { margin: 6px 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.tool-progress-note summary { cursor: pointer; }
+.session-chat .run-narrative > :is(.tool-progress-note, .run-failure-mark) { margin-inline-start: var(--spacing-4); }
+.tool-progress-note > summary {
+  display: flex; align-items: center; gap: 5px; width: fit-content; max-width: 100%;
+  min-height: 24px; cursor: pointer; list-style: none;
+}
+.tool-progress-note > summary::-webkit-details-marker { display: none; }
+.tool-progress-chevron { flex: none; }
+.tool-progress-note[open] > summary .tool-progress-chevron { transform: rotate(90deg); }
+
 
 @media (min-width: 1001px) {
   .workspace-shell .computer-panel:not(.preview-expanded) .panel-resizer { left: 0; width: 12px; display: block; }
   .workspace-shell .panel-resizer svg { opacity: .65; }
 }
 
-.tool-progress-note summary > * { vertical-align: middle; margin-inline-end: 6px; }
 .tool-progress-list { display: grid; gap: 6px; padding: 8px 0 4px 14px; border-inline-start: 1px solid var(--line); margin: 5px 0 4px 4px; }
 .tool-progress-message { color: var(--ink); }

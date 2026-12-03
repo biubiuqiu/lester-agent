@@ -6,7 +6,7 @@
 .session-awareness svg { width: 15px; height: 15px; stroke-width: 1.65; flex: none; }
 .session-awareness-tools small { font-size: 11px; font-variant-numeric: tabular-nums; }
 .session-awareness-tools i { width: 5px; height: 5px; border-radius: 50%; background: #56775e; }
-.session-recap,.session-context { max-width: 780px; margin: 8px auto 10px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--lester-color-surface-subtle); overflow-wrap: anywhere; }
+.session-context { max-width: 780px; margin: 8px auto 10px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: var(--lester-color-surface-subtle); overflow-wrap: anywhere; }
 .session-awareness header { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
 .session-awareness header strong { font-size: 13px; font-weight: 550; }
 .session-awareness header > span { color: var(--muted); }
@@ -16,14 +16,25 @@
 .session-awareness h3 { font-size: 12px; font-weight: 550; margin: 16px 0 8px; }
 .session-awareness ul { margin: 8px 0; padding-left: 18px; line-height: 1.8; }
 .session-awareness pre { white-space: pre-wrap; max-height: 180px; overflow: auto; font-size: 12px; }
-.recap-files { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-.recap-files small { flex-basis: 100%; }
-.recap-files button { max-width: 100%; overflow-wrap: anywhere; text-align: left; }
-.recap-actions { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
-.recap-preference { display: flex; align-items: center; gap: 7px; min-height: 32px; color: var(--muted); }
-.recap-preference input { accent-color: var(--lester-color-brand); }
+.session-recap-notice {
+  position: absolute; inset-block-end: calc(100% + 5px); inset-inline: 0; z-index: 2;
+  display: flex; align-items: center; gap: 5px; width: max-content; max-width: calc(100% - 12px);
+  margin-inline: auto; padding-inline: 7px 2px; border: 1px solid var(--line); border-radius: 20px;
+  background: var(--lester-color-surface); color: var(--muted); font-size: 12px;
+}
+.session-recap-notice .session-recap-label, .session-recap-notice .session-recap-close {
+  display: inline-flex; align-items: center; justify-content: center; padding: 0 3px;
+  min-width: 0; height: 26px; min-height: 26px; font: inherit; color: inherit; flex: none;
+}
+.session-recap-notice .session-recap-close { width: 26px; border-radius: 50%; }
+.session-recap-notice .session-recap-excerpt { min-width: 0; padding: 0; margin: 0; font: inherit; color: inherit; }
+.session-recap-excerpt > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (pointer: coarse) {
+  .session-recap-notice .session-recap-close, .session-recap-notice .session-recap-label { height: 32px; }
+  .session-recap-notice .session-recap-close { width: 32px; }
+}
 .tool-activity-label { display: inline-flex; align-items: center; gap: var(--spacing-2); }
-@media(max-width:700px) { .session-awareness { padding: 3px 12px; max-height: 30dvh; }.session-awareness-tools button { min-height: 40px; padding: 6px; font-size: 11px; }.session-recap,.session-context { padding: 12px; }.session-awareness button { min-height: 36px; } }
+@media(max-width:700px) { .session-awareness { padding: 3px 12px; max-height: 30dvh; }.session-awareness-tools button { min-height: 40px; padding: 6px; font-size: 11px; }.session-context { padding: 12px; }.session-awareness button { min-height: 36px; } }
 
 .tool-call-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-2); padding-block: var(--spacing-1); }
 

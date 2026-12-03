@@ -1549,7 +1549,7 @@
   "工具操作 · {0}": "Tool actions · {0}",
   "请在已有会话中使用 /recap。": "Use /recap in an existing conversation.",
   "最近消息的材料": "Materials from the latest message",
-  "在已有会话点击“会话回顾”或输入 /recap，查看最近目标、回复和文件更新。回顾只整理已加载的记录，不调用模型，不自动执行或批准操作。": "In an existing conversation, select Session recap or enter /recap to review the latest goal, reply and file updates. Recaps use loaded records only; they do not call a model, execute tasks or approve actions.",
+  "在已有会话输入 /recap，输入框上方会显示一行最近消息。点击 × 或发送下一条消息即可关闭。": "Enter /recap in a conversation to see a one-line excerpt above the composer. Close it with × or send your next message.",
   "离开至少两分钟且有新进展时可自动展开；未发送草稿会阻止自动展开。在回顾中可关闭自动回顾。恢复操作仅将指令加入草稿，确认发送后才开始新任务。": "A recap can open after at least two minutes away if there are updates, unless you have an unsent draft. Disable automatic recaps in the recap panel. Recovery actions only add instructions to the draft; a new task starts only when you send it.",
   "添加内容": "Add content",
   "复杂任务由 Agent 主动进入 Plan，先只读检查并提出计划；简单任务可直接执行。Plan 中不能运行命令、修改文件或发布。计划可批准、提出调整或暂不执行，批准仅绑定本次任务与当前版本，权限设置保持独立。": "For complex tasks, the Agent can enter Plan to inspect read-only and propose an approach; simple tasks can proceed directly. Plan blocks commands, file changes and publication. Approve, revise or decline the exact plan for this task. Operation permissions remain separate.",

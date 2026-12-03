@@ -1,6 +1,6 @@
 "use client";
 import { T, useT } from "@/components/i18n";
-import { CircleX, FileText, Square } from "lucide-react";
+import { ChevronRight, CircleX, FileText, Square } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
@@ -75,7 +75,11 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
     ? t("思考了 {0} 分 {1} 秒", [Math.floor(seconds / 60), seconds % 60].map(String))
     : Number.isFinite(seconds) ? t("思考了 {0} 秒", [String(seconds)]) : t("工具执行过程");
   const progress = steps.length ? <details className="tool-progress-note" key={terminal ? "finished" : "active"}>
-    <summary>{!terminal && <Spinner size="sm" shade="subtle" aria-hidden />}{terminal ? duration : headline || t("正在工作")}</summary>
+    <summary>
+      <span>{terminal ? duration : headline || t("正在工作")}</span>
+      {!terminal && <Spinner size="sm" shade="subtle" aria-hidden />}
+      <ChevronRight size={14} className="tool-progress-chevron" aria-hidden />
+    </summary>
     <div className="tool-progress-list">{steps}</div>
   </details> : null;
   if (presentation === "focus") items = items.filter(staysInline);
