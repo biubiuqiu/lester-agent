@@ -25,7 +25,7 @@ type bashInput struct {
 func (Bash) Definition() model.Tool {
 	return model.Tool{Name: "bash", Description: "Run a Bash command in the current conversation directory, with an explicit sh fallback if the image lacks Bash. Results report the actual shell, exit status, and whether an exit code is known. A failed command returns its output so you can diagnose and repair it. Large stdout/stderr is truncated with a continuation notice.", InputSchema: map[string]any{"type": "object", "properties": map[string]any{
 		"command":           map[string]any{"type": "string", "description": "The Bash command to execute."},
-		"description":       map[string]any{"type": "string", "description": "A short progress label shown in chat. Write it in the language of the user's request, for example 检查项目依赖 for a Chinese request."},
+		"description":       map[string]any{"type": "string", "description": "A short progress label shown in chat. Write it entirely in the same natural language as the user’s current request."},
 		"timeout":           map[string]any{"type": "integer", "minimum": 1000, "maximum": 600000, "description": "Foreground timeout in milliseconds. Defaults to 120000. For background tasks, only applied when explicitly provided."},
 		"run_in_background": map[string]any{"type": "boolean", "description": "Run asynchronously and return a task ID plus a log file path."},
 	}, "required": []string{"command", "description"}, "additionalProperties": false}}
