@@ -48,7 +48,6 @@
 /* Active-run awareness, background completion notices, and safe recovery. */
 .run-notice { position: fixed; z-index: 60; top: 82px; right: 22px; width: min(390px, calc(100vw - 32px)); }
 .run-notice-copy { max-width: 100%; min-width: 0; height: auto; white-space: normal; text-align: start; }
-.conversation-main:has(.run-recovery) .thread{padding-bottom:240px}
 @media(max-width:700px){.run-notice{top:72px;right:16px}}
 
 .admin-label { display:flex; align-items:center; gap:8px; color:var(--lester-color-text-muted); font-size:12px; letter-spacing:.06em; margin:26px 10px 14px; }

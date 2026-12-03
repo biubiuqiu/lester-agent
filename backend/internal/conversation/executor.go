@@ -286,7 +286,7 @@ func (e *runExecutor) executeTurns(ctx context.Context, conversationID, runID uu
 			if err != nil {
 				return prepared, fmt.Errorf("build tool context: %w", err)
 			}
-			for attempt := 0; budget.ShouldCompact && !compactionDisabled && attempt < 2; attempt++ {
+			for attempt := 0; budget.ShouldCompact && toolcontext.CurrentTurnStart(prepared.Messages) > 0 && !compactionDisabled && attempt < 2; attempt++ {
 				compactionBase := request
 				compactionBase.System = prepared.System
 				compactionBase.Tools = prepared.Tools
@@ -338,7 +338,7 @@ func (e *runExecutor) executeTurns(ctx context.Context, conversationID, runID uu
 			return nil
 		},
 		RecoverModel: func(ctx context.Context, result harness.Result, requestErr error) (bool, error) {
-			if result.Text != "" || len(result.CallsByIndex) > 0 || ctx.Err() != nil || compactionDisabled || contextRecoveries >= 1 || modelruntime.ErrorKindOf(requestErr) != modelruntime.ErrorContextExceeded {
+			if result.Text != "" || len(result.CallsByIndex) > 0 || ctx.Err() != nil || compactionDisabled || toolcontext.CurrentTurnStart(result.Turn.Request.Messages) == 0 || contextRecoveries >= 1 || modelruntime.ErrorKindOf(requestErr) != modelruntime.ErrorContextExceeded {
 				return false, nil
 			}
 			contextRecoveries++

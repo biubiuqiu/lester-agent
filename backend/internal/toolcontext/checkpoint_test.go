@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -26,11 +27,13 @@ func durable(history []modelruntime.Message) []modelruntime.Message {
 }
 
 func TestCheckpointKeepsLatestInputFailuresAndWholeUnobservedBatch(t *testing.T) {
-	history := []modelruntime.Message{{Role: "user", Content: "Latest exact user input🙂"}, {Role: "assistant", Content: strings.Repeat("old observed prose ", 100)}}
+	history := []modelruntime.Message{{Role: "user", Content: "old task"}, {Role: "assistant", Content: strings.Repeat("old observed prose ", 100)}}
 	history = appendExchange(history, "failure", "bash", `{"command":"failed build"}`, `{"exit_code":1}`)
 	history = append(history, modelruntime.Message{Role: "assistant", Content: "failure observed"})
 	history = appendExchange(history, "read", "read", `{"file_path":"old.txt"}`, `{"content":"old body"}`)
 	history = append(history, modelruntime.Message{Role: "assistant", Content: "read observed"})
+	latest := len(history)
+	history = append(history, modelruntime.Message{Role: "user", Content: "Latest exact user input🙂"})
 	history = appendExchange(history, "unobserved", "bash", `{"command":"verify"}`, `{"exit_code":0}`)
 	history = durable(history)
 	var estimator Estimator
@@ -39,7 +42,7 @@ func TestCheckpointKeepsLatestInputFailuresAndWholeUnobservedBatch(t *testing.T)
 		t.Fatal(err)
 	}
 	for _, source := range plan.Sources {
-		if source.MessageID == history[0].MessageID || source.ToolCallID == "failure" || source.ToolCallID == "unobserved" {
+		if source.MessageID == history[latest].MessageID || source.ToolCallID == "failure" || source.ToolCallID == "unobserved" {
 			t.Fatal("protected original was summarized")
 		}
 	}
@@ -48,12 +51,12 @@ func TestCheckpointKeepsLatestInputFailuresAndWholeUnobservedBatch(t *testing.T)
 	if _, err = Exchanges(working); err != nil {
 		t.Fatal(err)
 	}
-	for _, id := range []string{history[0].MessageID, history[2].MessageID, history[3].MessageID, history[len(history)-2].MessageID, history[len(history)-1].MessageID} {
+	for _, id := range []string{history[latest].MessageID, history[2].MessageID, history[3].MessageID, history[len(history)-2].MessageID, history[len(history)-1].MessageID} {
 		if !slices.ContainsFunc(working, func(m modelruntime.Message) bool { return m.MessageID == id }) {
 			t.Fatalf("protected %s lost", id)
 		}
 	}
-	if working[1].Content != history[0].Content || history[1].Content == "" {
+	if history[1].Content == "" {
 		t.Fatal("input or audit mutated")
 	}
 }
@@ -112,5 +115,29 @@ func TestSkillProjectionKeepsOneCurrentBodyAndVersionedHistoricalReferences(t *t
 	}
 	if history[1].Content != result("version one") {
 		t.Fatal("original Skill result mutated")
+	}
+}
+
+func TestCurrentTaskIsVerbatimAcrossAdjustmentsAndCheckpoints(t *testing.T) {
+	history := []modelruntime.Message{{Role: "user", RunID: "old", Content: "previous task"}, {Role: "assistant", RunID: "old", Content: "done"}, {Role: "user", RunID: "current", Content: "start here"}}
+	for i := 0; i < 15; i++ {
+		if i == 10 {
+			history = append(history, modelruntime.Message{Role: "user", RunID: "current", Content: "small adjustment"})
+		}
+		history = appendExchange(history, fmt.Sprint(i), "bash", `{"command":"pwd"}`, `{"exit_code":0,"stdout":"example"}`)
+	}
+	history = durable(history)
+	projection, err := Build(history)
+	if err != nil || projection.Stats.Full != 15 || !reflect.DeepEqual(projection.Messages, history) {
+		t.Fatalf("live turn was altered: %+v err=%v", projection.Stats, err)
+	}
+	restored := ApplyCheckpoint(history, &Checkpoint{ThroughSeq: history[len(history)-1].Seq, Summary: "old checkpoint"})
+	if !reflect.DeepEqual(restored[1:], history[2:]) {
+		t.Fatal("an older checkpoint hid part of the active task")
+	}
+	var estimator Estimator
+	plan, err := PlanCompaction(history, nil, "test", &estimator, BudgetConfig{ContextWindow: 16000}, 1000)
+	if err != nil || len(plan.Sources) != 2 || plan.ThroughSeq != 2 {
+		t.Fatalf("expected only the earlier task to enter the checkpoint: %+v err=%v", plan, err)
 	}
 }

@@ -234,7 +234,7 @@ func TestFailedReplacementKeepsCommittedCheckpointAndHistoricalFilesDoNotGrantWr
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Add a consumed group so a replacement has genuine new sources.
+	// Read a file in the live task. The receipt stays valid until its turn becomes historical.
 	call := model.ToolCall{ID: "read-before", Name: "read", Arguments: json.RawMessage(`{"file_path":"old.txt"}`)}
 	assistant, err := f.service.appendMessageReceipt(context.Background(), f.conversationID, runID, model.Message{Role: "assistant", ToolCalls: []model.ToolCall{call}}, "", nil)
 	if err != nil {
@@ -256,6 +256,12 @@ func TestFailedReplacementKeepsCommittedCheckpointAndHistoricalFilesDoNotGrantWr
 	if got, create, err := before.ExpectedWrite("old.txt"); err != nil || create || got != sha {
 		t.Fatal("visible actual read was not a receipt")
 	}
+	if err := f.service.finishCompletedRun(context.Background(), runID, f.conversationID); err != nil {
+		t.Fatal(err)
+	}
+	runID = f.startRun(t, "start the next task")
+	request.Messages = modelHistory(f.messages(t))
+	visible = toolcontext.ApplyCheckpoint(request.Messages, first)
 	client.generate = func(context.Context, model.ModelRequest) (*model.ModelResponse, error) {
 		return &model.ModelResponse{Content: "invalid summary"}, nil
 	}

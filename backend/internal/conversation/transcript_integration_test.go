@@ -448,7 +448,7 @@ func TestToolContextProjectsEveryIterationAndReloadWithoutPruningStorage(t *test
 		case 2:
 			stored := f.messages(t)
 			projection, err := toolcontext.Build(modelHistory(stored))
-			if err != nil || projection.Stats.Full != 10 || projection.Stats.Reference != 3 || !sameModelMessages(projection.Messages, request.Messages) {
+			if err != nil || projection.Stats.Full != 13 || projection.Stats.Reference != 0 || !sameModelMessages(projection.Messages, request.Messages) {
 				t.Fatalf("live projection differs from stored history: stats=%+v err=%v", projection.Stats, err)
 			}
 			return []model.ModelEvent{{Delta: "inspection complete"}}
@@ -477,7 +477,7 @@ func TestToolContextProjectsEveryIterationAndReloadWithoutPruningStorage(t *test
 	}
 	var references int
 	var version string
-	if err := f.service.db.QueryRow(ctx, `SELECT (payload->'tool_context'->>'reference')::int FROM run_events WHERE run_id=$1 AND type='MODEL_STARTED' ORDER BY id DESC LIMIT 1`, runID).Scan(&references); err != nil || references != 3 {
+	if err := f.service.db.QueryRow(ctx, `SELECT (payload->'tool_context'->>'reference')::int FROM run_events WHERE run_id=$1 AND type='MODEL_STARTED' ORDER BY id DESC LIMIT 1`, runID).Scan(&references); err != nil || references != 0 {
 		t.Fatalf("context stats not recorded: references=%d err=%v", references, err)
 	}
 	if err := f.service.db.QueryRow(ctx, `SELECT context->>'tool_context_policy' FROM runs WHERE id=$1`, runID).Scan(&version); err != nil || version != toolcontext.PolicyVersion {

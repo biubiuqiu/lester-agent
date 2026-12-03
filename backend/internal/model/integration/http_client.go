@@ -14,6 +14,7 @@ import (
 )
 
 type httpClient struct {
+	deepSeek                         bool
 	protocol, endpoint, apiKey, mode string
 	headers                          map[string]string
 	client                           *http.Client
@@ -57,7 +58,7 @@ func (c *httpClient) stream(ctx context.Context, request modelruntime.Request, j
 		schema, _ := json.Marshal(request.ResponseSchema.Schema)
 		request.System += "\nReturn a JSON object matching this schema exactly, with every required field and no other fields:\n" + string(schema)
 	}
-	payload := openAIPayload(request)
+	payload := c.openAIPayload(request)
 	if jsonMode {
 		payload["response_format"] = map[string]any{"type": "json_object"}
 	}
@@ -205,7 +206,7 @@ func (c *httpClient) readSSE(ctx context.Context, body io.ReadCloser, output cha
 				finished = true
 			}
 		}
-		event := parseOpenAI(raw)
+		event := parseOpenAI(raw, c.deepSeek)
 		if usage.observe(raw["usage"]) {
 			event.NormalizedUsage = usage.snapshot()
 			event.Usage = event.NormalizedUsage.Raw
@@ -259,7 +260,7 @@ func (c *httpClient) readSSE(ctx context.Context, body io.ReadCloser, output cha
 	}
 }
 
-func openAIPayload(request modelruntime.Request) map[string]any {
+func (c *httpClient) openAIPayload(request modelruntime.Request) map[string]any {
 	messages := make([]map[string]any, 0, len(request.Messages)+1)
 	var pendingImages []toolImage
 	flushImages := func() {
@@ -282,6 +283,9 @@ func openAIPayload(request modelruntime.Request) map[string]any {
 			flushImages()
 		}
 		item := map[string]any{"role": message.Role, "content": message.Content}
+		if c.deepSeek && len(request.Tools) > 0 && message.Role == "assistant" && message.ReasoningContent != nil {
+			item["reasoning_content"] = *message.ReasoningContent
+		}
 		if message.ToolCallID != "" {
 			item["tool_call_id"] = message.ToolCallID
 		}
@@ -359,7 +363,7 @@ func anthropicPayload(request modelruntime.Request, mode string) map[string]any 
 	return payload
 }
 
-func parseOpenAI(raw map[string]any) modelruntime.Event {
+func parseOpenAI(raw map[string]any, deepSeek bool) modelruntime.Event {
 	event := modelruntime.Event{Type: "MODEL_DELTA"}
 	usage := usageAccumulator{provider: "openai"}
 	if usage.observe(raw["usage"]) {
@@ -373,6 +377,11 @@ func parseOpenAI(raw map[string]any) modelruntime.Event {
 	choice, _ := choices[0].(map[string]any)
 	delta, _ := choice["delta"].(map[string]any)
 	event.Delta, _ = delta["content"].(string)
+	if deepSeek {
+		if value, ok := delta["reasoning_content"].(string); ok {
+			event.ReasoningDelta = &value
+		}
+	}
 	if calls, _ := delta["tool_calls"].([]any); len(calls) > 0 {
 		for _, rawCall := range calls {
 			call, _ := rawCall.(map[string]any)

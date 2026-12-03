@@ -12,7 +12,7 @@ import (
 )
 
 const RecentFullToolExchanges = 10
-const PolicyVersion = "tool-context-v1"
+const PolicyVersion = "tool-context-v2"
 
 type ToolContextMode string
 
@@ -60,6 +60,23 @@ type Projection struct {
 	Stats    Stats
 }
 
+// CurrentTurnStart finds the user input for the current task. Adjustments
+// accepted into the same run do not start a new task. Older transcripts
+// without run IDs use the latest user message as the boundary.
+func CurrentTurnStart(history []modelruntime.Message) int {
+	start := len(history)
+	for i := len(history) - 1; i >= 0; i-- {
+		if history[i].Role != "user" {
+			continue
+		}
+		if start < len(history) && (history[start].RunID == "" || history[i].RunID != history[start].RunID) {
+			break
+		}
+		start = i
+	}
+	return start
+}
+
 // Build must receive the full history on EVERY model iteration, not the output
 // of an earlier Build. References are views, never a replacement transcript.
 func Build(history []modelruntime.Message) (Projection, error) {
@@ -69,6 +86,12 @@ func Build(history []modelruntime.Message) (Projection, error) {
 	}
 	items := (DefaultPolicy{}).Resolve(exchanges)
 	deduplicateSkills(exchanges, items)
+	turnStart := CurrentTurnStart(history)
+	for i, exchange := range exchanges {
+		if exchange.AssistantIndex >= turnStart {
+			items[i].Mode = ToolContextFull
+		}
+	}
 	byAssistant := make(map[int][]int)
 	byResult := make(map[int]int)
 	stats := Stats{PolicyVersion: PolicyVersion, RecentFull: RecentFullToolExchanges, BeforeCharacters: messageCharacters(history)}

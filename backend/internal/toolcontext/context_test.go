@@ -30,7 +30,7 @@ func TestRevokedQuestionsDoNotPinHistoricalChoicesOrGrantApproval(t *testing.T) 
 	addExchange(&history, "ask_user_question", `{"questions":[{"id":"one","prompt":"Choose"}]}`, `{"cancelled":true,"error":"Question revoked"}`)
 	history = append(history, modelruntime.Message{Role: "assistant", Content: "revoked"})
 	addReads(&history, 12)
-	history = append(history, modelruntime.Message{Role: "assistant", Content: "observed"})
+	history = append(history, modelruntime.Message{Role: "assistant", Content: "observed"}, modelruntime.Message{Role: "user", Content: "next task"})
 	projection := build(t, history)
 	if projection.Stats.Pinned != 0 {
 		t.Fatal("revoked information request stayed pinned as an unresolved command effect")
@@ -65,7 +65,7 @@ func decisions(t *testing.T, history []modelruntime.Message) []ToolContextItem {
 func TestRecentWindowAndReferencesDoNotMutateHistory(t *testing.T) {
 	history := []modelruntime.Message{{Role: "user", Content: "Inspect the project"}}
 	addReads(&history, 30)
-	history = append(history, modelruntime.Message{Role: "assistant", Content: "Inspection complete"})
+	history = append(history, modelruntime.Message{Role: "assistant", Content: "Inspection complete"}, modelruntime.Message{Role: "user", Content: "next task"})
 	before, _ := json.Marshal(history)
 	projection := build(t, history)
 	if projection.Stats.Full != 10 || projection.Stats.Reference != 20 || projection.Stats.Evicted != 0 {
@@ -80,7 +80,7 @@ func TestRecentWindowAndReferencesDoNotMutateHistory(t *testing.T) {
 			t.Fatalf("missing %s in %s", expected, ref)
 		}
 	}
-	if projection.Messages[0].Content != history[0].Content || projection.Messages[len(projection.Messages)-1].Content != "Inspection complete" {
+	if projection.Messages[0].Content != history[0].Content || projection.Messages[len(projection.Messages)-2].Content != "Inspection complete" {
 		t.Fatal("ordinary dialogue was pruned")
 	}
 	if again := build(t, history); !reflect.DeepEqual(projection, again) {

@@ -88,7 +88,7 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
     if (item.kind === "text") {
       rows.push(<ChatMessage sender="assistant" className="assistant-progress" key={`text-${item.event.id}`}><ChatMessageBubble variant="ghost"><MessageContent isStreaming={item === liveText && status === "running"} content={String(item.event.payload.text ?? "")} quoteSource={t("引用回答")} /></ChatMessageBubble></ChatMessage>);
     } else if (item.kind === "failure") {
-      rows.push(<RunFailure event={item.event} key={`failure-${item.event.id}`} />);
+      rows.push(<RunFailureMark reason={item.event.payload.error} key={`failure-${item.event.id}`} />);
     } else if (item.kind === "cancellation") {
       rows.push(<RunCancellation key={`cancellation-${item.event.id}`} />);
     } else if (item.kind === "context") {
@@ -167,15 +167,13 @@ function UnsettledToolCall({ activity }: { activity: ToolActivity }) {
   </Collapsible>;
 }
 
-function RunFailure({ event }: { event: RunEvent }) {
+export function RunFailureMark({ reason }: { reason?: unknown }) {
   const t = useT();
-
-  const error = String(event.payload.error ?? t("任务执行失败"));
-  return (
-    <Collapsible className="run-status-line failed" defaultIsOpen={false} trigger={<span className="tool-activity-label"><CircleX size={15} /><T>{"运行失败"}</T></span>}>
-      <ToolDetails details={[{ kind: "error", title: t("错误详情"), value: t(error) }]} />
-    </Collapsible>
-  );
+  const error = typeof reason === "string" ? reason : "";
+  const httpStatus = error.match(/\bHTTP [45]\d{2}\b/)?.[0];
+  return <small className="run-failure-mark" role="status" title={error ? t(error) : undefined}>
+    <CircleX size={13} aria-hidden />{t("运行失败")}{httpStatus && ` · ${httpStatus}`}
+  </small>;
 }
 
 function RunCancellation() {
@@ -243,9 +241,8 @@ function narrativeItems(events: RunEvent[]): NarrativeItem[] {
         current.events.push(event);
         items.push({ kind: "tool", activity: current });
         current = null;
-      } else {
-        items.push({ kind: "failure", event });
       }
+      items.push({ kind: "failure", event });
     }
     if (event.type === "RUN_CANCELLED") {
       if (current) {

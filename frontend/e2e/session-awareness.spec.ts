@@ -25,9 +25,9 @@ test("return recap waits for new evidence and never opens over an unsent draft",
  await input.fill("");await visibility(true);now+=120001;await page.clock.setFixedTime(now);api.contextEvent("CONTEXT_COMPACTING");await expect(page.locator(".tool-activity")).toContainText("正在整理历史上下文");await visibility(false);
  await expect(page.getByRole("region",{name:"会话回顾",exact:true})).toBeVisible();await expect(input).toBeFocused();await page.screenshot({path:info.outputPath("automatic-recap.png")});
 });
-test("stopped task recovery only prepares a draft and never replays work",async({page,api})=>{
- const input=await start(page);await input.fill("保留我的补充");api.conversation!.run_status="cancelled";await page.reload();await expect(page.locator(".run-recovery")).toBeVisible();const before=api.mutations.length;
- await page.locator(".run-recovery").getByRole("button",{name:"从当前结果继续",exact:true}).click();await expect(input).toHaveText(/保留我的补充[\s\S]*请检查当前会话目录/);expect(api.mutations).toHaveLength(before);
+test("stopping a task preserves the draft without recovery controls",async({page,api})=>{
+ const input=await start(page);await input.fill("保留我的补充");api.conversation!.run_status="cancelled";await page.reload();await expect(page.locator(".composer-status")).toHaveText("已停止");
+ await expect(page.getByRole("button",{name:/重试原任务|从当前结果继续/})).toHaveCount(0);await expect(input).toHaveText("保留我的补充");
 });
 test("focused reading preserves errors and detailed mode shows every call",async({page,context,api},info)=>{
  await start(page);const make=(id:number,type:string,payload:Record<string,unknown>={})=>({id,type,payload,run_id:"fixture-run",conversation_id:conversationId,created_at:new Date().toISOString()});

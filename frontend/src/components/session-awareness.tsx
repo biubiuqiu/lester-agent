@@ -49,9 +49,9 @@ export function useSessionRecap(storageKey: string, messages: Message[], events:
   return { open, available, enabled, show, close: () => { setOpen(false); setAvailable(false); }, toggle: (value: boolean) => { setEnabled(value); updateView(storageKey, { recap: { ...readView(storageKey).recap, enabled: value } }); } };
 }
 
-export function SessionAwareness({ messages, events, references, attachmentNames, fileReference, recap, status, onPrepare, recoverable, working }: {
+export function SessionAwareness({ messages, events, references, attachmentNames, fileReference, recap, status, working }: {
   messages: Message[]; events: RunEvent[]; references: ContextReference[]; attachmentNames: string[]; fileReference: string | null;
-  recap: ReturnType<typeof useSessionRecap>; status: string; onPrepare: (text: string) => void; recoverable: boolean; working: boolean;
+  recap: ReturnType<typeof useSessionRecap>; status: string; working: boolean;
 }) {
   const t = useT(), [contextOpen, setContextOpen] = useState(false);
   const recapButton = useRef<HTMLButtonElement>(null), contextButton = useRef<HTMLButtonElement>(null);
@@ -82,7 +82,7 @@ export function SessionAwareness({ messages, events, references, attachmentNames
       {user ? <><small>{t("最近目标")}</small><p>{recapExcerpt(user.content, 160)}</p></> : <p>{t("暂无可回顾的消息")}</p>}
       {reply ? <><small>{t("最近回复")}</small><p>{recapExcerpt(reply.content)}</p></> : null}
       {files.length ? <div className="recap-files"><small>{t("近期文件更新")}</small>{files.map(file => <ContentButton type="button" key={file.path} onClick={() => workspace.open(file, "preview")}>{file.path}</ContentButton>)}</div> : null}
-      <div className="recap-actions">{workspace.files.length ? <ContentButton type="button" onClick={() => { workspace.setPanelTab("files"); workspace.setPanelOpen(true); }}>{t("文件")}</ContentButton> : null}{recoverable ? <ContentButton type="button" onClick={() => onPrepare(t("请检查当前会话目录里已经产生的结果，从上次中断处继续；不要重复已经成功完成的步骤。"))}>{t("从当前结果继续")}</ContentButton> : null}</div>
+      <div className="recap-actions">{workspace.files.length ? <ContentButton type="button" onClick={() => { workspace.setPanelTab("files"); workspace.setPanelOpen(true); }}>{t("文件")}</ContentButton> : null}</div>
       <p className="recap-note">{t("回顾不会执行任务，也不会批准操作。")}</p>
       <CheckboxInput className="recap-preference" label={t("自动回顾")} value={recap.enabled} onChange={value => recap.toggle(value)} />
       <p className="recap-note">{t("离开两分钟后有新进展时显示；正在编写草稿时不自动展开。")}</p>

@@ -34,7 +34,7 @@ func (r *Runner) prepareContext(ctx context.Context, run Run, client modelruntim
 		if err != nil {
 			return request, err
 		}
-		if before.ShouldCompact && !disabled {
+		if before.ShouldCompact && toolcontext.CurrentTurnStart(request.Messages) > 0 && !disabled {
 			next, compactErr := r.compactContext(ctx, run, client, state.Request, checkpoint, &estimator, before)
 			if ctx.Err() != nil {
 				return request, ctx.Err()

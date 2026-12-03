@@ -27,11 +27,12 @@ type Turn struct {
 }
 
 type Result struct {
-	Turn         Turn
-	Text         string
-	Calls        []modelruntime.ToolCall
-	CallsByIndex map[int]*modelruntime.ToolCall
-	Usage        *modelruntime.NormalizedUsage
+	reasoningContent *string
+	Turn             Turn
+	Text             string
+	Calls            []modelruntime.ToolCall
+	CallsByIndex     map[int]*modelruntime.ToolCall
+	Usage            *modelruntime.NormalizedUsage
 }
 
 // Hooks execute synchronously and in transcript order. A tool failure becomes a
@@ -148,6 +149,8 @@ func Run(ctx context.Context, client modelruntime.Client, request modelruntime.R
 				return state, err
 			}
 		}
+		// Attach the provider continuation only after saving the public message.
+		assistant.ReasoningContent = result.reasoningContent
 		state.Request.Messages = append(state.Request.Messages, assistant)
 		if len(result.Calls) == 0 {
 			if hooks.Complete != nil {
@@ -232,7 +235,8 @@ func flushPartial(ctx context.Context, flush func(context.Context)) {
 
 func consumeStream(ctx context.Context, turn Turn, stream <-chan modelruntime.Event, delta func(context.Context, string)) (Result, error, func(context.Context)) {
 	result := Result{Turn: turn, CallsByIndex: map[int]*modelruntime.ToolCall{}}
-	var text, pending strings.Builder
+	var text, pending, reasoning strings.Builder
+	var hasReasoning bool
 	flush := func(eventCtx context.Context) {
 		if pending.Len() == 0 {
 			return
@@ -254,6 +258,10 @@ func consumeStream(ctx context.Context, turn Turn, stream <-chan modelruntime.Ev
 		select {
 		case event, open = <-stream:
 			if !open {
+				if hasReasoning {
+					value := reasoning.String()
+					result.reasoningContent = &value
+				}
 				result.Text = text.String()
 				return result, nil, flush
 			}
@@ -270,6 +278,10 @@ func consumeStream(ctx context.Context, turn Turn, stream <-chan modelruntime.Ev
 		if event.Err != nil {
 			result.Text = text.String()
 			return result, event.Err, flush
+		}
+		if event.ReasoningDelta != nil {
+			hasReasoning = true
+			reasoning.WriteString(*event.ReasoningDelta)
 		}
 		if event.Delta != "" {
 			text.WriteString(event.Delta)

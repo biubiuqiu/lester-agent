@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/biubiuqiu/lester-agent/backend/internal/harness"
 	modelruntime "github.com/biubiuqiu/lester-agent/backend/internal/model/runtime"
 	"github.com/biubiuqiu/lester-agent/backend/internal/toolcontext"
 )
@@ -55,12 +56,12 @@ func TestOpenAICompatibleStream(t *testing.T) {
 }
 
 func TestOpenAIPayloadOmitsUnsetMaxTokens(t *testing.T) {
-	payload := openAIPayload(modelruntime.Request{Model: "test-model"})
+	payload := (&httpClient{}).openAIPayload(modelruntime.Request{Model: "test-model"})
 	if _, ok := payload["max_tokens"]; ok {
 		t.Fatalf("unset max_tokens must be omitted: %#v", payload)
 	}
 
-	payload = openAIPayload(modelruntime.Request{Model: "test-model", MaxTokens: 8192})
+	payload = (&httpClient{}).openAIPayload(modelruntime.Request{Model: "test-model", MaxTokens: 8192})
 	if payload["max_tokens"] != 8192 {
 		t.Fatalf("explicit max_tokens = %#v", payload["max_tokens"])
 	}
@@ -174,7 +175,7 @@ func TestStructuredReviewSchemaIsSentAndNeverSilentlyRetried(t *testing.T) {
 			}
 		})
 	}
-	for _, payload := range []map[string]any{openAIPayload(modelruntime.Request{}), anthropicPayload(modelruntime.Request{}, "")} {
+	for _, payload := range []map[string]any{(&httpClient{}).openAIPayload(modelruntime.Request{}), anthropicPayload(modelruntime.Request{}, "")} {
 		if payload["response_format"] != nil || payload["output_config"] != nil {
 			t.Fatal("ordinary Agent request received a review schema")
 		}
@@ -207,7 +208,7 @@ func TestRestoredToolMessagesConvertToProviderProtocols(t *testing.T) {
 		{Role: "assistant", Content: "reading", ToolCalls: []modelruntime.ToolCall{{ID: "read-1", Name: "read", Arguments: json.RawMessage(`{"file_path":"x"}`)}}},
 		{Role: "tool", ToolCallID: "read-1", Content: `{"content":"     1\thello"}`},
 	}}
-	openAI := openAIPayload(request)["messages"].([]map[string]any)
+	openAI := (&httpClient{}).openAIPayload(request)["messages"].([]map[string]any)
 	if openAI[3]["tool_call_id"] != "read-1" || openAI[3]["content"] != request.Messages[2].Content {
 		t.Fatalf("OpenAI payload=%#v", openAI)
 	}
@@ -224,7 +225,7 @@ func TestImageToolResultUsesVisionContentParts(t *testing.T) {
 		{Role: "assistant", Content: "", ToolCalls: []modelruntime.ToolCall{{ID: "read-image", Name: "read", Arguments: json.RawMessage(`{"file_path":"photo.png"}`)}}},
 		{Role: "tool", ToolCallID: "read-image", Content: raw},
 	}}
-	openAI := openAIPayload(request)["messages"].([]map[string]any)
+	openAI := (&httpClient{}).openAIPayload(request)["messages"].([]map[string]any)
 	if len(openAI) != 3 || openAI[1]["role"] != "tool" || openAI[1]["content"] != `Read image file "photo.png" (image/png, 3 bytes).` {
 		t.Fatalf("OpenAI image payload = %#v", openAI)
 	}
@@ -258,12 +259,13 @@ func TestProjectedToolContextConvertsToProviderProtocols(t *testing.T) {
 			modelruntime.Message{Role: "tool", ToolCallID: id, Content: `{"content":"original source"}`},
 		)
 	}
+	history = append(history, modelruntime.Message{Role: "assistant", Content: "Inspection complete."}, modelruntime.Message{Role: "user", Content: "Continue with the next task."})
 	projection, err := toolcontext.Build(history)
 	if err != nil {
 		t.Fatal(err)
 	}
 	request := modelruntime.Request{Messages: projection.Messages}
-	for name, payload := range map[string]map[string]any{"openai": openAIPayload(request), "anthropic": anthropicPayload(request, ""), "vertex": anthropicPayload(request, "vertex")} {
+	for name, payload := range map[string]map[string]any{"openai": (&httpClient{}).openAIPayload(request), "anthropic": anthropicPayload(request, ""), "vertex": anthropicPayload(request, "vertex")} {
 		t.Run(name, func(t *testing.T) {
 			calls, results, references := 0, 0, 0
 			for _, message := range payload["messages"].([]map[string]any) {
@@ -319,5 +321,75 @@ func TestAnthropicStream(t *testing.T) {
 	first := <-events
 	if first.Err != nil || first.Delta != "hello" {
 		t.Fatalf("first event = %#v", first)
+	}
+}
+
+// DeepSeek's reasoning state belongs to the original assistant message even
+// after a long chain of tool calls. None of the current turn is summarized.
+func TestDeepSeekToolLoopPreservesCurrentTurnAndPrivateState(t *testing.T) {
+	const exchanges = toolcontext.RecentFullToolExchanges + 1
+	turn := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		turn++
+		var payload struct{ Messages []map[string]any }
+		if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+			t.Error(err)
+			return
+		}
+		assistantIndex := 0
+		for _, msg := range payload.Messages {
+			if msg["role"] != "assistant" {
+				continue
+			}
+			assistantIndex++
+			if msg["reasoning_content"] != fmt.Sprintf("private-%d", assistantIndex) {
+				t.Errorf("turn %d: missing private state for assistant %d", turn, assistantIndex)
+			}
+		}
+		w.Header().Set("Content-Type", "text/event-stream")
+		if turn <= exchanges {
+			fmt.Fprint(w, "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"private-\"}}]}\n\n")
+			fmt.Fprintf(w, "data: {\"choices\":[{\"delta\":{\"reasoning_content\":\"%d\",\"tool_calls\":[{\"index\":0,\"id\":\"id-%d\",\"function\":{\"name\":\"read\",\"arguments\":\"{\\\"file_path\\\":\\\"example.txt\\\"}\"}}]}}]}\n\n", turn, turn)
+		} else {
+			if _, full := payload.Messages[1]["tool_calls"]; !full || len(payload.Messages) != 1+2*exchanges {
+				t.Error("expected every current-turn call and result")
+			}
+			fmt.Fprint(w, "data: {\"choices\":[{\"delta\":{\"content\":\"done\"}}]}\n\n")
+		}
+		fmt.Fprint(w, "data: [DONE]\n\n")
+	}))
+	defer server.Close()
+	client := newOpenAIHTTPClient(ClientSpec{}, "https://api.deepseek.com/chat/completions", nil).(*httpClient)
+	client.endpoint = server.URL
+	var visible strings.Builder
+	state, err := harness.Run(context.Background(), client, modelruntime.Request{
+		Messages: []modelruntime.Message{{Role: "user", Content: "Read the example."}},
+		Tools:    []modelruntime.Tool{{Name: "read"}},
+	}, harness.Hooks{
+		PrepareTurn: func(_ context.Context, state *harness.State) (modelruntime.Request, error) {
+			req := state.Request
+			projection, err := toolcontext.Build(req.Messages)
+			req.Messages = projection.Messages
+			return req, err
+		},
+		Assistant: func(_ context.Context, _ harness.Result, message modelruntime.Message) (modelruntime.Message, error) {
+			if message.ReasoningContent != nil {
+				t.Error("private state reached the transcript hook")
+			}
+			return message, nil
+		},
+		Delta: func(_ context.Context, text string) { visible.WriteString(text) },
+		ExecuteTool: func(context.Context, modelruntime.ToolCall) (any, error) {
+			return map[string]any{"content": "example"}, nil
+		},
+	})
+	if err != nil || turn != exchanges+1 || visible.String() != "done" {
+		t.Fatalf("turns=%d public output=%q err=%v", turn, visible.String(), err)
+	}
+	for _, surface := range []any{state.Request.Messages, (&httpClient{}).openAIPayload(state.Request)} {
+		data, err := json.Marshal(surface)
+		if err != nil || strings.Contains(string(data), "private-") {
+			t.Fatal("private state escaped its provider request")
+		}
 	}
 }

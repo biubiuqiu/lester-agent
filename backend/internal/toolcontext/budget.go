@@ -87,6 +87,9 @@ func EstimateInput(request modelruntime.Request) int {
 		tokens += 12 + textTokens(tool.Name) + textTokens(tool.Description) + textTokens(string(schema))
 	}
 	for _, message := range request.Messages {
+		if len(request.Tools) > 0 && message.ReasoningContent != nil {
+			tokens += textTokens(*message.ReasoningContent)
+		}
 		tokens += 12 + textTokens(message.Role) + textTokens(message.ToolCallID)
 		content, images := visionContent(message)
 		tokens += textTokens(content) + images*4096

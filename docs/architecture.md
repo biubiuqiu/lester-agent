@@ -202,7 +202,7 @@ Before every model iteration, the runtime derives a read-only projection of comp
 
 | State | Default rule | Model input |
 | --- | --- | --- |
-| FULL | Latest 10 individual ToolExchanges and the entire latest unobserved batch | Original arguments and complete model-visible results |
+| FULL | Every exchange in the current task, the latest 10 individual ToolExchanges and the entire latest unobserved batch | Original arguments and complete model-visible results |
 | REFERENCE | Older reads, edits, writes, ordinary successful Bash calls, background tasks | Historical execution/file/range/command/exit-code/task-log references |
 | EVICTED | Consumed low-value successes from an exact allowlist | Call/result pair omitted; assistant prose retained |
 

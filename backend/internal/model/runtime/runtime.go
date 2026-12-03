@@ -7,11 +7,13 @@ import (
 
 type Message struct {
 	Role, Content string
-	ToolCallID    string     `json:"tool_call_id,omitempty"`
-	ToolCalls     []ToolCall `json:"tool_calls,omitempty"`
-	RunID         string     `json:"-"` // Local transcript provenance, never a provider wire field.
-	MessageID     string     `json:"-"`
-	Seq           int64      `json:"-"`
+	// Private provider state for the current run; never part of the saved transcript.
+	ReasoningContent *string    `json:"-"`
+	ToolCallID       string     `json:"tool_call_id,omitempty"`
+	ToolCalls        []ToolCall `json:"tool_calls,omitempty"`
+	RunID            string     `json:"-"` // Local transcript provenance, never a provider wire field.
+	MessageID        string     `json:"-"`
+	Seq              int64      `json:"-"`
 }
 
 type Tool struct {
@@ -50,6 +52,7 @@ type JSONSchema struct {
 type Event struct {
 	Type            string
 	Delta           string
+	ReasoningDelta  *string `json:"-"`
 	ToolCall        *ToolCall
 	ToolCalls       []*ToolCall
 	Usage           map[string]int

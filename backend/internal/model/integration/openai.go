@@ -46,7 +46,9 @@ func newOpenAIHTTPClient(spec ClientSpec, endpoint string, headers map[string]st
 	if headers != nil {
 		apiKey = ""
 	}
-	return &httpClient{protocol: "openai", endpoint: endpoint, apiKey: apiKey, headers: headers}
+	u, err := url.Parse(endpoint)
+	deepSeek := err == nil && u.Scheme == "https" && strings.EqualFold(u.Hostname(), "api.deepseek.com")
+	return &httpClient{protocol: "openai", endpoint: endpoint, apiKey: apiKey, headers: headers, deepSeek: deepSeek}
 }
 
 func EnsureEndpointPath(endpoint, suffix string) string {

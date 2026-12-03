@@ -166,15 +166,14 @@ test("partial attachment failure retries only the missing upload before explicit
   expect(sent[1].body.attachment_ids).toEqual(["upload-saved.txt", "upload-retry.txt"]);
 });
 
-test("recovery instructions append to the current draft without sending or replacing it", async ({ page, api }) => {
+test("a failed run shows one compact status and preserves the draft", async ({ page, api }) => {
   await start(page, api);
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill("保留我刚写的新要求");
   api.failRun();
-  await page.getByRole("button", { name: "从当前结果继续", exact: true }).click();
-  await expect(input).toHaveText("保留我刚写的新要求\n\n请检查当前会话目录里已经产生的结果，从上次中断处继续；不要重复已经成功完成的步骤。");
-  await expect(input).toBeFocused();
-  await expect(page.getByText("恢复指令已添加到草稿，请确认后发送。", { exact: true })).toBeVisible();
+  await expect(page.locator(".run-failure-mark")).toHaveText(/运行失败/);
+  await expect(page.getByRole("button", { name: /重试原任务|从当前结果继续/ })).toHaveCount(0);
+  await expect(input).toHaveText("保留我刚写的新要求");
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
 });
 

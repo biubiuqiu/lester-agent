@@ -1,16 +1,11 @@
 "use client";
 import { ContentButton } from "@/components/action-button";
-import { T, useT } from "@/components/i18n";
+import { useT } from "@/components/i18n";
 import { Button } from "@astryxdesign/core/Button";
 import { Toast } from "@astryxdesign/core/Toast";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
-import { Card } from "@astryxdesign/core/Card";
 import { ChatSystemMessage } from "@astryxdesign/core/Chat";
-import { CodeBlock } from "@astryxdesign/core/CodeBlock";
-import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { Spinner } from "@astryxdesign/core/Spinner";
-import { Text } from "@astryxdesign/core/Text";
-import { AlertCircle, ArrowRight, RotateCcw } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { ConversationRunStatus } from "@/lib/api";
 import { activityLabel } from "@/lib/activity-label";
@@ -74,26 +69,6 @@ export function AgentActivityIndicator({ agent, state, runId, events }: { agent:
     <ChatSystemMessage className="agent-activity-indicator" icon={<Spinner size="sm" shade="subtle" aria-hidden />}>
       <span role="status">{label}</span>{" · "}<span aria-label={t("{0} 任务耗时", [agent])}>{elapsed}</span>
     </ChatSystemMessage>
-  );
-}
-
-export function RunFailureRecovery({ reason, lastPrompt, onPrepare, stopped }: { reason: string; lastPrompt?: string; onPrepare: (content: string) => void; stopped?: boolean }) {
-  const t = useT();
-
-  const retryPrompt = lastPrompt?.trim();
-  const continuePrompt = t("请检查当前会话目录里已经产生的结果，从上次中断处继续；不要重复已经成功完成的步骤。");
-  return (
-    <Card variant="muted" className="run-recovery" role="region" aria-label={t("任务恢复选项")}>
-      <Text type="supporting" weight="semibold"><span className="tool-activity-label"><AlertCircle size={15} aria-hidden />{t(stopped ? "已停止" : "这次任务没有完成")}</span></Text>
-      <Text type="supporting"><T>{"先检查现有结果，再决定是否继续；重试可能重复已执行的操作。"}</T></Text>
-      <Collapsible defaultIsOpen={false} trigger={t("查看原因")}>
-        <CodeBlock code={reason} title={t("错误详情")} size="sm" width="100%" hasLanguageLabel={false} hasLineNumbers={false} maxHeight={180} />
-      </Collapsible>
-      <div className="run-recovery-actions">
-        {retryPrompt ? <ContentButton type="button" onClick={() => onPrepare(retryPrompt)} title={t("填入输入框，确认后再发送")}><RotateCcw /><T>{"重试原任务"}</T></ContentButton> : null}
-        <ContentButton type="button" onClick={() => onPrepare(continuePrompt)} title={t("填入输入框，确认后再发送")}><T>{"从当前结果继续"}</T><ArrowRight /></ContentButton>
-      </div>
-    </Card>
   );
 }
 

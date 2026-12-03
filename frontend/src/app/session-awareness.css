@@ -27,5 +27,4 @@
 
 .tool-call-details { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-2); padding-block: var(--spacing-1); }
 
-.run-recovery { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--spacing-2); margin-block-end: var(--spacing-2); }
-.run-recovery-actions { display: flex; flex-wrap: wrap; gap: var(--spacing-2); }
+.run-failure-mark { display: inline-flex; align-items: center; gap: 6px; color: var(--lester-color-danger); font-size: 12px; line-height: 1.5; }
