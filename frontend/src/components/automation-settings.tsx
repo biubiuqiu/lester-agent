@@ -5,13 +5,14 @@ import { Banner } from "@astryxdesign/core/Banner";
 
 import { DropdownMenu, DropdownMenuItem } from "@astryxdesign/core/DropdownMenu";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
-import { NativeSelect } from "@/components/ui/native-select";
+import { Selector } from "@astryxdesign/core/Selector";
+import { FormLayout } from "@astryxdesign/core/FormLayout";
 import { DateTimeInput, type ISODateTimeString } from "@astryxdesign/core/DateTimeInput";
 import { TimeInput, type ISOTimeString } from "@astryxdesign/core/TimeInput";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
-import { FormField, FormTextInput, FormTextArea } from "@/components/form-field";
+import { FormTextInput, FormTextArea } from "@/components/form-field";
 import { ActionButton, ContentButton } from "@/components/action-button";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -115,8 +116,9 @@ function AutomationEditor({item,projects,models,agents,onSaved,onClose}:{item:Au
  const change=<K extends keyof AutomationConfig>(key:K,value:AutomationConfig[K])=>setConfig(old=>({...old,[key]:value}));
  const needsTime = config.kind === "schedule" &&
    (cadence === "once" ? !date : (cadence === "daily" || cadence === "weekly") && !clock);
+ const missingSelection = !projects.some(project => project.id === config.project_id) || !models.some(model => model.id === config.model_deployment_id);
  const submit=async(event:FormEvent)=>{
-  event.preventDefault();if(mutation.current || needsTime)return;mutation.current=true;setPending(true);setError("");
+  event.preventDefault();if(mutation.current || needsTime || missingSelection)return;mutation.current=true;setPending(true);setError("");
   try{const [hour,minute]=clock.split(":");const cron=cadence==="daily"?`${Number(minute)} ${Number(hour)} * * *`:cadence==="weekly"?`${Number(minute)} ${Number(hour)} * * ${weekday}`:config.cron;
    const payload={...config,cron:config.kind==="webhook"||cadence==="once"?"":cron,run_at:config.kind==="schedule"&&cadence==="once"?new Date(date).toISOString():null,timezone:cadence==="once"?zone:config.timezone};
    const result=await automations.save(id,payload,saved?.revision||0);setSaved(result.automation);onSaved(result.automation);if(result.secret){setSecret(result.secret);}else onClose();
@@ -124,25 +126,34 @@ function AutomationEditor({item,projects,models,agents,onSaved,onClose}:{item:Au
  };
  const rotate=async()=>{if(!saved||mutation.current)return;mutation.current=true;setPending(true);setError("");try{const result=await automations.rotate(saved);setSaved(result.automation);onSaved(result.automation);setSecret(result.secret);setConfirmRotate(false);}catch(reason){setError(reason instanceof ApiError?reason.message:"操作结果未确认，请刷新后检查。");}finally{mutation.current=false;setPending(false);}};
  return <AutomationDialog title={t(item?"编辑自动任务":"新建自动任务")} onClose={()=>{if(!pending)onClose();}}>
-  {secret&&saved?<><WebhookInstructions item={saved} secret={secret}/><div className="automation-actions"><ContentButton type="button" className="primary" onClick={onClose}>{t("完成")}</ContentButton></div></>:<form onSubmit={event=>void submit(event)}>
-   <fieldset disabled={pending}>
+  {secret&&saved?<><WebhookInstructions item={saved} secret={secret}/><div className="automation-actions"><ActionButton type="button" variant="primary" label={t("完成")} onClick={onClose} /></div></>:<form onSubmit={event=>void submit(event)}>
+   <fieldset disabled={pending}><FormLayout>
     <FormTextInput label={t("名称")} autoFocus required maxLength={120} value={config.name} onChange={event=>change("name",event.target.value)} />
-    <div className="automation-field-row"><FormField label={t("触发方式")}><NativeSelect disabled={Boolean(saved)} value={config.kind} onChange={event=>change("kind",event.target.value as AutomationConfig["kind"])}><option value="schedule">{t("定时触发")}</option><option value="webhook">{t("Webhook 触发")}</option></NativeSelect></FormField><FormField label={t("项目")}><NativeSelect required value={config.project_id} onChange={event=>change("project_id",event.target.value)}>{projects.map(project=><option key={project.id} value={project.id}>{project.name}</option>)}</NativeSelect></FormField></div>
+    <div className="automation-field-row"><Selector label={t("触发方式")} presentation="adaptive" value={config.kind} onChange={value => change("kind", value as AutomationConfig["kind"])}
+      isDisabled={pending || Boolean(saved)} options={[{ value: "schedule", label: t("定时触发") }, { value: "webhook", label: t("Webhook 触发") }]} />
+     <Selector label={t("项目")} presentation="adaptive" value={config.project_id} onChange={value => change("project_id", value)}
+      isDisabled={pending} isRequired hasSearch={projects.length > 6} options={projects.map(project => ({ value: project.id, label: project.name }))} /></div>
     <FormTextArea label={t("任务内容")} required rows={4} maxLength={16000} value={config.prompt} onChange={event=>change("prompt",event.target.value)} />
-    <FormField label={t("模型")}><NativeSelect required value={config.model_deployment_id} onChange={event=>change("model_deployment_id",event.target.value)}><option value="" disabled>{t("选择模型")}</option>{models.map(model=><option key={model.id} value={model.id}>{model.name}</option>)}</NativeSelect></FormField>
+    <Selector label={t("模型")} presentation="adaptive" value={config.model_deployment_id} onChange={value => change("model_deployment_id", value)}
+      isDisabled={pending} isRequired placeholder={t("选择模型")} hasSearch={models.length > 6} options={models.map(model => ({ value: model.id, label: model.name }))} />
     {!models.length?<p><Link href="/app/settings/models">{t("先配置一个可用模型")}</Link></p>:null}
-    {config.kind==="schedule"?<><FormField label={t("重复")}><NativeSelect value={cadence} onChange={event=>setCadence(event.target.value)}><option value="once">{t("单次")}</option><option value="daily">{t("每天")}</option><option value="weekly">{t("每周")}</option><option value="cron">{t("高级 Cron")}</option></NativeSelect></FormField>
+    {config.kind==="schedule"?<><Selector label={t("重复")} presentation="adaptive" value={cadence} onChange={setCadence}
+      isDisabled={pending} options={[{ value: "once", label: t("单次") }, { value: "daily", label: t("每天") }, { value: "weekly", label: t("每周") }, { value: "cron", label: t("高级 Cron") }]} />
      {cadence==="once"?<DateTimeInput label={t("执行时间（本地时间）")} isDisabled={pending} presentation="native" value={date ? date as ISODateTimeString : undefined} onChange={value=>setDate(value || "")} />:<>
       <div className="automation-field-row">{cadence==="cron"?<FormTextInput label={t("Cron 表达式")} required maxLength={100} value={config.cron} placeholder="0 9 * * 1-5" onChange={event=>change("cron",event.target.value)} />:<TimeInput label={t("时间")} isDisabled={pending} presentation="native" value={clock ? clock as ISOTimeString : undefined} onChange={value=>setClock(value || "")} />}
-       {cadence==="weekly"?<FormField label={t("星期")}><NativeSelect value={weekday==="*"?"1":weekday} onChange={event=>setWeekday(event.target.value)}>{["星期日","星期一","星期二","星期三","星期四","星期五","星期六"].map((day,index)=><option key={day} value={index}>{t(day)}</option>)}</NativeSelect></FormField>:null}
+       {cadence==="weekly"?<Selector label={t("星期")} presentation="adaptive" value={weekday === "*" ? "1" : weekday} onChange={setWeekday}
+      isDisabled={pending} options={["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"].map((day, index) => ({ value: String(index), label: t(day) }))} />:null}
       </div><FormTextInput label={t("时区")} required list={zoneID} maxLength={100} value={config.timezone} onChange={event=>change("timezone",event.target.value)}/><datalist id={zoneID}>{[zone,"UTC","Asia/Shanghai","Asia/Tokyo","Asia/Seoul","Europe/Paris","Europe/Madrid","America/New_York"].filter((value,index,all)=>all.indexOf(value)===index).map(value=><option key={value} value={value}/>)}</datalist>
       {cadence==="cron"?<small>{t("五段格式：分钟 小时 日 月 星期；最小间隔一分钟。")}</small>:null}</>}</>:null}
-    <Collapsible className="automation-advanced" defaultIsOpen={false} trigger={<>{t("Agent 和权限")}</>}><FormField label="Agent"><NativeSelect value={config.agent_slug} onChange={event=>change("agent_slug",event.target.value)}>{agents.map(agent=><option key={agent.slug} value={agent.slug}>{agent.name}</option>)}</NativeSelect></FormField><FormField label={t("权限设置")}><NativeSelect value={config.permission_mode} onChange={event=>change("permission_mode",event.target.value as AutomationConfig["permission_mode"])}><option value="standard">{t("默认权限")}</option><option value="auto">{t("自动审批")}</option><option value="full">{t("完全访问权限")}</option></NativeSelect></FormField><small>{t(config.permission_mode==="full"?"在已授权的 Computer 内执行，无需逐次确认。":"需要确认或回答时，任务会等待你在会话中处理。")}</small></Collapsible>
+    <Collapsible className="automation-advanced" defaultIsOpen={false} trigger={<>{t("Agent 和权限")}</>}><Selector label="Agent" presentation="adaptive" value={config.agent_slug} onChange={value => change("agent_slug", value)}
+      isDisabled={pending} options={agents.map(agent => ({ value: agent.slug, label: agent.name }))} />
+     <Selector label={t("权限设置")} presentation="adaptive" value={config.permission_mode} onChange={value => change("permission_mode", value as AutomationConfig["permission_mode"])}
+      isDisabled={pending} options={[{ value: "standard", label: t("默认权限") }, { value: "auto", label: t("自动审批") }, { value: "full", label: t("完全访问权限") }]} /><small>{t(config.permission_mode==="full"?"在已授权的 Computer 内执行，无需逐次确认。":"需要确认或回答时，任务会等待你在会话中处理。")}</small></Collapsible>
     <CheckboxInput className="automation-checkbox" label={t("启用此自动任务")} value={config.enabled} onChange={value => change("enabled", value)} />
     <small>{t("暂停会取消尚未开始的触发。已进入会话的任务需要在会话中停止。")}</small>
-   </fieldset>
+   </FormLayout></fieldset>
    {saved?.kind==="webhook"?<Collapsible className="automation-connection" defaultIsOpen={false} trigger={<>{t("连接说明")}</>}><WebhookInstructions item={saved}/>{confirmRotate?<div><p>{t("重置后旧密钥立即失效，已接收的事件保留。")}</p><ContentButton type="button" disabled={pending} onClick={()=>void rotate()}>{t("确认重置密钥")}</ContentButton><ContentButton type="button" disabled={pending} onClick={()=>setConfirmRotate(false)}>{t("取消")}</ContentButton></div>:<ContentButton type="button" disabled={pending} onClick={()=>setConfirmRotate(true)}>{t("重置密钥")}</ContentButton>}</Collapsible>:null}
-   <div className="automation-actions"><ContentButton type="button" disabled={pending} onClick={onClose}>{t("取消")}</ContentButton><ContentButton type="submit" className="primary" disabled={pending||!models.length}>{t(pending?"正在保存…":"保存")}</ContentButton></div>
+   <div className="automation-actions"><ContentButton type="button" disabled={pending} onClick={onClose}>{t("取消")}</ContentButton><ActionButton type="submit" variant="primary" isLoading={pending} isDisabled={pending || missingSelection} label={t(pending ? "正在保存…" : "保存")} /></div>
   </form>}
   {error?<Banner className="settings-error" status="error" role="alert" title={t(error)} />:null}
  </AutomationDialog>;

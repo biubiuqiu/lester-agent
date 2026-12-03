@@ -16,7 +16,9 @@
 .agent-options summary span { margin-left: 8px; color: var(--lester-color-brand-text); font-size: 12px; }
 .model-ready { margin: 0 0 24px; }
 .model-setup-grid { grid-template-columns: minmax(0, 1fr); }
-.model-setup-grid .settings-card { max-width: 680px; }
+.model-setup-form { min-width: 0; }
+.model-setup-grid .model-setup-form { max-width: 680px; }
+.model-setup-form footer { display: flex; justify-content: flex-end; }
 .model-setup-steps { flex: 1; min-width: 0; margin-block-end: 24px; }
 .model-setup-navigation { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .model-setup-navigation > .text-button { min-height: 44px; padding: 0; font-size: 13px; }
@@ -44,7 +46,7 @@
 .model-advanced { border-top: 1px solid var(--lester-color-border); padding-top: 12px; }
 .model-advanced-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
 .model-advanced-label small { color: var(--lester-color-text-muted); }
-.model-advanced .field { margin-top: 14px; }
+.model-advanced .astryx-form-layout { padding-block-start: var(--spacing-3); }
 .message-file-link { border: 0; border-radius: 4px; padding: 0; background: transparent; color: var(--lester-color-brand-text); font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 .message-file-link:focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: 3px; }
 @media (max-width: 700px) {

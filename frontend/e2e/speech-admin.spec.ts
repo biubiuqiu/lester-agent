@@ -1,3 +1,4 @@
+import { speechService } from "../src/lib/speech-providers";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test as base, expect, type BrowserContext } from "@playwright/test";
@@ -43,7 +44,8 @@ test("speech configuration preserves masked keys, requires a new provider key an
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("语音配置已保存");
   expect(writes[1].credential).toBeUndefined();
-  await page.getByLabel("转写服务", { exact: true }).selectOption("elevenlabs");
+  await page.getByRole("combobox", { name: "转写服务", exact: true }).click();
+  await page.getByRole("option", { name: "ElevenLabs Scribe", exact: true }).click();
   await expect(page.getByLabel("转写模型", { exact: true })).toHaveValue("scribe_v2");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.locator(".speech-admin").getByRole("alert")).toContainText("开启语音输入前，请填写服务商、模型和密钥。");
@@ -124,7 +126,8 @@ for (const service of [
     const writes = await configure(context, { ...initial(), enabled: true, has_credential: true });
     await page.goto("/admin/speech");
     await page.getByLabel("API 密钥", { exact: true }).fill("fixture-key-for-previous-service");
-    await page.getByLabel("转写服务", { exact: true }).selectOption(service.id);
+    await page.getByRole("combobox", { name: "转写服务", exact: true }).click();
+    await page.getByRole("option", { name: speechService(service.id)!.label, exact: true }).click();
     await expect(page.getByLabel("转写模型", { exact: true })).toHaveValue(service.model);
     await expect(page.getByLabel("API 密钥", { exact: true })).toHaveValue("");
     await expect(page.getByLabel("API 密钥", { exact: true })).toHaveAttribute("placeholder", "输入服务商 API 密钥");
@@ -142,7 +145,7 @@ for (const service of [
     await expect(page.getByRole("status")).toContainText("语音配置已保存");
     expect(writes[0]).toMatchObject({ provider: service.provider, endpoint: service.endpoint, model_id: "my-provider-model", credential: `fixture-${service.id}-secret` });
     await page.reload();
-    await expect(page.getByLabel("转写服务", { exact: true })).toHaveValue(service.id);
+    await expect(page.getByRole("combobox", { name: "转写服务", exact: true })).toContainText(speechService(service.id)!.label);
     await expect(page.getByLabel("转写模型", { exact: true })).toHaveValue("my-provider-model");
     await expect(page.getByLabel("API 密钥", { exact: true })).toHaveValue("");
     await expect(page.getByLabel("API 密钥", { exact: true })).toHaveAttribute("placeholder", "已保存密钥，留空保留");
@@ -158,17 +161,17 @@ for (const service of [
 test("a custom compatible endpoint stays custom after saving and returning", async ({ page, context }) => {
   const writes = await configure(context, { ...initial(), enabled: true, has_credential: true, endpoint: "https://api.groq.com/openai/v1", model_id: "whisper-large-v3" });
   await page.goto("/admin/speech");
-  await expect(page.getByLabel("转写服务", { exact: true })).toHaveValue("groq");
+  await expect(page.getByRole("combobox", { name: "转写服务", exact: true })).toContainText("Groq Whisper");
   await page.getByText("高级设置", { exact: true }).click();
   await page.getByLabel("接口基础地址", { exact: true }).fill("https://asr.example.test/v1");
-  await expect(page.getByLabel("转写服务", { exact: true })).toHaveValue("openai");
+  await expect(page.getByRole("combobox", { name: "转写服务", exact: true })).toContainText("OpenAI 兼容接口");
   await expect(page.getByLabel("转写模型", { exact: true })).toHaveValue("whisper-large-v3");
   await page.getByLabel("API 密钥", { exact: true }).fill("fixture-custom-relay-secret");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await expect(page.getByRole("status")).toContainText("语音配置已保存");
   expect(writes[0]).toMatchObject({ provider: "openai", endpoint: "https://asr.example.test/v1", model_id: "whisper-large-v3", credential: "fixture-custom-relay-secret" });
   await page.reload();
-  await expect(page.getByLabel("转写服务", { exact: true })).toHaveValue("openai");
+  await expect(page.getByRole("combobox", { name: "转写服务", exact: true })).toContainText("OpenAI 兼容接口");
   await expect(page.getByLabel("转写模型", { exact: true })).toHaveValue("whisper-large-v3");
   await page.getByText("高级设置", { exact: true }).click();
   await expect(page.getByLabel("接口基础地址", { exact: true })).toHaveValue("https://asr.example.test/v1");
@@ -185,11 +188,13 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
     await expect(page.getByRole("heading", { name: t("语音输入"), exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: t("语音输入"), exact: true })).toHaveAttribute("aria-current", "page");
-    const service = page.getByLabel(t("转写服务"), { exact: true });
-    await expect(service.locator("option")).toHaveCount(6);
+    await page.getByRole("combobox", { name: t("转写服务"), exact: true }).click();
+    const service = page.getByRole("listbox");
+    await expect(service.getByRole("option")).toHaveCount(6);
     for (const label of ["OpenAI 兼容接口", "Groq Whisper", "Together Whisper", "ElevenLabs Scribe", "Deepgram Nova", "Mistral Voxtral"]) {
       await expect(service.getByRole("option", { name: t(label), exact: true })).toHaveCount(1);
     }
+    await service.getByRole("option", { name: t("OpenAI 兼容接口"), exact: true }).click();
     await expect(page.locator(".speech-admin")).toContainText(t("模型和语言范围以服务商支持为准。"));
     await expect(page.getByLabel(t("转写模型"), { exact: true })).toHaveValue("gpt-4o-transcribe");
     await page.getByLabel(t("转写模型"), { exact: true }).fill("keep-model-name");

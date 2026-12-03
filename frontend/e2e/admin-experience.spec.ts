@@ -81,7 +81,7 @@ test("model save notices follow language changes without resetting the next mode
   await page.locator(".language-trigger").click(); await page.getByRole("menuitemradio", { name: /Français/ }).click();
   await expect(page.getByRole("status")).toHaveText(french("连接已保存。接下来添加你要使用的模型。"));
   await expect(model).toHaveValue("keep-my-model-id");
-  await expect(page.locator('select[name="connection"]')).toContainText("Keep My Connection Name");
+  await expect(page.getByRole("combobox", { name: french("连接"), exact: true })).toContainText("Keep My Connection Name");
   expect(posts).toBe(1); expect(api.mutations).toEqual([]);
   await page.screenshot({ path: info.outputPath("model-save-language-switch.png") });
 });

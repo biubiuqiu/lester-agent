@@ -2,9 +2,10 @@
 import { Banner } from "@astryxdesign/core/Banner";
 
 import { Collapsible } from "@astryxdesign/core/Collapsible";
-import { NativeSelect } from "@/components/ui/native-select";
+import { FormLayout } from "@astryxdesign/core/FormLayout";
+import { Selector } from "@astryxdesign/core/Selector";
 import { Switch } from "@astryxdesign/core/Switch";
-import { FormField, FormTextInput } from "@/components/form-field";
+import { FormTextInput } from "@/components/form-field";
 import { ActionButton } from "@/components/action-button";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -134,17 +135,18 @@ export function SpeechAdminSettings() {
         <div className="speech-admin-enable"><Switch label={t("启用语音输入")} description={t("用户录音转写为可编辑草稿，确认发送后才开始任务。")}
           labelPosition="start" labelSpacing="spread" width="100%" value={draft.enabled} isDisabled={loading || saving}
           onChange={enabled => { setDraft({ ...draft, enabled }); setNotice(""); }} /></div>
-        <div className="speech-admin-fields">
-          <FormField className="field" label={t("转写服务")}><NativeSelect aria-label={t("转写服务")} value={service.id} onChange={event => changeProvider(event.target.value)}>{speechServices.map(item => <option key={item.id} value={item.id}>{t(item.label)}</option>)}</NativeSelect></FormField>
-          <p className="admin-help">{t("模型和语言范围以服务商支持为准。")}</p>
-          <FormTextInput fieldClassName="field" label={t("转写模型")} name="speech-model" value={draft.model_id} required={draft.enabled} maxLength={200} placeholder={service.model} list={modelsId} autoComplete="off" spellCheck={false} onChange={event => { setDraft({ ...draft, model_id: event.target.value }); setNotice(""); }} />
+        <FormLayout className="speech-admin-fields">
+          <Selector label={t("转写服务")} presentation="adaptive" description={t("模型和语言范围以服务商支持为准。")}
+            value={service.id} onChange={changeProvider} isDisabled={loading || saving}
+            options={speechServices.map(item => ({ value: item.id, label: t(item.label) }))} />
+          <FormTextInput label={t("转写模型")} name="speech-model" value={draft.model_id} required={draft.enabled} maxLength={200} placeholder={service.model} list={modelsId} autoComplete="off" spellCheck={false} onChange={event => { setDraft({ ...draft, model_id: event.target.value }); setNotice(""); }} />
           <datalist id={modelsId}>{service.models.map(model => <option key={model} value={model} />)}</datalist>
-          <FormTextInput fieldClassName="field" label={t("API 密钥")} name="speech-credential" type="password" value={credential} autoComplete="new-password" spellCheck={false} maxLength={8192} disabled={loading || saving || clearCredential} placeholder={t(savedCredentialApplies ? "已保存密钥，留空保留" : "输入服务商 API 密钥")} onChange={event => { setCredential(event.target.value); setNotice(""); }} />
+          <FormTextInput label={t("API 密钥")} name="speech-credential" type="password" value={credential} autoComplete="new-password" spellCheck={false} maxLength={8192} disabled={loading || saving || clearCredential} placeholder={t(savedCredentialApplies ? "已保存密钥，留空保留" : "输入服务商 API 密钥")} onChange={event => { setCredential(event.target.value); setNotice(""); }} />
           <p className="admin-help">{t("密钥仅加密保存在服务端，不会返回浏览器。")}</p>
           {credentialScopeChanged ? <p className="speech-admin-key-notice" role="status">{t("切换服务商或接口域名后，需要重新填写密钥。")}</p> : null}
           {settings.has_credential ? <div className="speech-admin-clear">{clearCredential ? <><span>{t("已选择清除密钥，保存后生效。")}</span><ActionButton label={t("撤销清除")} variant="ghost" className="text-button" type="button" onClick={() => setClearCredential(false)} /></> : <ActionButton label={t("清除已保存的密钥")} variant="ghost" className="text-button" type="button" onClick={() => { setClearCredential(true); setCredential(""); setDraft({ ...draft, enabled: false }); setNotice(""); }} />}</div> : null}
-          <Collapsible className="speech-admin-advanced" defaultIsOpen={false} trigger={<>{t("高级设置")}</>}><FormTextInput fieldClassName="field" label={t("接口基础地址")} type="url" value={draft.endpoint} required={draft.enabled} maxLength={2048} autoComplete="off" spellCheck={false} readOnly={draft.provider !== "openai"} onChange={event => changeEndpoint(event.target.value)} /><p className="admin-help">{t(draft.provider !== "openai" ? "使用服务商官方转写接口。" : "填写 API 基础地址，不包含 /audio/transcriptions。")}</p></Collapsible>
-        </div>
+          <Collapsible className="speech-admin-advanced" defaultIsOpen={false} trigger={<>{t("高级设置")}</>}><FormTextInput label={t("接口基础地址")} type="url" value={draft.endpoint} required={draft.enabled} maxLength={2048} autoComplete="off" spellCheck={false} readOnly={draft.provider !== "openai"} onChange={event => changeEndpoint(event.target.value)} /><p className="admin-help">{t(draft.provider !== "openai" ? "使用服务商官方转写接口。" : "填写 API 基础地址，不包含 /audio/transcriptions。")}</p></Collapsible>
+        </FormLayout>
         <footer><span className="admin-help"><Mic size={14} />{t("自动识别录音语言；语音模型独立于聊天模型。")}</span><ActionButton label={t(saving ? "保存中…" : "保存")} variant="primary" type="submit" isDisabled={!dirty || conflict || loading || saving} /></footer>
       </fieldset>
     </form> : null}

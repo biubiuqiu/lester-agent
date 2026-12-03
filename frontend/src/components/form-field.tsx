@@ -23,7 +23,7 @@ export function FormTextInput({
   const [localValue, setLocalValue] = useState(() => String(defaultValue ?? ""));
   return <TextInput {...props} size={size && size < 24 ? "sm" : undefined} autoCapitalize={autoCapitalize as TextInputProps["autoCapitalize"]} hasAutoCorrect={autoCorrect ? autoCorrect === "on" : undefined} type={type as TextInputType} label={props["aria-label"] || label}
     containerClassName={fieldClassName ?? className} htmlName={name} {...{ disabled }}
-    isDisabled={disabled} isReadOnly={readOnly} hasAutoFocus={autoFocus}
+    isDisabled={disabled} isRequired={props.required} isReadOnly={readOnly} hasAutoFocus={autoFocus}
     value={value === undefined ? localValue : String(value)}
     onChange={(next, event) => {
       if (value === undefined) setLocalValue(next);
@@ -33,11 +33,11 @@ export function FormTextInput({
 
 export function FormTextArea({
   label, fieldClassName, className, value, defaultValue, autoFocus, disabled, readOnly, name, maxLength, autoCapitalize, autoCorrect, spellCheck, onChange, ...props
-}: TextAreaProps & { label: string; fieldClassName?: string } & Pick<AstryxTextAreaProps, "isLabelHidden" | "description">) {
+}: TextAreaProps & { label: string; fieldClassName?: string } & Pick<AstryxTextAreaProps, "isLabelHidden" | "description" | "status">) {
   const [localValue, setLocalValue] = useState(() => String(defaultValue ?? ""));
   return <TextArea {...props} autoCapitalize={autoCapitalize as AstryxTextAreaProps["autoCapitalize"]} hasAutoCorrect={autoCorrect ? autoCorrect === "on" : undefined} hasSpellCheck={spellCheck == null ? undefined : spellCheck !== false && spellCheck !== "false"} label={props["aria-label"] || label}
     containerClassName={fieldClassName ?? className} htmlName={name} {...{ disabled }}
-    isDisabled={disabled} isReadOnly={readOnly} hasAutoFocus={autoFocus}
+    isDisabled={disabled} isRequired={props.required} isReadOnly={readOnly} hasAutoFocus={autoFocus}
     htmlMaxLength={maxLength} value={value === undefined ? localValue : String(value)}
     onChange={(next, event) => {
       if (value === undefined) setLocalValue(next);
