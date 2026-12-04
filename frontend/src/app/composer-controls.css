@@ -53,6 +53,18 @@
 .workspace-shell .astryx-chat-composer .compose-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--spacing-1); min-width: 0; }
 .composer-model-picker { min-width: 0; max-width: min(100%, 220px); }
 .composer-model-picker .astryx-selector { min-width: 0; max-width: 100%; }
+.astryx-chat-composer :is(.composer-permission-trigger, .composer-model-picker [role="combobox"]) {
+  color: var(--lester-color-text-muted);
+  font-size: var(--lester-font-size-sm);
+  font-weight: var(--lester-font-weight-regular);
+}
+.astryx-chat-composer :is(.composer-permission-trigger, .composer-model-picker [role="combobox"]) span {
+  font-size: inherit;
+  font-weight: inherit;
+}
+.astryx-chat-composer :is(.composer-permission-trigger, .composer-model-picker [role="combobox"]):is(:hover, :focus-visible, [aria-expanded="true"]) {
+  color: var(--lester-color-text);
+}
 .new-chat-composer .composer-model-picker,
 .new-chat-composer .composer-model-picker [role="combobox"] { min-inline-size: 90px; }
 .workspace-shell .composer-docked .chat-landing-content { justify-content: flex-end; }

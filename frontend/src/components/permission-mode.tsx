@@ -9,6 +9,6 @@ const descriptions = { standard: "读取普通文件无需确认；修改文件�
 export function PermissionMode({ mode, disabled, currentTask, onChange }: { mode: PermissionModeValue; disabled?: boolean; currentTask?: boolean; onChange: (mode: PermissionModeValue) => void }) {
  const t = useT();
  const items = modes.map(value => ({ label: t(names[value]), description: t(descriptions[value]), endContent: value === mode ? <Check size={16} /> : undefined, onClick: () => onChange(value) }));
- return <DropdownMenu button={{ variant: "ghost", size: "sm", label: t("权限设置"), children: t(names[mode]), isDisabled: disabled, icon: mode === "full" ? <ShieldAlert size={15} /> : <ShieldCheck size={15} />, tooltip: t(currentTask ? "权限更改立即用于当前任务的后续操作" : names[mode]) }}
+ return <DropdownMenu button={{ className: "composer-permission-trigger", variant: "ghost", size: "sm", label: t("权限设置"), children: t(names[mode]), isDisabled: disabled, icon: mode === "full" ? <ShieldAlert size={15} /> : <ShieldCheck size={15} />, tooltip: t(currentTask ? "权限更改立即用于当前任务的后续操作" : names[mode]) }}
    items={currentTask ? [{ type: "section", title: t("权限更改立即用于当前任务的后续操作"), items }] : items} />;
 }

@@ -9,9 +9,8 @@ import { T, useT } from "@/components/i18n";
 
 
 import { useState, type ReactNode } from "react";
-import { MoreHorizontal, Pin, Plus, Search, WandSparkles } from "lucide-react";
+import { MoreHorizontal, Pin, Plus, Search } from "lucide-react";
 import { ProjectRulesEditor } from "./project-rules";
-import { ProjectIcon, ConversationIcon } from "./workspace-icons";
 import { api, type Conversation, type Project } from "@/lib/api";
 import { ConversationRunMark, type UnreadRunResult } from "./run-awareness";
 
@@ -162,7 +161,7 @@ export function ProjectRail({
             const opened = searching || !collapsed[project.id];
             const currentIndex = items.findIndex(c => c.id === currentId);
             const limit = searching || showAll[project.id] ? items.length : Math.max(5, currentIndex + 1);
-            return <SideNavItem key={project.id} label={project.name} icon={<ProjectIcon size={17} personal={project.is_default} />}
+            return <SideNavItem key={project.id} label={project.name}
               className="rail-project-link" {...{ title: project.name, "aria-label": t("打开项目 {0}", [project.name]) }}
               isSelected={projectPage && selectedProject === project.id} onClick={() => onProject(project.id)}
               collapsible={searching ? false : { isCollapsed: !opened, onCollapsedChange: value => setCollapsed(prev => ({ ...prev, [project.id]: value })) }}
@@ -178,7 +177,6 @@ export function ProjectRail({
               </span>}>
               {items.slice(0, limit).map(c => <SideNavItem key={c.id} label={c.title} className="rail-conversation-link"
                 {...{ title: c.title, "aria-label": c.title }} isSelected={c.id === currentId} onClick={() => onOpen(c.id)}
-                icon={c.agent_slug === "agent-designer" ? <WandSparkles size={15} aria-hidden /> : <ConversationIcon size={15} />}
                 endContent={<>{c.pinned ? <Pin size={11} aria-hidden /> : null}<ConversationRunMark status={c.run_status} unread={unread[c.id]} /></>}
                 actions={<span className="rail-row-actions"><RailActions label={t("会话 {0} 的操作", [c.title])}>
                   <ActionButton label={c.pinned ? t("取消会话置顶") : t("置顶会话")} variant="ghost" isDisabled={!!busy} onClick={() => void organize(c, { pinned: !c.pinned })} />
