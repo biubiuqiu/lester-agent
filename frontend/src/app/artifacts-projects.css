@@ -755,6 +755,14 @@
 .rail-project-tree [role="group"] { grid-template-columns: minmax(0, 1fr); }
 .rail-project-link, .rail-conversation-link { min-width: 0; }
 .rail-project-link { font-weight: 550; }
+.rail-folder { color: var(--lester-color-text-muted); }
+.rail-project-tree .rail-history-toggle {
+  justify-self: start; margin-inline-start: var(--lester-space-6); margin-block: var(--lester-space-1);
+  min-height: 28px; padding-inline: var(--lester-space-2);
+  color: var(--lester-color-text-muted); font-size: var(--lester-font-size-sm); font-weight: 400;
+}
+.rail-project-tree .rail-history-toggle:is(:hover, :focus-visible) { color: var(--lester-color-text); }
+@media (pointer: coarse) { .rail-project-tree .rail-history-toggle { min-height: 44px; } }
 .rail-project-tree .rail-conversation-link { font-size: var(--lester-font-size-md); }
 .rail-project-tree .astryx-side-nav-item:has([aria-current="page"]) {
   background: var(--lester-color-brand-soft); color: var(--lester-color-brand-text);

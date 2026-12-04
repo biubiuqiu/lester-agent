@@ -1,15 +1,16 @@
 "use client";
 
 import { NativeSelect } from "@/components/ui/native-select";
+import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { SideNavItem } from "@astryxdesign/core/SideNav";
 import { usePopover } from "@astryxdesign/core/Popover";
 import { FormTextInput } from "@/components/form-field";
-import { ActionButton, ContentButton } from "@/components/action-button";
+import { ActionButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
 import { useState, type ReactNode } from "react";
-import { MoreHorizontal, Pin, Plus, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, FolderClosed, FolderOpen, MoreHorizontal, Pin, Plus, Search } from "lucide-react";
 import { ProjectRulesEditor } from "./project-rules";
 import { api, type Conversation, type Project } from "@/lib/api";
 import { ConversationRunMark, type UnreadRunResult } from "./run-awareness";
@@ -46,6 +47,7 @@ export function ProjectRail({
   const t = useT();
 
   const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const [searchCollapsed, setSearchCollapsed] = useState<Record<string, boolean>>({});
   const [showAll, setShowAll] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -126,7 +128,7 @@ export function ProjectRail({
   return (
     <div className="project-rail project-tree-rail">
       {rulesProject ? <ProjectRulesEditor project={rulesProject} onClose={() => setRulesProject(null)} /> : null}
-      <FormTextInput className="conversation-search" startIcon={<Search size={15} />} hasClear label={t("搜索会话")} isLabelHidden value={search} onChange={e => onSearch(e.target.value)} placeholder={t("搜索会话")} />
+      <FormTextInput className="conversation-search" startIcon={<Search size={15} />} hasClear label={t("搜索会话")} isLabelHidden value={search} onChange={e => { setSearchCollapsed({}); onSearch(e.target.value); }} placeholder={t("搜索会话")} />
       <div className="tree-section-heading"><span>{searching ? t("搜索结果") : t("项目")}</span><ActionButton label={t("新建项目")} variant="ghost" icon={<Plus size={15} />} isIconOnly className="rail-icon" isDisabled={!!busy} onClick={() => { setEditing(""); setName(""); setError(""); }} /></div>
       {error ? (
         <p className="rail-error" role="alert">
@@ -158,22 +160,30 @@ export function ProjectRail({
           {sorted.map(project => {
             const items = conversations.filter(c => c.project_id === project.id).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at));
             if (searching && !items.length) return null;
-            const opened = searching || !collapsed[project.id];
+            const opened = !(searching ? searchCollapsed : collapsed)[project.id];
+            const Folder = opened ? FolderOpen : FolderClosed;
             const currentIndex = items.findIndex(c => c.id === currentId);
-            const limit = searching || showAll[project.id] ? items.length : Math.max(5, currentIndex + 1);
+            const previewCount = Math.max(5, currentIndex + 1);
+            const limit = searching || showAll[project.id] ? items.length : previewCount;
             return <SideNavItem key={project.id} label={project.name}
-              className="rail-project-link" {...{ title: project.name, "aria-label": t("打开项目 {0}", [project.name]) }}
-              isSelected={projectPage && selectedProject === project.id} onClick={() => onProject(project.id)}
-              collapsible={searching ? false : { isCollapsed: !opened, onCollapsedChange: value => setCollapsed(prev => ({ ...prev, [project.id]: value })) }}
+              icon={<Folder size={16} strokeWidth={1.6} className="rail-folder" aria-hidden />}
+              className="rail-project-link" {...{ title: project.name, "aria-label": project.name }}
+              isSelected={projectPage && selectedProject === project.id}
+              collapsible={{ isCollapsed: !opened, onCollapsedChange: value => (searching ? setSearchCollapsed : setCollapsed)(prev => ({ ...prev, [project.id]: value })) }}
               endContent={project.pinned ? <Pin size={12} aria-hidden /> : undefined}
               actions={<span className="rail-row-actions">
-                <ActionButton label={t("在 {0} 中新建会话", [project.name])} variant="ghost" size="sm" icon={<Plus size={15} />} isIconOnly
-                  tooltip={t("新建会话")} onClick={() => { setCollapsed(prev => ({ ...prev, [project.id]: false })); onNew(project.id); }} />
-                <RailActions label={t("项目 {0} 的操作", [project.name])}>
-                  <ActionButton label={t("项目规则")} variant="ghost" isDisabled={!!busy} onClick={() => setRulesProject(project)} />
-                  <ActionButton label={project.pinned ? t("取消项目置顶") : t("置顶项目")} variant="ghost" isDisabled={!!busy} onClick={() => void pinProject(project)} />
-                  <ActionButton label={t("重命名项目")} variant="ghost" isDisabled={!!busy} onClick={() => { setEditing(project.id); setName(project.name); }} />
-                </RailActions>
+                <DropdownMenu
+                  button={{ label: t("项目 {0} 的操作", [project.name]), variant: "ghost", size: "sm", isIconOnly: true, icon: <MoreHorizontal size={15} /> }}
+                  hasChevron={false}
+                  items={[
+                    { label: t("新建会话"), onClick: () => { setCollapsed(prev => ({ ...prev, [project.id]: false })); onNew(project.id); } },
+                    { label: t("打开项目 {0}", [project.name]), onClick: () => onProject(project.id) },
+                    { type: "divider" },
+                    { label: t("项目规则"), isDisabled: !!busy, onClick: () => setRulesProject(project) },
+                    { label: project.pinned ? t("取消项目置顶") : t("置顶项目"), isDisabled: !!busy, onClick: () => void pinProject(project) },
+                    { label: t("重命名项目"), isDisabled: !!busy, onClick: () => { setEditing(project.id); setName(project.name); } },
+                  ]}
+                />
               </span>}>
               {items.slice(0, limit).map(c => <SideNavItem key={c.id} label={c.title} className="rail-conversation-link"
                 {...{ title: c.title, "aria-label": c.title }} isSelected={c.id === currentId} onClick={() => onOpen(c.id)}
@@ -183,7 +193,13 @@ export function ProjectRail({
                   <label><T>{"移动到项目"}</T><NativeSelect aria-label={t("移动会话 {0}", [c.title])} disabled={!!busy} value={c.project_id} onChange={e => void organize(c, { project_id: e.target.value })}>{sorted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</NativeSelect></label>
                 </RailActions></span>} />)}
               {!items.length && <SideNavItem label={t("开始第一个会话")} size="sm" onClick={() => onNew(project.id)} />}
-              {items.length > 5 && !searching && <SideNavItem size="sm" label={showAll[project.id] ? t("收起历史会话") : t("查看全部 {0} 个会话", [items.length])} onClick={() => setShowAll(prev => ({ ...prev, [project.id]: !prev[project.id] }))} />}
+              {items.length > previewCount && !searching && <ActionButton
+                className="rail-history-toggle" variant="ghost" size="sm" type="button"
+                label={showAll[project.id] ? t("收起历史会话") : t("显示更多会话")}
+                endContent={showAll[project.id] ? <ChevronUp size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
+                aria-expanded={!!showAll[project.id]}
+                onClick={() => setShowAll(prev => ({ ...prev, [project.id]: !prev[project.id] }))}
+              />}
             </SideNavItem>;
           })}
         </nav>

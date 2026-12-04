@@ -21,7 +21,8 @@ async function fixture(context: BrowserContext, locale = "zh-CN") {
 
 async function openProject(page: Page, compact: boolean) {
   if (compact) await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
-  await page.getByRole("button", { name: "打开项目 个人项目", exact: true }).click();
+  await page.getByRole("button", { name: "项目 个人项目 的操作", exact: true }).press("Enter");
+  await page.getByRole("menuitem", { name: "打开项目 个人项目", exact: true }).click();
   await expect(page).toHaveURL(/\/app\/p\/fixture-project\/overview$/);
   await expect(page.getByRole("heading", { name: "个人项目", exact: true })).toBeVisible();
 }

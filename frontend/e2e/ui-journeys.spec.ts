@@ -20,7 +20,8 @@ async function fixture(context: BrowserContext, running = false) {
 const result = (index = 0) => ({ id: `result-${index}`, conversation_id: conversationId, run_id: "fixture-run", title: `官网 ${index}`, summary: "固定样例，需人工验收。", entry_path: "index.html", kind: "html", content_sha256: "a".repeat(64), created_at: "2026-10-17T09:00:00Z", updated_at: "2026-10-17T09:00:00Z", conversation_title: "官网迭代任务", run_status: "completed" });
 async function project(page: Page, compact: boolean) {
   if (compact) await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
-  await page.getByRole("button", { name: "打开项目 个人项目", exact: true }).click();
+  await page.getByRole("button", { name: "项目 个人项目 的操作", exact: true }).press("Enter");
+  await page.getByRole("menuitem", { name: "打开项目 个人项目", exact: true }).click();
   await expect(page).toHaveURL(overview);
 }
 

@@ -50,7 +50,7 @@ test("project rules preserve stale editor drafts and expose accepted source/vers
   const input = await start(page, api); api.messages[0].metadata = { ...api.messages[0].metadata, project_rules: rules };
   await input.fill("设置规则时保留的任务草稿");
   if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
-  await page.getByRole("button", { name: "项目 个人项目 的操作", exact: true }).click(); await page.getByRole("button", { name: "项目规则", exact: true }).click();
+  await page.getByRole("button", { name: "项目 个人项目 的操作", exact: true }).press("Enter"); await page.getByRole("menuitem", { name: "项目规则", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "项目规则", exact: true }); const editor = dialog.getByRole("textbox", { name: "项目规则内容", exact: true });
   await expect(editor).toHaveValue(rules.content); api.finish(); await expect(page.locator(".workspace-tab-strip [role=tab]").filter({ hasText: "index.html" })).toHaveCount(1); await expect(page.locator("#conversation-workspace-panel")).not.toHaveAttribute("open"); await editor.fill("Keep spacing consistent"); await dialog.getByRole("button", { name: "保存", exact: true }).click(); await expect(dialog.getByRole("alert")).toContainText("草稿保留"); await expect(editor).toHaveValue("Keep spacing consistent");
   stale = false; await dialog.getByRole("button", { name: "保存", exact: true }).click(); await expect(dialog).toContainText("v3"); await page.screenshot({ path: info.outputPath("project-rules-editor.png") });

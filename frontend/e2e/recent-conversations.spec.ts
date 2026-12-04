@@ -80,8 +80,8 @@ test("project renames and conversation moves immediately update recent project l
   await page.goto("/app/new");
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true }); await input.fill("项目操作时保留草稿");
   if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
-  await page.getByRole("button", { name: "项目 Lester 官网 的操作", exact: true }).click();
-  await page.getByRole("button", { name: "重命名项目", exact: true }).click();
+  await page.getByRole("button", { name: "项目 Lester 官网 的操作", exact: true }).press("Enter");
+  await page.getByRole("menuitem", { name: "重命名项目", exact: true }).click();
   await page.getByRole("textbox", { name: "项目名称", exact: true }).fill("Lester 产品设计");
   await page.getByRole("button", { name: "保存", exact: true }).click();
   let panel = await openRecent(page, false);
@@ -123,8 +123,7 @@ test("the sidebar keeps project disclosure separate from navigation and search",
   if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
   const tree = page.getByRole("navigation", { name: "项目与会话" });
   expect(await tree.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(await tree.evaluate(element => element.clientWidth));
-  const project = tree.getByRole("button", { name: "打开项目 Lester 官网", exact: true });
-  const disclosure = tree.locator(".astryx-side-nav-item").filter({ has: project }).locator("button[aria-controls][aria-expanded]").first();
+  const disclosure = tree.getByRole("button", { name: "Lester 官网", exact: true });
   const current = tree.getByRole("button", { name: "整理季度报告", exact: true });
   await expect(current).toHaveAttribute("aria-current", "page");
   await disclosure.click();
