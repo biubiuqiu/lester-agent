@@ -122,6 +122,7 @@ test("the sidebar keeps project disclosure separate from navigation and search",
   await page.goto(`/app/c/${conversationId}`);
   if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
   const tree = page.getByRole("navigation", { name: "项目与会话" });
+  expect(await tree.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(await tree.evaluate(element => element.clientWidth));
   const project = tree.getByRole("button", { name: "打开项目 Lester 官网", exact: true });
   const disclosure = tree.locator(".astryx-side-nav-item").filter({ has: project }).locator("button[aria-controls][aria-expanded]").first();
   const current = tree.getByRole("button", { name: "整理季度报告", exact: true });
