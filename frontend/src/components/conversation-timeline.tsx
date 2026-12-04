@@ -43,7 +43,7 @@ function TimelineMessage({ message }: { message: Message }) {
   return (
     <ChatMessage sender={isUser ? "user" : "assistant"} className={`chat-message ${isUser ? "user" : "assistant"}`}
       data-message-id={message.id} data-message-seq={message.seq?.toString()}>
-      <ChatMessageBubble variant={isUser ? "filled" : "ghost"} metadata={
+      <ChatMessageBubble width="100%" variant={isUser ? "filled" : "ghost"} metadata={
         <ChatMessageMetadata
           timestamp={<time dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}</time>}
           footer={isUser ? undefined : <MessageCopyActions content={message.content} contentRef={contentRef} />}

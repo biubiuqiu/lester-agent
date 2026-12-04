@@ -90,7 +90,7 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
     if (item.kind === "text") {
-      rows.push(<ChatMessage sender="assistant" className="assistant-progress" key={`text-${item.event.id}`}><ChatMessageBubble variant="ghost"><MessageContent isStreaming={item === liveText && status === "running"} content={String(item.event.payload.text ?? "")} quoteSource={t("引用回答")} /></ChatMessageBubble></ChatMessage>);
+      rows.push(<ChatMessage sender="assistant" className="assistant-progress" key={`text-${item.event.id}`}><ChatMessageBubble width="100%" variant="ghost"><MessageContent isStreaming={item === liveText && status === "running"} content={String(item.event.payload.text ?? "")} quoteSource={t("引用回答")} /></ChatMessageBubble></ChatMessage>);
     } else if (item.kind === "failure") {
       rows.push(<RunFailureMark reason={item.event.payload.error} key={`failure-${item.event.id}`} />);
     } else if (item.kind === "cancellation") {
