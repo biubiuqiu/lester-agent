@@ -49,7 +49,24 @@
 .chat-landing-content { width: min(680px, 100%); min-width: 0; margin: auto; }
 .chat-landing-content a { color: inherit; text-decoration: none; }
 .workspace-shell .chat-landing-content .compose-box { padding: 0; overflow: visible; }
-.chat-landing-content .astryx-chat-composer-input { min-height: 50px; font-size: 16px; }
+.chat-landing-content .astryx-chat-composer-input { min-height: 50px; }
+
+:is(.session-chat, .chat-landing-content) .astryx-chat-composer-input,
+.session-chat .astryx-chat-message-bubble :is(.astryx-markdown-paragraph, .astryx-markdown-list) {
+  font-size: var(--lester-font-size-lg);
+  line-height: 1.75;
+  letter-spacing: 0.01em;
+}
+.session-chat .astryx-chat-message-bubble .astryx-markdown > :is(.astryx-markdown-paragraph, .astryx-markdown-list):not(:first-child) {
+  margin-block-start: var(--lester-space-3);
+}
+.session-chat .astryx-chat-message-bubble .astryx-markdown-list {
+  --text-body-size: var(--lester-font-size-lg);
+  --text-body-leading: 1.75;
+}
+.session-chat .astryx-chat-message-bubble .astryx-markdown-list li + li {
+  margin-block-start: var(--lester-space-1);
+}
 .workspace-shell .astryx-chat-composer .compose-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--spacing-1); min-width: 0; }
 .composer-model-picker { min-width: 0; max-width: min(100%, 220px); }
 .composer-model-picker .astryx-selector { min-width: 0; max-width: 100%; }
