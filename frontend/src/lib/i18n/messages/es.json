@@ -2277,5 +2277,12 @@
   "调用输入": "Entrada de la herramienta",
   "调用输出": "Salida de la herramienta",
   "错误详情": "Detalles del error",
-  "待确认": "Sin confirmar"
+  "待确认": "Sin confirmar",
+  "周末读书会": "Club de lectura del fin de semana",
+  "带一本没读完的书来。": "Trae un libro que dejaste a medias.",
+  "从折角的那一页读起，聊聊你为什么停在那里。": "Abre el libro por la página que marcaste y cuéntanos por qué paraste ahí.",
+  "活动目标": "Objetivo",
+  "邀请读者带书参加周末读书会。": "Invitar a los lectores a traer un libro al encuentro.",
+  "报名表单": "Inscripción",
+  "收集姓名、书名和想分享的一页。": "Pedir el nombre, el título y la página que se quiere compartir."
 }

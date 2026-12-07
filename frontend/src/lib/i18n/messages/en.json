@@ -2277,5 +2277,12 @@
   "调用输入": "Tool input",
   "调用输出": "Tool output",
   "错误详情": "Error details",
-  "待确认": "Unconfirmed"
+  "待确认": "Unconfirmed",
+  "周末读书会": "Weekend book club",
+  "带一本没读完的书来。": "Bring an unfinished book.",
+  "从折角的那一页读起，聊聊你为什么停在那里。": "Read from the page you marked. Tell us what made you pause.",
+  "活动目标": "Purpose",
+  "邀请读者带书参加周末读书会。": "Invite readers to bring a book to the weekend meetup.",
+  "报名表单": "Sign-up form",
+  "收集姓名、书名和想分享的一页。": "Ask for a name, a book title and a page to share."
 }

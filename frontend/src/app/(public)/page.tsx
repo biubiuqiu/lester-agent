@@ -17,13 +17,13 @@ export default function Home() {
     <main id="site-main" className="site-home" tabIndex={-1}>
       <section className="site-home-hero site-container" aria-labelledby="home-heading">
         <div className="site-home-copy">
-          <h1 id="home-heading"><span className="site-home-line"><T>{"想清楚。"}</T></span><br /><span className="site-home-line"><T>{"做出来。"}</T></span></h1>
+          <h1 id="home-heading"><span className="site-home-line"><T>{"想清楚。"}</T></span><span className="site-home-line"><T>{"做出来。"}</T></span></h1>
           <p><T>{"一个开源、可自托管的个人 AI 工作区。"}</T><br className="site-wide-break" /><span className="site-sentence-space">{" "}</span><T>{"把目标交给 Lester，留下网页、文档与代码。"}</T></p>
           <div className="site-home-actions">
             <WorkspaceEntry hero />
           </div>
-          <OutcomeSketch />
         </div>
+        <OutcomeSketch />
       </section>
       <section id="why-lester" className="site-home-story site-container" aria-labelledby="story-heading">
         <h2 id="story-heading"><T>{"为什么叫 Lester？"}</T></h2>
