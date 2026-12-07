@@ -4,38 +4,28 @@ import { WorkspaceApi } from "./workspace-api";
 for (const javaScriptEnabled of [true, false]) {
   test.describe(`public home: JavaScript ${javaScriptEnabled ? "on" : "off"}`, () => {
     test.use({ javaScriptEnabled });
-    test("illustrative file choices work anonymously and with reduced motion", async ({ page }, info) => {
+    test("product principles and workspace entry work anonymously", async ({ page }, info) => {
       const errors: string[] = [], apiCalls: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
       page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
       await page.route("**/api/**", route => { apiCalls.push(route.request().url()); return route.abort(); });
       await page.goto("/");
-      await expect(page).toHaveTitle("Lester Agent · 想清楚。做出来。");
-      await expect(page.getByRole("heading", { level: 1 })).toContainText("想清楚。");
+      await expect(page).toHaveTitle("Lester Agent · 和 AI 在同一份文件上工作");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("和 AI 在同一份文件上工作");
       await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /^Figtree,/);
       expect(await page.evaluate(async () =>
         (await document.fonts.load("600 32px Figtree", "Lester")).some(face => face.status === "loaded"))).toBe(true);
-      const sketch = page.getByRole("group", { name: "成果示例", exact: true });
-      await expect(sketch.getByText("index.html", { exact: true })).toBeVisible();
-      await expect(sketch.locator(".site-sample-web")).toBeVisible();
-      await sketch.getByRole("radio", { name: "文档", exact: true }).check();
-      await expect(sketch.getByText("brief.md", { exact: true })).toBeVisible();
-      await expect(sketch.getByText("产品需求报告", { exact: true })).toBeVisible();
-      await expect(sketch.getByText("index.html", { exact: true })).toBeHidden();
-      await sketch.getByRole("radio", { name: "文档", exact: true }).press("ArrowRight");
-      await expect(sketch.getByRole("radio", { name: "代码", exact: true })).toBeChecked();
-      await expect(sketch.getByText("main.py", { exact: true })).toBeVisible();
-      await expect(sketch.locator(".site-sample-code")).toContainText("def summarize");
+      await expect(page.getByRole("group", { name: "成果示例" })).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "开始使用", exact: true })).toHaveAttribute("href", "/app");
+      await expect(page.getByText("模型和部署都由你选", { exact: true })).toBeVisible();
       await page.emulateMedia({ reducedMotion: "reduce" });
-      await sketch.getByRole("radio", { name: "网页", exact: true }).check();
-      await expect(sketch.getByText("index.html", { exact: true })).toBeVisible();
       await expect.poll(() => page.locator(".site-home").evaluate(element => element.getAnimations({ subtree: true }).length)).toBe(0);
       if (info.project.name === "mobile") await page.setViewportSize({ width: 320, height: 839 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await page.screenshot({ path: info.outputPath("landing-home.png"), fullPage: true });
       await page.getByRole("link", { name: "关于 Lester", exact: true }).click();
       await expect(page).toHaveURL(/#why-lester$/);
-      await expect(page.getByRole("heading", { name: "为什么叫 Lester？", exact: true })).toBeInViewport();
+      await expect(page.getByText("上次做到哪里，就从哪里继续", { exact: true })).toBeInViewport();
       expect(apiCalls).toEqual([]);
       expect(errors).toEqual([]);
     });

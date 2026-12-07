@@ -2278,11 +2278,10 @@
   "调用输出": "Salida de la herramienta",
   "错误详情": "Detalles del error",
   "待确认": "Sin confirmar",
-  "周末读书会": "Club de lectura del fin de semana",
-  "带一本没读完的书来。": "Trae un libro que dejaste a medias.",
-  "从折角的那一页读起，聊聊你为什么停在那里。": "Abre el libro por la página que marcaste y cuéntanos por qué paraste ahí.",
-  "活动目标": "Objetivo",
-  "邀请读者带书参加周末读书会。": "Invitar a los lectores a traer un libro al encuentro.",
-  "报名表单": "Inscripción",
-  "收集姓名、书名和想分享的一页。": "Pedir el nombre, el título y la página que se quiere compartir."
+  "和 AI 在同一份文件上工作": "Trabaja con la IA en el mismo archivo",
+  "你在对话里提出修改，Lester 在你的专属工作环境中读写文件、运行命令。打开旁边的预览，就能看到改动。": "Pide un cambio en el chat. Lester edita los archivos y ejecuta comandos en tu propio espacio de trabajo. Abre la vista previa junto a la conversación para ver los cambios.",
+  "上次做到哪里，就从哪里继续": "Retoma el trabajo donde lo dejaste",
+  "每个会话都有独立的工作目录。隔几天再打开，文件和对话都在，可以沿着上次的版本继续改。": "Cada conversación tiene su propia carpeta de trabajo. Aunque vuelvas días después, los archivos y la conversación siguen ahí para que puedas continuar editando.",
+  "模型和部署都由你选": "Elige tus modelos y dónde alojar Lester",
+  "Lester 是开源的。你可以把工作区部署在自己的服务器上，接入自己的模型服务，为不同任务选择不同的模型。": "Lester es de código abierto. Puedes alojar el espacio de trabajo en tu servidor, conectar tus proveedores de modelos y elegir un modelo para cada tarea."
 }

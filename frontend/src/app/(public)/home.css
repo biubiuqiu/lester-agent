@@ -1,5 +1,3 @@
-/* Hallmark · redesign · Lester · editorial paper · signature: working file specimens */
-/* Hallmark · pre-emit critique: weakest was the file preview. Replaced its placeholder lines with a readable event page. */
 .public-site .site-header { min-height: 96px; }
 .public-site .site-header .site-brand { font-size: 22px; }
 .public-site .site-header .brand-mark { width: 28px; height: 28px; }
@@ -25,123 +23,46 @@
 .site-home-hero { padding-block: clamp(44px, 6vw, 88px) clamp(44px, 5vw, 72px); }
 .site-home-copy { margin-inline: auto; text-align: center; }
 .site-home-copy h1 {
-  display: flex;
-  flex-wrap: wrap;
+  max-width: 24ch;
+  margin-inline: auto;
   text-wrap: balance;
-  justify-content: center;
-  column-gap: .2em;
   font-family: var(--font-family-heading);
-  font-size: clamp(35px, 5.2vw, 68px);
+  font-size: clamp(30px, 4.3vw, 56px);
   font-weight: 600;
   letter-spacing: -.045em;
   line-height: 1.16;
 }
-.site-home-line { max-width: 100%; text-wrap: balance; }
-html:is([lang="zh-CN"], [lang="ja"]) .site-home-copy h1 { column-gap: 0; }
 .site-home-copy > p {
-  max-width: 62ch;
+  max-width: min(62ch, 38em);
   margin: 20px auto 0;
   color: var(--site-muted);
   font-size: clamp(15px, 1.3vw, 18px);
   line-height: 1.8;
   text-wrap: pretty;
 }
-.site-wide-break { display: none; }
-.site-sentence-space { display: inline; }
-html:is([lang="zh-CN"], [lang="ja"]) .site-sentence-space { display: none; }
 .site-home-actions { display: flex; justify-content: center; margin-top: 24px; }
 .site-home-actions .site-button { min-height: 44px; padding: 8px 20px; border-radius: 8px; font-size: 15px; }
 .site-home-actions .site-button svg { width: 16px; }
 
-.site-outcome-sketch {
-  --book-paper: color-mix(in srgb, var(--lester-color-success) 11%, var(--site-bg));
-  --book-ink: color-mix(in srgb, var(--lester-color-success) 45%, var(--site-ink));
-  --book-rule: color-mix(in srgb, var(--book-ink) 24%, var(--book-paper));
-  width: min(100%, 740px);
-  min-width: 0;
-  margin: clamp(32px, 4.5vw, 60px) auto 0;
-  padding: 0;
-  border: 0;
-}
-.site-outcome-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-bottom: 8px;
-}
-.site-outcome-toolbar > span { color: var(--site-muted); font-size: 13px; font-weight: 550; }
-.site-outcome-choices { display: flex; flex-wrap: wrap; gap: 2px; }
-.site-outcome-choices label {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 36px;
-  padding: 0 8px;
-  border-radius: 5px;
-  color: var(--site-muted);
-  font-size: 13px;
-  cursor: pointer;
-}
-.site-outcome-choices input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.site-outcome-choices label:active { background: var(--site-sage); }
-.site-outcome-choices label:hover { color: var(--site-ink); background: var(--lester-color-surface-subtle); }
-.site-outcome-choices label:has(:checked) { color: var(--site-ink); background: var(--site-sage); font-weight: 650; }
-.site-outcome-choices label:has(:focus-visible) { outline: 2px solid var(--lester-color-focus); outline-offset: 2px; }
-.site-outcome-sample {
-  display: none;
-  min-height: 216px;
-  padding: 16px clamp(20px, 4vw, 48px) 28px;
-  border: 1px solid var(--site-line);
-  border-radius: 6px;
-  background: var(--lester-color-surface);
-}
-.site-outcome-sketch:has(input[value="web"]:checked) [data-kind="web"],
-.site-outcome-sketch:has(input[value="document"]:checked) [data-kind="document"],
-.site-outcome-sketch:has(input[value="code"]:checked) [data-kind="code"] { display: block; }
-.site-outcome-file { display: flex; justify-content: end; font: 12px/1.5 var(--lester-font-mono); color: var(--site-muted); }
-.site-outcome-sample[data-kind="web"] { background: var(--book-paper); color: var(--book-ink); border-color: var(--book-rule); }
-.site-sample-web .site-sample-byline { font-size: 13px; font-weight: 650; }
-.site-sample-web > strong {
-  display: block;
-  margin: 12px 0 16px;
-  font: 500 clamp(30px, 3.8vw, 47px)/1.22 Georgia, "Noto Serif CJK SC", "Songti SC", SimSun, serif;
-  letter-spacing: -.035em;
-  text-wrap: balance;
-}
-.site-sample-web > p:last-child { border-top: 1px solid var(--book-rule); padding-top: 12px; font-size: 14px; line-height: 1.7; }
-.site-sample-document strong { display: block; margin-block: 4px 12px; font-size: 22px; }
-.site-sample-document dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 20px; font-size: 14px; line-height: 1.6; }
-.site-sample-document dt { font-weight: 600; }
-.site-sample-document dd { margin: 0; color: var(--site-muted); }
-.site-sample-code { margin: 4px 0 0; font: 14px/1.65 var(--lester-font-mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.site-sample-code b { color: var(--book-ink); }
-.site-home-story {
+.site-home-about dl { max-width: 860px; margin: 0 auto; }
+.site-home-about dl > div {
   display: grid;
-  grid-template-columns: 1fr 1.45fr;
-  gap: clamp(16px, 4vw, 56px);
-  padding-block: clamp(28px, 4vw, 56px);
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  align-items: baseline;
+  gap: clamp(20px, 5vw, 64px);
+  padding-block: clamp(24px, 3vw, 40px);
   border-top: 1px solid var(--site-line);
 }
-.site-home-story h2 { font-size: clamp(21px, 2vw, 29px); font-weight: 600; letter-spacing: -.03em; }
-.site-home-story-copy { max-width: 60ch; color: var(--site-muted); font-size: 15px; line-height: 1.85; }
-.site-home-story-copy p + p { margin-top: 8px; }
+.site-home-about dt { font-size: clamp(19px, 2vw, 24px); font-weight: 600; line-height: 1.5; text-wrap: balance; }
+.site-home-about dd { margin: 0; color: var(--site-muted); font-size: 16px; line-height: 1.85; text-wrap: pretty; }
+.site-home-about { padding-bottom: clamp(24px, 4vw, 48px); }
 .public-site:has(.site-home) .site-footer { border-top: 0; background: var(--site-bg); }
 .public-site:has(.site-home) .site-footer-inner { border-top: 1px solid var(--site-line); min-height: auto; padding-block: 24px; }
 .public-site:has(.site-home) .site-footer .site-brand { font-size: 18px; }
 .public-site:has(.site-home) .site-footer .brand-mark { width: 23px; height: 23px; }
 @media (max-width: 600px) {
-  .site-home-story { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .site-home-copy > p { max-width: 34ch; }
-  .site-outcome-sample { min-height: 220px; }
-  .site-outcome-choices label { min-height: 44px; padding-inline: 8px; }
-  .site-sample-code { font-size: 12px; }
-  .site-sample-document dl { gap: 8px 12px; }
-}
-@media (forced-colors: active) {
-  .site-outcome-choices label:has(:checked) { outline: 1px solid SelectedItem; }
+  .site-home-about dl > div { grid-template-columns: 1fr; gap: 8px; }
+  .site-home-about dd { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .site-home *, .site-home *::before, .site-home *::after { animation: none !important; transition: none !important; }

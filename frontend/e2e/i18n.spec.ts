@@ -18,12 +18,10 @@ for (const locale of languages) {
       await context.route("**/api/v1/**", route => { apiCalls.push(route.request().url()); return route.abort(); });
       await page.goto("/");
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
-      await expect(page.locator("h1")).toHaveText(`${t("想清楚。")}${t("做出来。")}`);
-      await expect(page).toHaveTitle(t("Lester Agent · 想清楚。做出来。"));
-      if (!["zh-CN", "ja"].includes(locale)) {
-        const introduction = (await page.locator(".site-home-copy > p").innerText()).replace(/\s+/g, " ").trim();
-        expect(introduction).toBe(`${t("一个开源、可自托管的个人 AI 工作区。")} ${t("把目标交给 Lester，留下网页、文档与代码。")}`);
-      }
+      const headline = t("和 AI 在同一份文件上工作");
+      await expect(page.locator("h1")).toHaveText(headline);
+      await expect(page).toHaveTitle(`Lester Agent · ${headline}`);
+      await expect(page.locator(".site-home-copy > p")).toHaveText(t("你在对话里提出修改，Lester 在你的专属工作环境中读写文件、运行命令。打开旁边的预览，就能看到改动。"));
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
       await page.screenshot({ path: testInfo.outputPath(`${locale}-homepage.png`) });
       for (const chapter of siteDocNavigation) {

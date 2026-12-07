@@ -52,7 +52,7 @@ test("login, explicit first task, live file tabs and independent HTML preview", 
   context.on("page", opened => opened.on("pageerror", error => errors.push(error.message)));
   page.on("pageerror", error => errors.push(error.message));
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("想清楚。");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("和 AI 在同一份文件上工作");
   await page.getByRole("link", { name: "开始使用", exact: true }).click();
   await expect(page).toHaveURL(/\/login\?returnTo=%2Fapp$/);
   await page.getByLabel("邮箱", { exact: true }).fill("browser@example.test");
