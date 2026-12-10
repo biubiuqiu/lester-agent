@@ -20,7 +20,7 @@ import { ContextInput, useContextReferences } from "./context-input";
 import { CSSProperties, FormEvent, ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Check, GripVertical, Maximize2, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRight, Plus, SquarePen, X } from "lucide-react";
+import { ArrowLeft, Check, GripVertical, Maximize2, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, PanelRightOpen, Plus, SquarePen, X } from "lucide-react";
 import { readView, updateView, viewKey, resumeViewState } from "@/lib/conversation-view-state";
 import { useConversationScroll } from "./use-conversation-scroll";
 import { useConversationRead } from "./use-conversation-read";
@@ -29,7 +29,7 @@ import { RecentConversations } from "./recent-conversations";
 import { ProjectRail } from "./project-rail";
 import { ProjectWorkbench } from "./project-workbench";
 import type { Project } from "@/lib/api";
-import { Brand, BrandMark } from "./brand";
+import { Brand } from "./brand";
 import { ProductGlyph, SkillGlyph } from "./product-glyph";
 import { NewConversationComposer } from "./new-conversation-composer";
 import { FileReferenceChip, FileWorkspaceProvider, useFileWorkspace } from "./file-workspace";
@@ -723,7 +723,7 @@ function OpenWorkspaceButton() {
   const { panelOpen, setPanelOpen, setExpanded, setPanelTab, activeWorkspaceTab } = useFileWorkspace();
   const label = panelOpen ? t("关闭工作区面板") : t("打开工作区面板");
   return <ActionButton
-    type="button" variant="ghost" isIconOnly icon={<BrandMark />}
+    type="button" variant="ghost" isIconOnly icon={panelOpen ? <PanelRightClose size={16} /> : <PanelRightOpen size={16} />}
     className="workspace-panel-button" label={label} tooltip={label}
     aria-expanded={panelOpen} aria-controls="conversation-workspace-panel"
     onClick={() => {

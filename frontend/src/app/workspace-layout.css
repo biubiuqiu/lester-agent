@@ -24,9 +24,6 @@
 .workspace-shell .conversation-state-separator { flex: none; padding: 0 3px; }
 .workspace-shell .conversation-run-label { flex: 0 0 auto; min-width: 0; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; }
 .workspace-shell .workspace-panel-button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 40px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); }
-.workspace-panel-button .brand-mark { width: 18px; height: 18px; opacity: .65; }
-.workspace-panel-button:is(:hover, :focus-visible, [aria-expanded="true"]) .brand-mark { opacity: 1; }
-.workspace-panel-button[aria-expanded="true"]::after { content: ""; position: absolute; bottom: 5px; width: 8px; border-bottom: 2px solid currentColor; }
 .workspace-shell .workspace-panel-button:hover { background: var(--lester-color-surface-subtle); color: var(--ink); }
 .workspace-shell .mobile-results-entry { display: none; }
 .workspace-shell .agent-heading .run-state::before { display: none; }
