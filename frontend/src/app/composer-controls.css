@@ -105,9 +105,3 @@
 }
 
 .builder-chat-layout { flex: 1; min-height: 0; }
-
-.session-toolbar .workspace-panel-button[aria-expanded="true"] {
-  background: var(--lester-color-brand-soft);
-  color: var(--lester-color-text);
-  box-shadow: inset 0 0 0 1px var(--lester-color-border);
-}

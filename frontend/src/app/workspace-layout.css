@@ -23,7 +23,10 @@
 .workspace-shell .conversation-agent-name { flex: 0 1 auto; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
 .workspace-shell .conversation-state-separator { flex: none; padding: 0 3px; }
 .workspace-shell .conversation-run-label { flex: 0 0 auto; min-width: 0; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; }
-.workspace-shell .workspace-panel-button { display: inline-flex; align-items: center; justify-content: center; flex: none; gap: var(--lester-space-1-5); min-height: 40px; padding: var(--lester-space-1-5) 9px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: var(--lester-font-size-md); }
+.workspace-shell .workspace-panel-button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 40px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); }
+.workspace-panel-button .brand-mark { width: 18px; height: 18px; opacity: .65; }
+.workspace-panel-button:is(:hover, :focus-visible, [aria-expanded="true"]) .brand-mark { opacity: 1; }
+.workspace-panel-button[aria-expanded="true"]::after { content: ""; position: absolute; bottom: 5px; width: 8px; border-bottom: 2px solid currentColor; }
 .workspace-shell .workspace-panel-button:hover { background: var(--lester-color-surface-subtle); color: var(--ink); }
 .workspace-shell .mobile-results-entry { display: none; }
 .workspace-shell .agent-heading .run-state::before { display: none; }
@@ -151,7 +154,7 @@
 .workspace-shell .deliverables-panel { padding: var(--lester-space-6); }
 .workspace-shell .deliverables-panel h2 { font-size: var(--lester-font-size-lg); font-weight: 550; }
 @media (max-width: 1000px) {
-  .workspace-shell .workspace-panel-button { display: inline-flex; min-height: 44px; }
+  .workspace-shell .workspace-panel-button { width: 44px; height: 44px; }
   .workspace-shell .mobile-results-entry { display: inline-flex; flex: none; }
   .workspace-shell { --workspace-sidebar-width: 230px; }
   .workspace-shell.workspace-panel-open { grid-template-columns: var(--workspace-sidebar-width) minmax(0, 1fr); }
