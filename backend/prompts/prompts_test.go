@@ -34,7 +34,7 @@ func TestChartSkillDiscovery(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.Contains(prompt, ChartSkillSlug+" | Use for inline OpenUI charts") || strings.Contains(prompt, "Chart(") || strings.Contains(prompt, "#2563EB") {
+		if !strings.Contains(prompt, ChartSkillSlug+" | Call load_skill before showing an inline OpenUI chart in chat") || !strings.Contains(prompt, "whether the user asks or you decide") || strings.Contains(prompt, "Chart(") || strings.Contains(prompt, "#2563EB") {
 			t.Fatal("expected only chart discovery metadata in the prompt")
 		}
 	}

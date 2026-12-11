@@ -16,7 +16,7 @@ for (const example of examples) {
 const prompt = [
   "---",
   "name: openui-charts",
-  "description: Use for inline OpenUI charts, colored bars, lines, or grouped comparisons of numeric data and trends.",
+  "description: Call load_skill before showing an inline OpenUI chart in chat, whether the user asks or you decide a colored chart would clarify a comparison or trend.",
   "---",
   "",
   "For numeric comparisons or trends in a chat answer, use Lester’s inline OpenUI chart. Put one root statement per Markdown fence tagged openui, with ordinary prose outside. Give the takeaway, use actual data and localize labels. Skip charts when unnecessary.",
