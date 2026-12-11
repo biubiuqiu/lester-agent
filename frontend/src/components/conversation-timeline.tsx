@@ -49,7 +49,7 @@ function TimelineMessage({ message }: { message: Message }) {
           footer={isUser ? undefined : <MessageCopyActions content={message.content} contentRef={contentRef} />}
         />
       }>
-        <MessageContent content={message.content} linkFiles={!isUser} contentRef={contentRef} quoteSource={!isUser ? t("引用回答") : undefined} />
+        <MessageContent charts={!isUser} content={message.content} linkFiles={!isUser} contentRef={contentRef} quoteSource={!isUser ? t("引用回答") : undefined} />
         {message.metadata?.attachments?.length ? <div className="message-attachments">{message.metadata.attachments.map(attachment =>
           <Card key={attachment.id} className="message-attachment" variant="muted" padding={2}>
             <ProductGlyph kind="document" size={16} />

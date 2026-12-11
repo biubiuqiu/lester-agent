@@ -51,7 +51,7 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
   const steps = items.flatMap((item) => {
     if (presentation !== "focus") return [];
     if (item.kind === "text" && item !== liveText) {
-      return [<div className="tool-progress-message" key={`message-${item.event.id}`}><MessageContent content={String(item.event.payload.text ?? "")} /></div>];
+      return [<div className="tool-progress-message" key={`message-${item.event.id}`}><MessageContent charts content={String(item.event.payload.text ?? "")} /></div>];
     }
     if (item.kind !== "tool") return [];
     const { activity } = item;
@@ -90,7 +90,7 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
     if (item.kind === "text") {
-      rows.push(<ChatMessage sender="assistant" className="assistant-progress" key={`text-${item.event.id}`}><ChatMessageBubble width="100%" variant="ghost"><MessageContent isStreaming={item === liveText && status === "running"} content={String(item.event.payload.text ?? "")} quoteSource={t("引用回答")} /></ChatMessageBubble></ChatMessage>);
+      rows.push(<ChatMessage sender="assistant" className="assistant-progress" key={`text-${item.event.id}`}><ChatMessageBubble width="100%" variant="ghost"><MessageContent charts isStreaming={item === liveText && status === "running"} content={String(item.event.payload.text ?? "")} quoteSource={t("引用回答")} /></ChatMessageBubble></ChatMessage>);
     } else if (item.kind === "failure") {
       rows.push(<RunFailureMark reason={item.event.payload.error} key={`failure-${item.event.id}`} />);
     } else if (item.kind === "cancellation") {

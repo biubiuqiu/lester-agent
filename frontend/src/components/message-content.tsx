@@ -5,6 +5,7 @@ import { useT } from "@/components/i18n";
 
 
 import type { RefObject } from "react";
+import { chartPlugins, streamingChartPlugins } from "./openui-chart";
 import { Copy } from "lucide-react";
 import { Markdown, type MarkdownComponents } from "@astryxdesign/core/Markdown";
 import { useOptionalFileWorkspace } from "./file-workspace";
@@ -12,7 +13,7 @@ import { relativeFilePath } from "@/lib/file-inventory";
 import { CopyButton } from "./copy-button";
 import { SelectionQuote } from "./selection-quote";
 
-export function MessageContent({ content, linkFiles = false, contentRef, quoteSource, isStreaming = false }: { content: string; isStreaming?: boolean; linkFiles?: boolean; contentRef?: RefObject<HTMLDivElement | null>; quoteSource?: string }) {
+export function MessageContent({ content, charts = false, linkFiles = false, contentRef, quoteSource, isStreaming = false }: { content: string; charts?: boolean; isStreaming?: boolean; linkFiles?: boolean; contentRef?: RefObject<HTMLDivElement | null>; quoteSource?: string }) {
   const t = useT();
   const workspace = useOptionalFileWorkspace();
   const components: MarkdownComponents = {
@@ -26,7 +27,7 @@ export function MessageContent({ content, linkFiles = false, contentRef, quoteSo
     } : {}),
   };
   return <SelectionQuote enabled={Boolean(quoteSource)} source={quoteSource || t("引用回答")}>
-    <Markdown isStreaming={isStreaming} ref={contentRef} components={components} density="compact">{content}</Markdown>
+    <Markdown plugins={charts ? (isStreaming ? streamingChartPlugins : chartPlugins) : undefined} isStreaming={isStreaming} ref={contentRef} components={components} density="compact">{content}</Markdown>
   </SelectionQuote>;
 }
 

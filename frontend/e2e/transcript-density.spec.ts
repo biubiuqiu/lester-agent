@@ -121,3 +121,23 @@ test("an unfinished operation stays explicit after completion instead of showing
   await expect(row.locator(".tool-spinner")).toHaveCount(0);
   await expect(page.locator(".conversation-stream")).not.toContainText("已完成：读取文件");
 });
+
+test("an OpenUI chart survives the streamed reply handoff and reload", async ({ page, api }) => {
+  await start(page, api);
+  const stream = page.locator(".conversation-stream");
+  const first = 'Sales by month\n\n```openui\nroot = Chart("bar", "Orders", ';
+  const last = '["Jan", "Feb"], [2, 5])\n```\n\nFebruary had more orders.';
+  api.modelEvent("MODEL_STARTED");
+  api.modelEvent("MODEL_DELTA", { delta: first });
+  await expect(stream).toContainText("Sales by month");
+  api.modelEvent("MODEL_DELTA", { delta: last });
+  const chart = stream.locator("figure").filter({ hasText: "Orders" });
+  await expect(chart).toContainText("Feb");
+  api.modelEvent("MODEL_COMPLETED", { message_id: "fixture-assistant" });
+  api.finish();
+  api.messages.at(-1)!.content = first + last;
+  await expect(stream.locator(".chat-message.assistant figure")).toHaveCount(1);
+  await page.reload();
+  await expect(chart).toHaveCount(1);
+  await expect(stream).toContainText("February had more orders.");
+});

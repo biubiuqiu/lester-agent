@@ -1,0 +1,9 @@
+.openui-chart { margin: 1em 0; max-width: 38rem; padding: 1rem; border: 1px solid var(--lester-color-border); border-radius: 8px; overflow-wrap: anywhere; }
+.openui-chart figcaption { font-weight: 600; margin-bottom: .75rem; }
+.openui-chart svg { display: block; width: 100%; max-height: 10rem; }
+.openui-chart dl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) auto; gap: .45rem; margin: 0; font-size: .875rem; }
+.openui-chart dl > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; gap: .75rem; }
+.openui-chart dd { display: grid; grid-template-columns: subgrid; grid-column: 2 / 4; align-items: center; text-align: right; margin: 0; font-variant-numeric: tabular-nums; }
+.openui-track { position: relative; height: .42rem; background: var(--lester-color-surface-subtle); }
+.openui-track i { position: absolute; height: 100%; background: var(--lester-color-text-muted); }
+.openui-chart dd:not(:has(.openui-track)) { grid-column: 3; display: block; }
