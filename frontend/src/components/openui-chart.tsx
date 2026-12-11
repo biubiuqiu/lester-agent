@@ -1,10 +1,16 @@
 import { parse } from "@openuidev/lang-core";
 import { createMarkdownFenceTransform, createMarkdownPlugin, type MarkdownExtensionNode } from "@astryxdesign/core/Markdown/plugins";
+import fields from "../lib/chart-fields.json";
 import "./openui-chart.css";
 
-type ChartData = { kind: "bar" | "line"; title: string; labels: string[]; values: number[] };
+const palette = ["#3973ce", "#db792c", "#12877e", "#9455b5", "#c34469", "#77872b"];
+type ChartData = { kind: "bar" | "line" | "grouped"; title: string; labels: string[]; values: number[]; colors: string[]; series: string[] };
 type ChartNode = MarkdownExtensionNode<"openui", "chart", ChartData, "block">;
-const catalog = new Map([["Chart", { params: ["kind", "title", "labels", "values"].map(name => ({ name, required: true })) }]]);
+const catalog = new Map([["Chart", { params: fields.map(field => ({ name: field.name, required: !field.isOptional })) }]]);
+
+function validLabels(items: unknown): items is string[] {
+  return Array.isArray(items) && items.every(label => typeof label === "string" && label.length <= 100 && label.trim());
+}
 
 function readChart(code: string): ChartData | null {
   // This surface accepts one literal chart. Never evaluate generated expressions or tools.
@@ -12,16 +18,24 @@ function readChart(code: string): ChartData | null {
   try {
     const { root, meta } = parse(code, catalog);
     if (!root || root.typeName !== "Chart" || meta.incomplete || meta.errors.length || meta.statementCount !== 1) return null;
-    const { kind, title, labels, values } = root.props;
-    if ((kind !== "line" && kind !== "bar") || typeof title !== "string" || !title.trim() || title.length > 160 ||
-      !Array.isArray(labels) || !Array.isArray(values) || !labels.length || labels.length > 24 || labels.length !== values.length ||
-      !labels.every(label => typeof label === "string" && label.length <= 100 && label.trim()) ||
-      !values.every(value => typeof value === "number" && Number.isFinite(value))) return null;
-    return { kind, title, labels, values };
+    const { kind, title, labels, values, series, colors } = root.props;
+    if (kind !== "line" && kind !== "bar" && kind !== "grouped") return null;
+    if (typeof title !== "string" || !title.trim() || title.length > 160) return null;
+    if (!validLabels(labels) || !labels.length || labels.length > 24 || !Array.isArray(values) || labels.length !== values.length) return null;
+    const groups = kind === "grouped" ? series : [];
+    if (!validLabels(groups) || groups.length > 6) return null;
+    if (kind === "grouped" && (groups.length < 2 || !values.every(row => Array.isArray(row) && row.length === groups.length))) return null;
+    const numbers = kind === "grouped" ? values.flat() : values;
+    if (!numbers.every(Number.isFinite)) return null;
+    const custom = Array.isArray(colors) ? colors : [colors];
+    const safeColors = custom.length && custom.every(color => typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) ? custom : palette;
+    return { kind, title, labels, values: numbers, colors: safeColors, series: groups };
   } catch { return null; }
 }
 
-function ChartFigure({ kind, title, labels, values }: ChartData) {
+function ChartFigure({ kind, title, labels, values, colors, series }: ChartData) {
+  const columns = series.length || 1;
+  const colorAt = (i: number) => colors[(series.length ? i % columns : i) % colors.length];
   const magnitude = Math.max(...values.map(Math.abs)) || 1;
   const scaled = values.map(value => value / magnitude);
   const min = Math.min(0, ...scaled);
@@ -32,16 +46,25 @@ function ChartFigure({ kind, title, labels, values }: ChartData) {
   const y = (value: number) => 76 - level(value) * 72;
   return <figure className="openui-chart">
     <figcaption>{title}</figcaption>
-    {kind === "line" && <svg viewBox="0 0 300 80" aria-hidden="true">
+    {kind === "line" && <svg style={{ color: colors[0] }} viewBox="0 0 300 80" aria-hidden="true">
       <path d={`M4 ${y(0)} H296`} stroke="currentColor" opacity=".25" />
       <polyline points={scaled.map((v, i) => `${x(i)},${y(v)}`).join(" ")} fill="none" stroke="currentColor" strokeWidth="2" />
       {scaled.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="2.5" fill="currentColor" />)}
     </svg>}
-    <dl>{labels.map((label, i) => <div key={i}>
-      <dt>{label}</dt><dd>{kind === "bar" && <span className="openui-track" aria-hidden="true"><i style={{
-        left: Math.min(baseline, level(scaled[i])) * 100 + "%", width: Math.abs(level(scaled[i]) - baseline) * 100 + "%",
-      }} /></span>}{String(values[i])}</dd>
-    </div>)}</dl>
+    <dl>{values.map((value, i) => {
+      const label = labels[Math.floor(i / columns)];
+      return <div key={i} className={series.length && i && i % columns === 0 ? "openui-group-start" : undefined}>
+        <dt>{series.length ? label + " · " + series[i % columns] : label}</dt>
+        <dd>
+          {kind !== "line" && <span className="openui-track" aria-hidden="true"><i style={{
+            backgroundColor: colorAt(i),
+            left: Math.min(baseline, level(scaled[i])) * 100 + "%",
+            width: Math.abs(level(scaled[i]) - baseline) * 100 + "%",
+          }} /></span>}
+          {String(value)}
+        </dd>
+      </div>;
+    })}</dl>
   </figure>;
 }
 
@@ -56,7 +79,10 @@ const chartPlugin = createMarkdownPlugin<"openui", ChartNode>({
   }),
   renderers: { chart: {
     render: ({ node }) => <ChartFigure {...node.data} />,
-    toText: ({ data }) => [data.title, ...data.labels.map((label, i) => `${label}: ${data.values[i]}`)].join("\n"),
+    toText: ({ data }) => [data.title, ...data.labels.map((label, i) => {
+      const row = data.series.length ? data.series.map((name, j) => name + " " + data.values[i * data.series.length + j]).join(", ") : data.values[i];
+      return `${label}: ${row}`;
+    })].join("\n"),
   } },
 });
 

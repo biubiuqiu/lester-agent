@@ -5,5 +5,6 @@
 .openui-chart dl > div { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; gap: .75rem; }
 .openui-chart dd { display: grid; grid-template-columns: subgrid; grid-column: 2 / 4; align-items: center; text-align: right; margin: 0; font-variant-numeric: tabular-nums; }
 .openui-track { position: relative; height: .42rem; background: var(--lester-color-surface-subtle); }
-.openui-track i { position: absolute; height: 100%; background: var(--lester-color-text-muted); }
+.openui-track i { position: absolute; height: 100%; border-radius: 2px; }
 .openui-chart dd:not(:has(.openui-track)) { grid-column: 3; display: block; }
+.openui-chart .openui-group-start { margin-top: .65rem; }

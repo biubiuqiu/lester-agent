@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-//go:embed base.txt platform_rules.txt agent_builder.txt permission_reviewer.txt personal_assistant.txt personas/*.txt
+//go:embed chart.txt base.txt platform_rules.txt agent_builder.txt permission_reviewer.txt personal_assistant.txt personas/*.txt
 var files embed.FS
 
 type Skill struct {
@@ -15,7 +15,7 @@ type Skill struct {
 
 func Compose(persona, conversationID, workspaceID, model, computerStatus string, skills []Skill) (string, error) {
 	parts := make([]string, 0, 4)
-	for _, name := range []string{"base.txt", "personas/" + strings.ToLower(persona) + ".txt", "platform_rules.txt"} {
+	for _, name := range []string{"base.txt", "chart.txt", "personas/" + strings.ToLower(persona) + ".txt", "platform_rules.txt"} {
 		body, err := files.ReadFile(name)
 		if err != nil {
 			return "", err
@@ -38,6 +38,10 @@ func Compose(persona, conversationID, workspaceID, model, computerStatus string,
 }
 
 func ComposeCustom(instructions, conversationID, workspaceID, model, computerStatus string, skills []Skill) (string, error) {
+	chart, err := files.ReadFile("chart.txt")
+	if err != nil {
+		return "", err
+	}
 	base, err := files.ReadFile("base.txt")
 	if err != nil {
 		return "", err
@@ -47,7 +51,7 @@ func ComposeCustom(instructions, conversationID, workspaceID, model, computerSta
 		return "", err
 	}
 	runtime := fmt.Sprintf("<runtime>\nconversation_id: %s\nworkspace_id: %s\nmodel: %s\ncomputer:\n  status: %s\n  workspace_path: /workspace/conversations/%s\n  file_tool_root: .\n</runtime>", conversationID, workspaceID, model, computerStatus, conversationID)
-	parts := []string{strings.TrimSpace(string(base)), "<agent_instructions>\n" + instructions + "\n</agent_instructions>", strings.TrimSpace(string(rules)), runtime}
+	parts := []string{strings.TrimSpace(string(base)), strings.TrimSpace(string(chart)), "<agent_instructions>\n" + instructions + "\n</agent_instructions>", strings.TrimSpace(string(rules)), runtime}
 	if len(skills) > 0 {
 		var available strings.Builder
 		available.WriteString("<available_skills>\n")

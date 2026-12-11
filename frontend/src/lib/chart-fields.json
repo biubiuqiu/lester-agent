@@ -1,0 +1,8 @@
+[
+  { "name": "kind", "typeAnnotation": "\"bar\" | \"line\" | \"grouped\"" },
+  { "name": "title", "typeAnnotation": "string" },
+  { "name": "labels", "typeAnnotation": "string[]" },
+  { "name": "values", "typeAnnotation": "number[] | number[][]" },
+  { "name": "colors", "typeAnnotation": "string[]", "isOptional": true },
+  { "name": "series", "typeAnnotation": "string[]", "isOptional": true }
+]

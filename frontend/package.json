@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "node scripts/build-design-system.mjs && next build",
     "start": "next start",
-    "test": "node scripts/build-design-system.mjs --check && node --test scripts/design-token-core.test.mjs && node scripts/check-i18n.mjs && node scripts/test.mjs",
+    "test": "node scripts/chart-prompt.mjs --check && node scripts/build-design-system.mjs --check && node --test scripts/design-token-core.test.mjs && node scripts/check-i18n.mjs && node scripts/test.mjs",
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "check:i18n": "node scripts/check-i18n.mjs",
