@@ -20,7 +20,7 @@ async function exposed(option: Locator) {
 for (const existing of [false, true]) {
   test(`context picker is clickable and keyboard accessible in ${existing ? "existing" : "new"} conversations`, async ({ page, context }, testInfo) => {
     const api = new WorkspaceApi();
-    api.contextEntries = Array.from({ length: 8 }, (_, i) => ({ id: `context-${i}`, title: `项目背景${i + 1}`, description: "目标、受众和交付要求。", content: "固定测试资料", version: 1, updated_at: "2026-01-01T00:00:00Z" }));
+    api.skillCatalog = Array.from({ length: 8 }, (_, i) => ({ id: `skill-${i}`, slug: `skill-${i}`, name: `项目背景${i + 1}`, description: "目标、受众和交付要求。", version: "1.0", source: "user", size_bytes: 100 }));
     await api.install(context);
     const errors: string[] = [], consoleErrors: string[] = [];
     page.on("console", message => { if (message.type() === "error" && !message.text().includes("status of 401")) consoleErrors.push(message.text()); });
@@ -36,7 +36,8 @@ for (const existing of [false, true]) {
       }
       await composer.fill("保留这个草稿 ");
 
-      await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
+      await page.getByRole("button", { name: "添加内容", exact: true }).click();
+      await page.locator(".mention-actions").getByRole("button", { name: "Skill" }).click();
       const options = page.getByRole("listbox", { name: "引用对象" }).getByRole("option");
       await expect(options).toHaveCount(8);
       const rows = await options.evaluateAll(elements => elements.map(element => {
@@ -73,7 +74,8 @@ for (const existing of [false, true]) {
       await expect(options).toHaveCount(0);
       await expect(composer).toHaveText("保留这个草稿 @项目背景2");
 
-      await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
+      await page.getByRole("button", { name: "添加内容", exact: true }).click();
+      await page.locator(".mention-actions").getByRole("button", { name: "Skill" }).click();
       await expect(options).toHaveCount(7);
       const outside = page.getByRole("toolbar", { name: "会话", exact: true });
       await outside.click({ position: { x: 1, y: 1 } });

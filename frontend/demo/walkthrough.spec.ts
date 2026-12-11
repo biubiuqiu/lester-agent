@@ -7,7 +7,7 @@ import { sampleResultHTML } from "./sample-result";
 
 test("record the current workspace story", async ({ context, page }, info) => {
   const api = new WorkspaceApi(), errors: string[] = [], chapters: { seconds: number; title: string }[] = [];
-  api.contextEntries = [{ id: "brand-brief", title: "Lester 品牌定位", description: "品牌口号与首页定位", content: "Lester. Make it happen. 开源 AI 工作搭档，从想法到成果。", version: 1, updated_at: new Date().toISOString() }];
+  api.referenceConversations = [{ id: "brand-brief", title: "Lester 品牌定位", project_id: "fixture-project", workspace_id: "fixture-workspace", created_by: "fixture-user", agent_slug: "lester", agent_name: "Lester", model_deployment_id: "fixture-model", pinned: false, run_status: "completed", created_at: new Date().toISOString(), updated_at: new Date().toISOString() }];
   const started = Date.now();
   const observe = (p: Page) => {
     p.on("pageerror", e => errors.push(e.message));
@@ -76,9 +76,9 @@ test("record the current workspace story", async ({ context, page }, info) => {
     await expect(input).toBeVisible();
     await caption(page, "01 / Add materials with +. Choose your model on the right.");
     await page.getByRole("button", { name: "添加内容", exact: true }).click();
-    await expect(page.getByRole("button", { name: "添加附件", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "上传文件", exact: true })).toBeVisible();
     await hold(page, 3000);
-    await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
+    await page.getByRole("button", { name: "选择会话", exact: true }).click();
     await page.getByRole("option").filter({ hasText: "Lester 品牌定位" }).click();
     await expect(page.locator(".context-references")).toContainText("Lester 品牌定位");
     await expect(page.getByRole("combobox", { name: "当前模型", exact: true })).toBeEnabled();

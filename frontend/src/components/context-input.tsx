@@ -5,18 +5,18 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type R
 import { ChatComposer, ChatComposerDrawer } from "@astryxdesign/core/Chat";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import Link from "next/link";
-import { AtSign, Paperclip, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, History, Paperclip, Plus, Sparkles, X } from "lucide-react";
 import { ProductGlyph } from "./product-glyph";
 import { useT } from "./i18n";
 import { usePopover } from "@astryxdesign/core/Popover";
 import { Item } from "@astryxdesign/core/Item";
 import { Badge } from "@astryxdesign/core/Badge";
-import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
+import { FormTextInput } from "./form-field";
 import { ChatDraftInput } from "./chat-draft-input";
 import { Button } from "@astryxdesign/core/Button";
 import { SpeechComposer } from "./speech-input";
 import type { ContextReference, MentionItem, ReferenceType } from "@/lib/api";
-import { inspectMention, parseMentionQuery, referenceKey, referenceType, searchMentions, type MentionPreview } from "@/lib/mentions";
+import { inspectMention, mentionAtCaret, type PickerKind, referenceKey, referenceType, searchMentions, type MentionPreview } from "@/lib/mentions";
 import { readView, updateView } from "@/lib/conversation-view-state";
 
 export function useContextReferences(key: string) {
@@ -31,8 +31,8 @@ type Props = {
   value: string; onText: (text: string) => void; references: ContextReference[]; onReferences: (items: ContextReference[]) => void;
   inputRef?: RefObject<HTMLDivElement | null>; attachments?: ReactNode; tools?: ReactNode; menuTools?: ReactNode; onUpload?: () => void; conversationId?: string; draftKey: string;
 };
-const kinds = ["all", "context", "conversation", "skill"] as const;
-const kindLabels = { all: "全部", context: "上下文", conversation: "会话", skill: "Skill" };
+type PickerPage = "menu" | "all" | PickerKind;
+const kindLabels = { conversation: "选择会话", skill: "Skill" };
 function ReferenceIcon({ kind }: { kind: ReferenceType }) {
   return <ProductGlyph kind={kind === "conversation" ? "conversation" : kind === "skill" ? "skill" : "context"} size={13} />;
 }
@@ -48,12 +48,14 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
   const [previewError, setPreviewError] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false), [previewRetry, setPreviewRetry] = useState(0);
   const [query, setQuery] = useState<string | null>(null);
-  const [kind, setKind] = useState<ReferenceType | "all">("all");
+  const [focusSearch, setFocusSearch] = useState(false);
+  const [kind, setKind] = useState<PickerPage>("menu");
   const [result, setResult] = useState<{ key: string; items: MentionItem[]; error: string }>({ key: "", items: [], error: "" });
   const [selectionError, setSelectionError] = useState("");
   const [index, setIndex] = useState(0), [retry, setRetry] = useState(0);
   const mention = useRef<{ start: number; end: number } | null>(null);
   const open = query !== null;
+  const actions = onUpload ? (["upload", "conversation", "skill"] as const) : (["conversation", "skill"] as const);
   const key = JSON.stringify([kind, query, conversationId, retry]);
   const loading = result.key !== key;
   const error = selectionError || (result.key === key ? result.error : "");
@@ -80,11 +82,11 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
   }
 
   useEffect(() => {
-    if (!open) return;
+    if (!open || kind === "menu") return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       searchMentions(kind, query || "", conversationId, controller.signal)
-        .then(data => { if (!controller.signal.aborted) setResult({ key, items: data.items, error: "" }); })
+        .then(data => { if (!controller.signal.aborted) setResult({ key, items: data, error: "" }); })
         .catch(reason => { if (!controller.signal.aborted) setResult({ key, items: [], error: reason instanceof Error ? reason.message : "引用对象加载失败，请重试。" }); });
     }, 120);
     return () => { clearTimeout(timer); controller.abort(); };
@@ -113,13 +115,11 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
     });
   }
   function track(text: string, caret: number) {
-    const match = /(?:^|\s)@([^\n@]{0,120})$/.exec(text.slice(0, caret));
-    mention.current = match ? { start: caret - match[1].length - 1, end: caret } : null;
+    const match = mentionAtCaret(text, caret);
+    mention.current = match;
     if (match) {
-      const parsed = parseMentionQuery(match[1]);
-      if (!open) { setResult({ key: "", items: [], error: "" }); setKind(parsed.kind || "all"); }
-      else if (parsed.kind) setKind(parsed.kind);
-      setQuery(parsed.query); closePreview();
+      if (!open) setResult({ key: "", items: [], error: "" });
+      setFocusSearch(false); setKind(match.kind); setQuery(match.query); closePreview();
       if (!pickerLayer.isOpen) pickerLayer.show({ skipAutoFocus: true });
     } else closePicker();
     setIndex(0); setSelectionError("");
@@ -140,6 +140,9 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
   function choose(item: MentionItem) {
     if (references.length >= 8) { setSelectionError("每条消息最多引用 8 个对象"); return; }
     onReferences([...references, { type: item.type, id: item.id, title: item.title }]);
+    finishSelection();
+  }
+  function finishSelection() {
     const range = mention.current;
     const caret = range?.start;
     if (range) onText(value.slice(0, range.start) + value.slice(range.end));
@@ -148,6 +151,35 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
       window.getSelection()?.collapse(input.current.firstChild, Math.min(caret, input.current.firstChild.textContent?.length ?? 0));
     } });
   }
+  function navigate(page: PickerPage) {
+    setResult({ key: "", items: [], error: "" });
+    setFocusSearch(true); setKind(page); setQuery(""); setIndex(0); setSelectionError("");
+    if (page === "menu") input.current?.focus();
+  }
+
+  function activate(action: "upload" | PickerKind) {
+    if (action === "upload") {
+      finishSelection();
+      onUpload?.();
+    } else navigate(action);
+  }
+
+  function pickerKey(event: React.KeyboardEvent) {
+    if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    if (event.key === "Escape") { event.preventDefault(); closePicker(); input.current?.focus(); return; }
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const count = kind === "menu" ? actions.length : matches.length;
+      setIndex(current => count ? (current + (event.key === "ArrowDown" ? 1 : count - 1)) % count : 0);
+    }
+    if (event.key === "Enter" && !event.shiftKey) {
+      event.preventDefault();
+      if (event.repeat) return;
+      if (kind === "menu") activate(actions[index]);
+      else if (!loading && !error && matches[index]) choose(matches[index]);
+    }
+  }
+
   const previewKind = previewReference ? referenceType(previewReference) : "context";
 
 
@@ -164,19 +196,33 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
       </> : null}
     </div>, { placement: "above", alignment: "start", offset: 8, style: { width: "min(440px, calc(100vw - 16px))" } })}
     {pickerLayer.render(open && <div className="context-picker mention-picker">
-      <header><strong>{t("添加引用")}</strong><ContentButton type="button" aria-label={t("关闭引用选择")} onClick={closePicker}><X size={14} /></ContentButton></header>
-      <SegmentedControl className="mention-categories" label={t("引用类型")} size="sm" layout="fill" value={kind} onChange={value => {
-        const next = kinds.find(item => item === value);
-        if (!next) return;
-        setKind(next); setIndex(0); setSelectionError(""); input.current?.focus();
-      }}>{kinds.map(item => <SegmentedControlItem key={item} value={item} label={t(kindLabels[item])} />)}</SegmentedControl>
-      {error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => { setSelectionError(""); setRetry(value => value + 1); }}>{t("重试")}</ContentButton></p> : loading ? <p role="status">{t("正在加载…")}</p> : <div id={listId} role="listbox" aria-label={t("引用对象")}>{matches.map((item, i) => <Item role="option" id={`${listId}-${i}`} key={referenceKey(item)} isSelected={i === index}
-        label={item.title} description={item.source === "builtin" ? t(item.description) : item.description || t("无简介")}
-        startContent={<ReferenceIcon kind={item.type} />} endContent={<Badge label={t(kindLabels[item.type])} variant="neutral" />}
-        onMouseDown={event => event.preventDefault()} onClick={() => choose(item)} />)}</div>}
-      {!loading && !error && !matches.length ? <p>{t("没有匹配的可选对象，换个名称或类型试试。")}</p> : null}
-      <footer><small>{t("输入 @名称 搜索 · ↑↓ 选择 · Enter 引用 · Esc 关闭")}</small><Link href={kind === "conversation" ? "/app" : kind === "skill" ? "/app/settings/skills" : "/app/contexts"}>{kind === "conversation" ? t("查看会话") : kind === "skill" ? t("管理 Skill") : t("管理词条")}</Link></footer>
-    </div>, { placement: "above", alignment: "start", offset: 8, style: { width: "min(400px, anchor-size(width, 400px), calc(100vw - 16px))" } })}
+      {kind === "menu" ? <div className="mention-actions" role="group" aria-label={t("添加内容")}>
+        {actions.map((action, i) => {
+          const Icon = action === "upload" ? Paperclip : action === "conversation" ? History : Sparkles;
+          const label = action === "upload" ? t("上传文件") : t(kindLabels[action]);
+          return <ContentButton key={action} type="button" aria-label={label} className="mention-action"
+            data-active={i === index} onPointerEnter={() => setIndex(i)} onFocus={() => setIndex(i)}
+            onClick={() => activate(action)}>
+            <Icon size={16} aria-hidden="true" /><span>{label}</span>
+            {action !== "upload" && <ChevronRight size={14} aria-hidden="true" />}
+          </ContentButton>;
+        })}
+      </div> : <>
+        <header>
+          <Button type="button" size="sm" variant="ghost" isIconOnly label={t("返回添加菜单")} icon={<ArrowLeft size={16} />} onClick={() => navigate("menu")} />
+          {kind === "all" ? <strong>{t("搜索结果")}</strong> :
+            <FormTextInput key={kind} size={18} autoFocus={focusSearch} label={t(kindLabels[kind])} isLabelHidden
+              placeholder={kind === "conversation" ? t("搜索会话") : t("搜索名称或简介…")}
+              value={query ?? ""} maxLength={80} onKeyDown={pickerKey}
+              onChange={event => { setQuery(event.target.value); setIndex(0); setSelectionError(""); }} />}
+        </header>
+        {error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => { setSelectionError(""); setRetry(value => value + 1); }}>{t("重试")}</ContentButton></p> : loading ? <p role="status">{t("正在加载…")}</p> : <div id={listId} role="listbox" aria-label={t("引用对象")}>{matches.map((item, i) => <Item role="option" id={`${listId}-${i}`} key={referenceKey(item)} isSelected={i === index}
+          label={item.title} description={item.source === "builtin" ? t(item.description) : item.description || undefined}
+          startContent={<ReferenceIcon kind={item.type} />} endContent={kind === "all" ? <Badge label={item.type === "conversation" ? t("会话") : "Skill"} variant="neutral" /> : undefined}
+          onMouseDown={event => event.preventDefault()} onClick={() => choose(item)} />)}</div>}
+        {!loading && !error && !matches.length ? <p>{t("没有匹配的可选对象，换个名称或类型试试。")}</p> : null}
+      </>}
+    </div>, { placement: "above", alignment: "start", offset: 8, style: { width: kind === "menu" ? "min(220px, calc(100vw - 16px))" : "min(360px, calc(100vw - 16px))" } })}
     <ChatComposer
       drawer={attachments || references.length ? <ChatComposerDrawer>
         {attachments}
@@ -192,16 +238,7 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
     }}><ReferenceIcon kind={referenceType(item)} /><span>@{item.title}</span></ContentButton><ContentButton type="button" disabled={props.disabled} aria-label={t("移除引用 {0}", [item.title])} onClick={() => removeReference(item)}><X size={12} /></ContentButton></span>)}</div> : null}
       </ChatComposerDrawer> : undefined}
       value={value} onChange={onText} onSubmit={() => input.current?.closest("form")?.requestSubmit()} sendButton={sendButton}
-      headerActions={<>
-        <Button type="button" size="sm" variant="ghost" isIconOnly label={t("@ 添加引用")} icon={<AtSign size={16} />} isDisabled={props.disabled}
-          {...pickerLayer.triggerProps} onClick={() => {
-            mention.current = null; closePreview(); setKind("all"); setQuery(""); setIndex(0); setSelectionError("");
-            input.current?.focus();
-            pickerLayer.show({ skipAutoFocus: true });
-          }} />
-        {onUpload && <Button type="button" size="sm" variant="ghost" isIconOnly label={t("添加附件")} icon={<Paperclip size={16} />} onClick={onUpload} isDisabled={props.disabled} />}
-        {menuTools}
-      </>}
+      headerActions={menuTools}
       input={<ChatDraftInput editorRef={input} label={props["aria-label"]} autoFocus={props.autoFocus} placeholder={props.placeholder}
         isDisabled={props.disabled} maxLength={props.maxLength} value={value} onFiles={props.onFiles}
         onFocus={closePreview} onClick={trackCaret} onKeyUp={event => {
@@ -210,17 +247,19 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
           onText(next);
           track(next, caretOffset() ?? next.length);
         }} onKeyDown={event => {
-      if (event.nativeEvent.isComposing) return;
+      if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
       // A held confirmation key must not submit a restored composer draft.
       if (event.key === "Enter" && !event.shiftKey && event.repeat) { event.preventDefault(); return; }
       if (event.key === "Backspace" && !value && references.length && !open) { event.preventDefault(); chips.current?.querySelectorAll<HTMLButtonElement>(".context-chip-preview").item(references.length - 1)?.focus(); return; }
-      if (open) {
-        if (event.key === "Escape") { event.preventDefault(); closePicker(); return; }
-        if (event.key === "ArrowDown" || event.key === "ArrowUp") { event.preventDefault(); setIndex(current => matches.length ? (current + (event.key === "ArrowDown" ? 1 : matches.length - 1)) % matches.length : 0); return; }
-        if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); if (!loading && !error && matches[index]) choose(matches[index]); return; }
-      }
+      if (open) pickerKey(event);
     }} />}
-    footerActions={<SpeechComposer draftKey={draftKey} inputRef={input} onText={onText} disabled={props.disabled} maxLength={props.maxLength}>{tools}</SpeechComposer>} />
+    footerActions={<SpeechComposer draftKey={draftKey} inputRef={input} onText={onText} disabled={props.disabled} maxLength={props.maxLength}
+      leading={<Button type="button" size="sm" variant="ghost" isIconOnly label={t("添加内容")} icon={<Plus size={18} />} isDisabled={props.disabled}
+        {...pickerLayer.triggerProps} onClick={() => {
+          if (open) { closePicker(); return; }
+          mention.current = null; closePreview(); navigate("menu");
+          pickerLayer.show({ skipAutoFocus: true });
+        }} />}>{tools}</SpeechComposer>} />
   </div>;
 }
 

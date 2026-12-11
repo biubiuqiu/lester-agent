@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { mentionPayload, parseMentionQuery, referenceKey } from "./mentions";
+import { mentionAtCaret, mentionPayload, parseMentionQuery, referenceKey } from "./mentions";
 
 test("typed references use IDs and preserve the legacy context request contract", () => {
   assert.deepEqual(mentionPayload([{ id: "old", title: "Legacy background" }]), { context_ids: ["old"] });
@@ -14,7 +14,16 @@ test("typed references use IDs and preserve the legacy context request contract"
 test("mention search supports names with spaces and explicit category words", () => {
   assert.deepEqual(parseMentionQuery("会话 产品设计 讨论"), { kind: "conversation", query: "产品设计 讨论" });
   assert.deepEqual(parseMentionQuery("Skill:code-review"), { kind: "skill", query: "code-review" });
-  assert.deepEqual(parseMentionQuery("上下文"), { kind: "context", query: "" });
+  assert.deepEqual(parseMentionQuery("上下文"), { query: "上下文" });
   assert.deepEqual(parseMentionQuery("product notes"), { query: "product notes" });
   assert.deepEqual(parseMentionQuery("context-switching"), { query: "context-switching" });
+});
+
+test("the add menu opens at a bare @ and searches only chat or skill references", () => {
+  assert.deepEqual(mentionAtCaret("参考@ 后缀", 3), { start: 2, end: 3, kind: "menu", query: "" });
+  assert.deepEqual(mentionAtCaret("@产品", 3), { start: 0, end: 3, kind: "all", query: "产品" });
+  assert.equal(mentionAtCaret(" @skill:git", 11)?.kind, "skill");
+  assert.equal(mentionAtCaret("@会话 示例", 6)?.kind, "conversation");
+  assert.equal(mentionAtCaret("user@example.com", 16), null);
+  assert.equal(mentionAtCaret("@context", 8)?.kind, "all");
 });

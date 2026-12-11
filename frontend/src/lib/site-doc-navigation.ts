@@ -43,7 +43,7 @@ export const legacyUsageLinks = [
   { id: "publish", title: "明确发布 HTML", href: "/docs/projects-and-files#publish" },
   { id: "skills", title: "安装会话 Skills", href: "/docs/agents-and-context#skills" },
   { id: "agents", title: "定义适合你的 Agent", href: "/docs/agents-and-context#agents" },
-  { id: "context", title: "用上下文库提供背景", href: "/docs/agents-and-context#context" },
+  { id: "context", title: "添加文件与引用", href: "/docs/agents-and-context#context" },
   { id: "app-connections", title: "应用连接", href: "/docs/connections#app-connections" },
   { id: "github-code", title: "GitHub 代码任务", href: "/docs/connections#github-code" },
   { id: "automations", title: "自动任务", href: "/docs/automations#automations" },

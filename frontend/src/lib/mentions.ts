@@ -8,7 +8,15 @@ export function mentionPayload(references: ContextReference[]) {
   return { context_ids, ...(selected.length ? { references: selected } : {}) };
 }
 
-export function searchMentions(kind: ReferenceType | "all", query: string, conversationId: string | undefined, signal: AbortSignal) {
+export type PickerKind = "conversation" | "skill";
+export async function searchMentions(kind: PickerKind | "all", query: string, conversationId: string | undefined, signal: AbortSignal) {
+  // The server's "all" also contains context entries. Only request picker categories.
+  const kinds: PickerKind[] = kind === "all" ? ["conversation", "skill"] : [kind];
+  const results = await Promise.all(kinds.map(type => searchCategory(type, query, conversationId, signal)));
+  return results.flatMap((result, i) => result.items.filter(item => item.type === kinds[i]));
+}
+
+function searchCategory(kind: PickerKind, query: string, conversationId: string | undefined, signal: AbortSignal) {
   const params = new URLSearchParams({ type: kind, q: query });
   if (conversationId) params.set("exclude_conversation", conversationId);
   return api<{ items: MentionItem[] }>(`/api/v1/references?${params}`, { signal });
@@ -34,9 +42,16 @@ export async function inspectMention(reference: ContextReference, signal: AbortS
 }
 
 /** Optional type words select a category; free text still searches all kinds. */
-export function parseMentionQuery(value: string): { kind?: ReferenceType; query: string } {
-  const match = /^(会话|conversation|chat|上下文|context|skill|技能)(?:\s+|:|：|$)(.*)$/i.exec(value);
+export function parseMentionQuery(value: string): { kind?: PickerKind; query: string } {
+  const match = /^(会话|conversation|chat|skill|技能)(?:\s+|:|：|$)(.*)$/i.exec(value);
   if (!match) return { query: value.trim().slice(0, 80) };
-  const kind = /会话|conversation|chat/i.test(match[1]) ? "conversation" : /上下文|context/i.test(match[1]) ? "context" : "skill";
+  const kind = /会话|conversation|chat/i.test(match[1]) ? "conversation" : "skill";
   return { kind, query: match[2].trim().slice(0, 80) };
+}
+
+export function mentionAtCaret(text: string, caret: number) {
+  const match = /(?:^|[^a-zA-Z0-9_@.])@([^\n@]{0,120})$/.exec(text.slice(0, caret));
+  if (!match) return null;
+  const { kind, query } = parseMentionQuery(match[1]);
+  return { start: caret - match[1].length - 1, end: caret, kind: kind ?? (query ? "all" as const : "menu" as const), query };
 }

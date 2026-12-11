@@ -69,8 +69,13 @@ test("selected context inspection uses current contents and keyboard removal pre
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill("保留草稿 ");
 
-  await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
-  await page.getByRole("option", { name: /项目背景/ }).click();
+  // Legacy context chips remain readable in drafts saved before the picker changed.
+  await page.evaluate(() => {
+    const key = Object.keys(localStorage).find(key => key.startsWith("lester.draft.v1.") && key.includes(".new."))!;
+    const draft = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...draft, contexts: [{ id: "context-a", title: "项目背景" }] }));
+  });
+  await page.reload();
   api.contextEntries[0] = { ...api.contextEntries[0], version: 2, content: "更新后的背景资料" };
   const chip = page.getByRole("button", { name: "查看上下文 项目背景", exact: true });
   await chip.click();

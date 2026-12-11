@@ -4,14 +4,14 @@ test("native composer exposes attachment and mention actions and preserves draft
  const api=new WorkspaceApi(),errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await api.install(context);
  try {
   await page.goto("/app/new");await expect(page).toHaveTitle(/Lester/);await page.getByLabel("邮箱",{exact:true}).fill("browser@example.test");await page.getByLabel("密码",{exact:true}).fill("fixture-password-123");await page.getByRole("button",{name:"登录",exact:true}).click();
-  const input=page.getByRole("textbox",{name:"消息输入框",exact:true}),add=page.getByRole("button",{name:"添加附件",exact:true});await input.fill("保留我的草稿");const before=api.mutations.length;
-  await expect(page.getByRole("button",{name:"@ 添加引用",exact:true})).toBeVisible();await expect(page.getByRole("button",{name:"先规划，再执行",exact:true})).toHaveCount(0);
-  await expect(page.getByRole("button",{name:"添加附件",exact:true})).toBeVisible();await expect(page.getByRole("button",{name:"选择 Agent",exact:true})).toBeVisible();await page.screenshot({path:info.outputPath("add-menu.png")});
-  const chooser=page.waitForEvent("filechooser");await page.getByRole("button",{name:"添加附件",exact:true}).click();await (await chooser).setFiles({name:"brief.txt",mimeType:"text/plain",buffer:Buffer.from("fixture")});await expect(page.locator(".pending-attachments")).toContainText("brief.txt");await expect(input).toHaveText("保留我的草稿");
+  const input=page.getByRole("textbox",{name:"消息输入框",exact:true}),add=page.getByRole("button",{name:"添加内容",exact:true});await input.fill("保留我的草稿");const before=api.mutations.length;
+  await expect(add).toBeVisible();await add.click();await expect(page.getByRole("button",{name:"先规划，再执行",exact:true})).toHaveCount(0);
+  await expect(page.getByRole("button",{name:"上传文件",exact:true})).toBeVisible();await expect(page.getByRole("button",{name:"选择 Agent",exact:true})).toBeVisible();await page.screenshot({path:info.outputPath("add-menu.png")});
+  const chooser=page.waitForEvent("filechooser");await page.getByRole("button",{name:"上传文件",exact:true}).click();await (await chooser).setFiles({name:"brief.txt",mimeType:"text/plain",buffer:Buffer.from("fixture")});await expect(page.locator(".pending-attachments")).toContainText("brief.txt");await expect(input).toHaveText("保留我的草稿");
   expect(api.mutations).toHaveLength(before);
   await page.getByRole("button",{name:"移除 brief.txt",exact:true}).click();await expect(input).toHaveText("保留我的草稿");
   const model=page.getByRole("combobox",{name:"当前模型",exact:true}),send=page.getByRole("button",{name:"发送消息",exact:true});
-  const mb=await model.boundingBox(),sb=await send.boundingBox(),ab=await add.boundingBox();expect(ab!.y).toBeLessThan(mb!.y);expect(sb!.x).toBeGreaterThan(mb!.x);
+  const mb=await model.boundingBox(),sb=await send.boundingBox(),ab=await add.boundingBox();expect(ab!.x).toBeLessThan(mb!.x);expect(sb!.x).toBeGreaterThan(mb!.x);
   const shape=await send.evaluate(element=>{const bounds=element.getBoundingClientRect(),style=getComputedStyle(element);return {width:bounds.width,height:bounds.height,radii:[style.borderTopLeftRadius,style.borderTopRightRadius,style.borderBottomRightRadius,style.borderBottomLeftRadius].map(value=>Number.parseFloat(value))};});
   expect(Math.abs(shape.width-shape.height)).toBeLessThanOrEqual(1);for(const radius of shape.radii)expect(radius).toBeGreaterThanOrEqual(Math.min(shape.width,shape.height)/2);
   await input.fill(prompt);await input.press("Enter");await expect(page).toHaveURL(`/app/c/${conversationId}`);await expect(model).toBeDisabled();await expect(page.locator(".composer-motion-ghost")).toHaveCount(0);

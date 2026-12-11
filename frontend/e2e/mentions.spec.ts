@@ -26,7 +26,8 @@ async function login(page: Page) {
 }
 async function choose(page: Page, title: string) {
 
-  await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
+  await page.getByRole("button", { name: "添加内容", exact: true }).click();
+  await page.locator(".mention-actions").getByRole("button", { name: title === "Conversation Reader" ? "Skill" : "选择会话" }).click();
   await page.getByRole("option", { name: new RegExp(title) }).click();
 }
 async function pickerExposed(page: Page) {
@@ -48,8 +49,8 @@ test("mixed references preview, persist and send only typed IDs on explicit subm
   await input.press("Enter");
   await expect(input).toHaveText("请整理 ");
   await choose(page, "Conversation Reader");
-  await choose(page, "项目背景");
-  await expect(page.locator(".context-references > span")).toHaveCount(3);
+
+  await expect(page.locator(".context-references > span")).toHaveCount(2);
   expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
   const source = page.getByRole("button", { name: "查看会话引用 产品 讨论", exact: true });
   await source.click();
@@ -66,40 +67,42 @@ test("mixed references preview, persist and send only typed IDs on explicit subm
   await page.getByRole("button", { name: "关闭引用预览", exact: true }).click();
   await page.reload();
   await expect(input).toHaveText("请整理 ");
-  await expect(page.locator(".context-references > span")).toHaveCount(3);
+  await expect(page.locator(".context-references > span")).toHaveCount(2);
 
-  await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
+  await page.getByRole("button", { name: "添加内容", exact: true }).click();
+  await page.locator(".mention-actions").getByRole("button", { name: "选择会话" }).click();
+  await expect(page.locator(".mention-picker")).toContainText("没有匹配");
   await expect(options).toHaveCount(0); // selected items cannot be duplicated
   await input.press("Escape");
   await page.getByRole("button", { name: "发送消息", exact: true }).click();
   await expect(page).toHaveURL(`/app/c/${conversationId}`);
   await expect(page.locator(".message-reference-list")).toContainText("产品 讨论");
   await expect(page.locator(".message-reference-list")).toContainText("Conversation Reader");
-  await expect(page.locator(".message-context")).toContainText("项目背景");
+  await expect(page.locator(".message-context")).toHaveCount(0);
   const sent = api.mutations.filter(item => item.path.endsWith("/messages"));
   expect(sent).toHaveLength(1);
-  expect(sent[0].body).toEqual({ content: "请整理", permission_mode: "full", attachment_ids: [], context_ids: [contextId], references: [{ type: "conversation", id: sourceId }, { type: "skill", id: skillId }], submission_id: expect.stringMatching(/^[0-9a-f-]{36}$/) });
+  expect(sent[0].body).toEqual({ content: "请整理", permission_mode: "full", attachment_ids: [], context_ids: [], references: [{ type: "conversation", id: sourceId }, { type: "skill", id: skillId }], submission_id: expect.stringMatching(/^[0-9a-f-]{36}$/) });
 });
 
 test("failed first send keeps all reference drafts; new-task grants exclude the current chat", async ({ page, api }, info) => {
   await login(page);
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill(prompt);
-  await choose(page, "产品 讨论"); await choose(page, "Conversation Reader"); await choose(page, "项目背景");
+  await choose(page, "产品 讨论"); await choose(page, "Conversation Reader");
   api.failSend = true;
   await page.getByRole("button", { name: "发送消息", exact: true }).click();
   await expect(page).toHaveURL(`/app/c/${conversationId}`);
   await expect(page.getByText(/会话已创建，但首条消息未确认发送成功/)).toBeVisible();
-  await expect(page.locator(".context-references > span")).toHaveCount(3);
+  await expect(page.locator(".context-references > span")).toHaveCount(2);
   await page.reload();
   await expect(input).toHaveText(prompt);
-  await expect(page.locator(".context-references > span")).toHaveCount(3);
+  await expect(page.locator(".context-references > span")).toHaveCount(2);
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
   // Delete a focused chip without modifying the request, and inspect the remaining category.
   await page.getByRole("button", { name: "查看会话引用 产品 讨论", exact: true }).press("Delete");
 
-  await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
-  await page.getByRole("radiogroup", { name: "引用类型", exact: true }).getByRole("radio", { name: "会话", exact: true }).click();
+  await page.getByRole("button", { name: "添加内容", exact: true }).click();
+  await page.locator(".mention-actions").getByRole("button", { name: "选择会话" }).click();
   await expect(page.getByRole("listbox", { name: "引用对象" }).getByRole("option")).toHaveCount(1);
   await expect(page.getByRole("listbox", { name: "引用对象" }).getByRole("option")).toContainText("产品 讨论");
   await pickerExposed(page);
@@ -122,11 +125,12 @@ test("reference search retries safely, composition does not select, and caret su
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill("保留草稿");
 
-  await page.getByRole("button", { name: "@ 添加引用", exact: true }).click();
+  await page.getByRole("button", { name: "添加内容", exact: true }).click();
+  await page.locator(".mention-actions").getByRole("button", { name: "选择会话" }).click();
   await expect(page.locator(".mention-picker [role=alert]")).toContainText("引用对象加载失败");
   api.failReferenceSearch = false;
   await page.locator(".mention-picker").getByRole("button", { name: "重试", exact: true }).click();
-  await expect(page.getByRole("listbox", { name: "引用对象" }).getByRole("option")).toHaveCount(3);
+  await expect(page.getByRole("listbox", { name: "引用对象" }).getByRole("option")).toHaveCount(1);
   await pickerExposed(page);
   await page.screenshot({ path: info.outputPath("all-references.png") });
   await input.press("Escape");
@@ -176,7 +180,7 @@ test("installed Skill panel refreshes from a confirmed installation event", asyn
 test("language switching and model navigation preserve typed reference drafts", async ({ page, api }, info) => {
   await login(page);
   await page.getByRole("textbox", { name: "消息输入框", exact: true }).fill("保留我的请求");
-  await choose(page, "项目背景"); await choose(page, "产品 讨论"); await choose(page, "Conversation Reader");
+  await choose(page, "产品 讨论"); await choose(page, "Conversation Reader");
   if (!await page.locator(".user-menu-trigger").isVisible()) await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
   await page.locator(".user-menu-trigger").click();
   await page.locator(".user-account-header .language-trigger").click();
@@ -186,9 +190,27 @@ test("language switching and model navigation preserve typed reference drafts", 
   await page.goBack(); await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.getByRole("textbox", { name: "Saisie du message", exact: true })).toHaveText("保留我的请求");
-  await expect(page.locator(".context-references > span")).toHaveCount(3);
+  await expect(page.locator(".context-references > span")).toHaveCount(2);
   await page.getByRole("button", { name: "Examiner la référence de Skill Conversation Reader", exact: true }).click();
   await expect(page.locator(".context-reference-preview")).toContainText("Lire les conversations explicitement référencées");
   await page.screenshot({ path: info.outputPath("fr-skill-reference.png") });
   expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
+});
+
+test("plus and a typed @ open identical actions without context entries", async ({ page, api }) => {
+  await login(page);
+  const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+  const actions = page.locator(".mention-actions button");
+  await page.getByRole("button", { name: "添加内容", exact: true }).click();
+  await expect(actions).toHaveText(["上传文件", "选择会话", "Skill"]);
+  await input.press("Escape");
+  await input.fill("请参考@");
+  await expect(actions).toHaveText(["上传文件", "选择会话", "Skill"]);
+  await input.press("ArrowDown");
+  await input.press("Enter");
+  await page.getByRole("option", { name: /产品 讨论/ }).click();
+  await expect(input).toHaveText("请参考");
+  await input.fill("@项目背景");
+  await expect(page.locator(".mention-picker")).toContainText("没有匹配");
+  expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toEqual([]);
 });
