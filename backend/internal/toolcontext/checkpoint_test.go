@@ -141,3 +141,24 @@ func TestCurrentTaskIsVerbatimAcrossAdjustmentsAndCheckpoints(t *testing.T) {
 		t.Fatalf("expected only the earlier task to enter the checkpoint: %+v err=%v", plan, err)
 	}
 }
+
+func TestChartSkillIsTurnScoped(t *testing.T) {
+	body := "chart instructions"
+	result := fmt.Sprintf(`{"name":"openui-charts","content":%q,"sha256":"%x","source_path":"builtin/skills/openui-charts/SKILL.md"}`, body, sha256.Sum256([]byte(body)))
+	history := appendExchange([]modelruntime.Message{{Role: "user", RunID: "fixture-run", Content: "chart"}}, "chart", "load_skill", `{"name":"openui-charts"}`, result)
+	history = append(history, modelruntime.Message{Role: "assistant", Content: "chart answer"}, modelruntime.Message{Role: "user", RunID: "fixture-run", Content: "adjust"})
+	current, err := Build(history)
+	if err != nil || current.Stats.Full != 1 || current.Messages[2].Content != result {
+		t.Fatalf("lost current chart instructions: %v", err)
+	}
+	history = append(history, modelruntime.Message{Role: "user", RunID: "next", Content: "another task"})
+	next, err := Build(history)
+	if err != nil || next.Stats.Reference != 1 || history[2].Content != result {
+		t.Fatalf("unexpected chart projection: %v", err)
+	}
+	for _, msg := range next.Messages {
+		if strings.Contains(msg.Content, body) {
+			t.Fatal("previous chart instructions leaked")
+		}
+	}
+}

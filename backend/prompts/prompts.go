@@ -6,16 +6,39 @@ import (
 	"strings"
 )
 
-//go:embed chart.txt base.txt platform_rules.txt agent_builder.txt permission_reviewer.txt personal_assistant.txt personas/*.txt
+//go:embed base.txt platform_rules.txt agent_builder.txt permission_reviewer.txt personal_assistant.txt personas/*.txt
 var files embed.FS
 
 type Skill struct {
 	Slug, Name, Description string
 }
 
+const ChartSkillSlug = "openui-charts"
+const ChartSkillSource = "builtin/skills/" + ChartSkillSlug + "/SKILL.md"
+
+//go:embed skills/openui-charts/SKILL.md
+var chartSkill string
+
+func ChartSkill() string { return chartSkill }
+
+func availableSkills(skills []Skill) string {
+	var available strings.Builder
+	available.WriteString("<available_skills>\n")
+	_, metadata, _ := strings.Cut(chartSkill, "\ndescription: ")
+	description, _, _ := strings.Cut(metadata, "\n")
+	fmt.Fprintf(&available, "- %s | %s\n", ChartSkillSlug, description)
+	for _, skill := range skills {
+		if skill.Slug != ChartSkillSlug {
+			fmt.Fprintf(&available, "- %s | %s | %s | path: .agent/skills/%s/SKILL.md\n", skill.Slug, skill.Name, skill.Description, skill.Slug)
+		}
+	}
+	available.WriteString("</available_skills>")
+	return available.String()
+}
+
 func Compose(persona, conversationID, workspaceID, model, computerStatus string, skills []Skill) (string, error) {
 	parts := make([]string, 0, 4)
-	for _, name := range []string{"base.txt", "chart.txt", "personas/" + strings.ToLower(persona) + ".txt", "platform_rules.txt"} {
+	for _, name := range []string{"base.txt", "personas/" + strings.ToLower(persona) + ".txt", "platform_rules.txt"} {
 		body, err := files.ReadFile(name)
 		if err != nil {
 			return "", err
@@ -25,23 +48,11 @@ func Compose(persona, conversationID, workspaceID, model, computerStatus string,
 	conversationPath := "/workspace/conversations/" + conversationID
 	runtime := fmt.Sprintf("<runtime>\nconversation_id: %s\nworkspace_id: %s\nagent: %s\nmodel: %s\ncomputer:\n  status: %s\n  workspace_path: %s\n  file_tool_root: .\n</runtime>", conversationID, workspaceID, persona, model, computerStatus, conversationPath)
 	parts = append(parts, runtime)
-	if len(skills) > 0 {
-		var available strings.Builder
-		available.WriteString("<available_skills>\n")
-		for _, skill := range skills {
-			fmt.Fprintf(&available, "- %s | %s | %s | path: .agent/skills/%s/SKILL.md\n", skill.Slug, skill.Name, skill.Description, skill.Slug)
-		}
-		available.WriteString("</available_skills>")
-		parts = append(parts, available.String())
-	}
+	parts = append(parts, availableSkills(skills))
 	return strings.Join(parts, "\n\n"), nil
 }
 
 func ComposeCustom(instructions, conversationID, workspaceID, model, computerStatus string, skills []Skill) (string, error) {
-	chart, err := files.ReadFile("chart.txt")
-	if err != nil {
-		return "", err
-	}
 	base, err := files.ReadFile("base.txt")
 	if err != nil {
 		return "", err
@@ -51,16 +62,8 @@ func ComposeCustom(instructions, conversationID, workspaceID, model, computerSta
 		return "", err
 	}
 	runtime := fmt.Sprintf("<runtime>\nconversation_id: %s\nworkspace_id: %s\nmodel: %s\ncomputer:\n  status: %s\n  workspace_path: /workspace/conversations/%s\n  file_tool_root: .\n</runtime>", conversationID, workspaceID, model, computerStatus, conversationID)
-	parts := []string{strings.TrimSpace(string(base)), strings.TrimSpace(string(chart)), "<agent_instructions>\n" + instructions + "\n</agent_instructions>", strings.TrimSpace(string(rules)), runtime}
-	if len(skills) > 0 {
-		var available strings.Builder
-		available.WriteString("<available_skills>\n")
-		for _, skill := range skills {
-			fmt.Fprintf(&available, "- %s | %s | %s | path: .agent/skills/%s/SKILL.md\n", skill.Slug, skill.Name, skill.Description, skill.Slug)
-		}
-		available.WriteString("</available_skills>")
-		parts = append(parts, available.String())
-	}
+	parts := []string{strings.TrimSpace(string(base)), "<agent_instructions>\n" + instructions + "\n</agent_instructions>", strings.TrimSpace(string(rules)), runtime}
+	parts = append(parts, availableSkills(skills))
 	return strings.Join(parts, "\n\n"), nil
 }
 

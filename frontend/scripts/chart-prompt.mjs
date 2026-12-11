@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { buildSignature, parse } from "@openuidev/lang-core";
 
 const fields = JSON.parse(readFileSync(new URL("../src/lib/chart-fields.json", import.meta.url), "utf8"));
-const output = new URL("../../backend/prompts/chart.txt", import.meta.url);
+const output = new URL("../../backend/prompts/skills/openui-charts/SKILL.md", import.meta.url);
 const examples = [
   'root = Chart("bar", "Orders", ["A","B"], [3,7], ["#2563EB","#EA580C"])',
   'root = Chart("line", "Sales ($)", ["Jan","Feb"], [12,18], ["#0D9488"])',
@@ -14,6 +14,11 @@ for (const example of examples) {
   if (!root || meta.errors.length || !root.props.colors) throw new Error(example);
 }
 const prompt = [
+  "---",
+  "name: openui-charts",
+  "description: Use for inline OpenUI charts, colored bars, lines, or grouped comparisons of numeric data and trends.",
+  "---",
+  "",
   "For numeric comparisons or trends in a chat answer, use Lester’s inline OpenUI chart. Put one root statement per Markdown fence tagged openui, with ordinary prose outside. Give the takeaway, use actual data and localize labels. Skip charts when unnecessary.",
   buildSignature("Chart", fields),
   "Colors are supported directly in chat. Use #RRGGBB strings. Omit colors for automatic colors. For bar comparisons use one color or one per bar. For a line use one color. For grouped comparisons supply one row of values per label, one column per series (2–6 series), and one color per series (or [] for defaults). Keep each series color consistent. Use 1–24 labels and finite numbers. Never use scripts, actions, or queries. Examples are syntax only:",

@@ -27,3 +27,15 @@ func TestAgentDesignerPersona(t *testing.T) {
 		t.Fatal("Agent Designer instructions missing from composed prompt")
 	}
 }
+
+func TestChartSkillDiscovery(t *testing.T) {
+	for _, compose := range []func(string, string, string, string, string, []Skill) (string, error){Compose, ComposeCustom} {
+		prompt, err := compose("lester", "c", "w", "m", "running", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(prompt, ChartSkillSlug+" | Use for inline OpenUI charts") || strings.Contains(prompt, "Chart(") || strings.Contains(prompt, "#2563EB") {
+			t.Fatal("expected only chart discovery metadata in the prompt")
+		}
+	}
+}
