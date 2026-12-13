@@ -1182,6 +1182,8 @@
   "语言加载失败，请重试": "Impossible de charger la langue. Réessayez.",
   "。": ".",
   "？": " ?",
+  "整理交付文件": "Préparer les fichiers à livrer",
+  "正在整理交付文件": "Préparation des fichiers à livrer",
   "正在：{0}": "En cours : {0}",
   "未能：{0}": "Échec : {0}",
   "已停止：{0}": "Arrêté : {0}",

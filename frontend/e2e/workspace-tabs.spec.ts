@@ -373,3 +373,16 @@ test("result details and published site menus preserve the workspace and require
   await page.keyboard.press("Escape");
   await expect(more).toBeFocused();
 });
+
+test("registered files stay in the reply and open a preview only on request", async ({ page, api }) => {
+  api.finish();
+  await page.goto(source);
+  const file = page.locator('[data-message-id="fixture-assistant"]').getByRole("button", { name: /预览.*Lester 介绍页.*index\.html/ });
+  await expect(file).toBeVisible();
+  await expect(page.locator(".reply-file")).toHaveCount(1);
+  await expect(page.locator(".workspace-panel-button")).toHaveAttribute("aria-expanded", "false");
+  await file.click();
+  await expect(tabs(page).getByRole("tab", { name: "index.html" })).toHaveAttribute("aria-selected", "true");
+  await page.reload();
+  await expect(file).toHaveCount(1);
+});

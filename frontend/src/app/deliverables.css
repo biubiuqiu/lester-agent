@@ -38,3 +38,38 @@
   .deliverable-more > .astryx-collapsible-trigger { min-height: 44px; }
   .computer-panel-header .computer-tabs button { min-height: 44px; }
 }
+
+/* One compact file row per registered entry, within the assistant's column. */
+.reply-files {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 8px;
+  width: 100%;
+  margin-block-start: 12px;
+}
+.reply-files .reply-file {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 390px;
+  min-width: 0;
+  height: auto;
+  padding: 10px 12px;
+  border: 1px solid var(--lester-color-border);
+  border-radius: var(--lester-radius-lg);
+  background: var(--lester-color-surface);
+  text-align: start;
+  color: var(--lester-color-text);
+}
+.reply-files .reply-file:not(:disabled):hover {
+  background: var(--lester-color-surface-subtle);
+  border-color: var(--lester-color-border-strong);
+}
+.reply-files .reply-file .reply-file-name { display: grid; min-width: 0; gap: 2px; }
+.reply-file-name :is(strong, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reply-file-name strong { font-size: 14px; font-weight: 550; line-height: 1.45; }
+.reply-file-name small, .reply-file-action { color: var(--lester-color-text-muted); font-size: 12px; font-weight: 400; line-height: 1.45; }
+.reply-files .reply-file .reply-file-action { display: inline-flex; align-items: center; gap: 3px; white-space: normal; }
+.reply-file:disabled .reply-file-action { max-width: 10em; }

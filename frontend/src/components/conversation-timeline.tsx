@@ -3,11 +3,14 @@ import { Card } from "@astryxdesign/core/Card";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { useI18n, useT } from "@/components/i18n";
 import { ChatMessageList, ChatMessage, ChatMessageBubble, ChatMessageMetadata, ChatSystemMessage } from "@astryxdesign/core/Chat";
-import type { Message } from "@/lib/api";
+import type { Deliverable, Message } from "@/lib/api";
 import Link from "next/link";
 import { ProjectRulesReceipt } from "./project-rules";
 import { MessageContent, MessageCopyActions } from "./message-content";
 import { RunEvent, RunNarrative } from "./tool-timeline";
+import { timelineDeliveries } from "@/lib/deliverables";
+import { useFileWorkspace } from "./file-workspace";
+import { DeliveryFiles } from "./delivery-files";
 import { FileGlyph } from "./file-glyph";
 import { SkillGlyph } from "./product-glyph";
 import { ConversationIcon } from "./workspace-icons";
@@ -21,6 +24,8 @@ type TimelineItem =
 
 export function ConversationTimeline({ messages, events, isStreaming }: { messages: Message[]; events: RunEvent[]; isStreaming: boolean }) {
   const items = useMemo(() => buildTimeline(messages, events), [messages, events]);
+  const { deliverables, conversationId } = useFileWorkspace();
+  const deliveries = useMemo(() => timelineDeliveries(items, deliverables, conversationId), [items, deliverables, conversationId]);
   const { locale } = useI18n();
   const date = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "long" }), [locale]);
   const dates = items.map(item => {
@@ -29,14 +34,18 @@ export function ConversationTimeline({ messages, events, isStreaming }: { messag
   });
   return <><ChatMessageList className="conversation-stream" isStreaming={isStreaming}>{items.map((item, index) => {
     const day = dates[index], showDate = day && day !== dates[index - 1];
+    const files = deliveries.get(item.id);
     return <Fragment key={item.id}>{showDate && <ChatSystemMessage variant="divider">{day}</ChatSystemMessage>}
-      {item.kind === "message" ? <TimelineMessage message={item.message} /> : <RunNarrative presentation="focus" events={item.events} hideFinalText={item.hideFinalText} />}
+      {item.kind === "message" ? <TimelineMessage message={item.message} deliveries={files} /> : <>
+        <RunNarrative presentation="focus" events={item.events} hideFinalText={item.hideFinalText} />
+        {files && <DeliveryFiles records={files} />}
+      </>}
     </Fragment>;
   })}</ChatMessageList>
   </>;
 }
 
-function TimelineMessage({ message }: { message: Message }) {
+function TimelineMessage({ message, deliveries }: { message: Message; deliveries?: Deliverable[] }) {
   const { locale } = useI18n();
   const t = useT();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -51,6 +60,7 @@ function TimelineMessage({ message }: { message: Message }) {
         />
       }>
         <MessageContent charts={!isUser} content={message.content} linkFiles={!isUser} contentRef={contentRef} quoteSource={!isUser ? t("引用回答") : undefined} />
+        {deliveries && <DeliveryFiles records={deliveries} />}
         {message.metadata?.attachments?.length ? <div className="message-attachments">{message.metadata.attachments.map(attachment =>
           <Card key={attachment.id} className="message-attachment" variant="muted" padding={2}>
             <FileGlyph file={{ name: attachment.original_name }} />

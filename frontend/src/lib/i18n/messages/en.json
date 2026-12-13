@@ -1182,6 +1182,8 @@
   "语言加载失败，请重试": "Language could not load. Try again.",
   "。": ".",
   "？": "?",
+  "整理交付文件": "Prepare files for delivery",
+  "正在整理交付文件": "Preparing files for delivery",
   "正在：{0}": "Running: {0}",
   "未能：{0}": "Failed: {0}",
   "已停止：{0}": "Stopped: {0}",

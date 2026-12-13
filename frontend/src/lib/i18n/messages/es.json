@@ -1182,6 +1182,8 @@
   "语言加载失败，请重试": "No se pudo cargar el idioma. Reinténtalo.",
   "。": ".",
   "？": "?",
+  "整理交付文件": "Preparar archivos para la entrega",
+  "正在整理交付文件": "Preparando archivos para la entrega",
   "正在：{0}": "En curso: {0}",
   "未能：{0}": "Error: {0}",
   "已停止：{0}": "Detenido: {0}",

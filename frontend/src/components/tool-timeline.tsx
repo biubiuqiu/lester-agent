@@ -25,13 +25,13 @@ const toolKinds: Partial<Record<string, ProductGlyphKind>> = {
   bash: "terminal", computer_exec: "terminal", task_output: "terminal", stop_task: "terminal",
   list_files: "folder", computer_list_files: "folder", read: "document", write: "document",
   edit: "document", computer_read_file: "document", computer_write_file: "document",
-  load_skill: "skill", read_conversation: "conversation",
+  load_skill: "skill", read_conversation: "conversation", register_deliverable: "document",
 };
 
 function toolGlyph(tool: string, args: Record<string, unknown> | null) {
   const kind = Object.hasOwn(toolKinds, tool) && toolKinds[tool];
   if (!kind) return undefined;
-  const path = args?.file_path ?? args?.path;
+  const path = args?.entry_path ?? args?.file_path ?? args?.path;
   return <ProductGlyph kind={kind === "document" && typeof path === "string" ? fileKind(path) : kind} size={16} />;
 }
 
@@ -78,9 +78,10 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
     headline = typeof description === "string" && description.trim() ? description.trim() : activityLabel(activity, t);
     const call: ChatToolCallItem = {
       key: String(activity.id),
-      name: activity.tool,
+      name: activity.tool === "register_deliverable" ? t("整理交付文件") : activity.tool,
       stats: toolGlyph(activity.tool, args),
-      target: typeof description === "string" && description.trim() ? description.trim() : undefined,
+      target: activity.tool === "register_deliverable" && typeof args?.entry_path === "string"
+        ? args.entry_path : typeof description === "string" && description.trim() ? description.trim() : undefined,
       status: activity.status === "failed" ? "error" : activity.status === "running" && status === "running" ? "running" : "complete",
       resultDetail: <CodeBlock code={args ? JSON.stringify(args, null, 2) : String(input ?? "{}")} title={t("调用输入")} language="json" width="100%" maxHeight={280} size="sm" />,
     };
@@ -308,8 +309,10 @@ function activityLabel(activity: ToolActivity, t: ReturnType<typeof useT>) {
     if (ended?.payload.status === "timed_out") return t("命令执行超时");
     if (ended && ended.payload.exit_code_known !== false && typeof ended.payload.exit_code === "number") return t("命令结束 · 退出码 {0}", [String(ended.payload.exit_code)]);
   }
+  if (activity.tool === "register_deliverable" && activity.status === "running") return t("正在整理交付文件");
   const verb = activity.status === "running" ? "正在：{0}" : activity.status === "failed" ? "未能：{0}" : activity.status === "cancelled" ? "已停止：{0}" : "已完成：{0}";
   let action = ({
+    register_deliverable: "整理交付文件",
     list_app_connections: "查看应用连接",
     list_files: "查看文件",
     list_github_repositories: "查看 GitHub 仓库",
@@ -383,6 +386,7 @@ function formatArguments(tool: string, value: unknown, t: ReturnType<typeof useT
   if (!parsed) return typeof value === "string" ? value : "";
   if (!Object.keys(parsed).length) return "";
   if (tool === "bash" || tool === "computer_exec") return String(parsed.command ?? "");
+  if (tool === "register_deliverable") return String(parsed.entry_path ?? "");
   if (tool === "github_publish") return [parsed.repository, parsed.branch, parsed.summary].filter(value => typeof value === "string" && value).join(" · ");
   if (tool === "github_checkout") return [parsed.repository, parsed.ref, parsed.directory].filter(value => typeof value === "string" && value).join(" · ");
   const filePath = String(parsed.file_path ?? parsed.path ?? "");

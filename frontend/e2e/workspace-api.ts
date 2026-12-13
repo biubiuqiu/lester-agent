@@ -85,7 +85,7 @@ export class WorkspaceApi {
     const now = new Date().toISOString();
     this.completed = true;
     this.conversation.run_status = "completed";
-    this.messages.push({ id: "fixture-assistant", role: "assistant", content: "已保存 index.html 和 notes.txt，请检查成果。", created_at: now });
+    this.messages.push({ id: "fixture-assistant", role: "assistant", run_id: "fixture-run", content: "已保存 index.html 和 notes.txt，请检查成果。", created_at: now });
     this.files = ["notes.txt", "index.html"].map(path => ({ path, name: path, is_dir: false, size: 200, modified_at: now }));
     for (const file of this.files) this.emit(this.nextEventId++, "FILE_UPDATED", { path: file.path });
     this.emit(this.nextEventId++, "RUN_COMPLETED", {});

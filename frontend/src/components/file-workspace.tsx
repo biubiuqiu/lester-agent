@@ -59,7 +59,7 @@ type FileWorkspaceValue = FileState & {
   quoteRevision: number;
   quoteSelection: (text: string, source: string) => void;
   refresh: () => void;
-  loadDirectory: (path: string) => Promise<void>;
+  loadDirectory: (path: string) => Promise<FileEntry[] | undefined>;
   setExpanded: (value: boolean) => void;
   setPanelOpen: (value: boolean) => void;
   setReference: (path: string | null) => void;
@@ -354,6 +354,7 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     try {
       const entries = await listDirectory(conversationId, path);
       setState((value) => ({ ...value, directories: { ...value.directories, [path]: { entries, error: "" } } }));
+      return entries;
     } catch (reason) {
       setState((value) => ({ ...value, directories: { ...value.directories, [path]: { entries: [], error: reason instanceof Error ? reason.message : "目录加载失败" } } }));
     }
