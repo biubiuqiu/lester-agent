@@ -3,12 +3,12 @@
 import { usePopover } from "@astryxdesign/core/Popover";
 import { ActionButton, ContentButton } from "@/components/action-button";
 import { useEffect, useRef } from "react";
-import { Folder, Plus, RotateCcw, TerminalSquare, X } from "lucide-react";
+import { Plus, RotateCcw, X } from "lucide-react";
 import { ProductGlyph } from "./product-glyph";
 import { ArtifactIcon } from "./workspace-icons";
 import { useT } from "./i18n";
 import { useFileWorkspace } from "./file-workspace";
-import { FileGlyph } from "./file-explorer";
+import { FileGlyph } from "./file-glyph";
 import { MAX_TERMINAL_TABS, MAX_WORKSPACE_TABS, workspaceTabElementId as workspaceTabId, workspacePaneElementId as workspacePaneId, type WorkspaceTab } from "@/lib/workspace-tabs";
 
 export { workspaceTabId, workspacePaneId };
@@ -73,7 +73,7 @@ export function WorkspaceTabBar({ native, createdAgentId }: { native: boolean; c
             if (next) { event.preventDefault(); selectWorkspaceTab(next.id); focusTab(next.id); }
             if (event.key === "Delete") { event.preventDefault(); close(tab, index); }
           }}>
-            <span className="workspace-tab-icon" aria-hidden="true">{tab.kind === "file" ? <FileGlyph file={{ name, is_dir: false }} /> : tab.kind === "terminal" ? <TerminalSquare /> : tab.kind === "files" ? <Folder /> : tab.kind === "results" ? <ArtifactIcon size={15} /> : tab.kind === "skills" ? <ProductGlyph kind="skill" size={15} /> : <ProductGlyph kind="agent" size={15} />}</span>
+            <span className="workspace-tab-icon" aria-hidden="true">{tab.kind === "file" ? <FileGlyph file={{ name, is_dir: false }} /> : tab.kind === "terminal" ? <ProductGlyph kind="terminal" size={16} /> : tab.kind === "files" ? <ProductGlyph kind="folder" size={16} /> : tab.kind === "results" ? <ArtifactIcon size={15} /> : tab.kind === "skills" ? <ProductGlyph kind="skill" size={15} /> : <ProductGlyph kind="agent" size={15} />}</span>
             <span className="workspace-tab-name">{name}</span>{unread ? <i className="file-unread-dot" aria-hidden="true" /> : null}
           </ContentButton>
           <ContentButton type="button" className="workspace-tab-close" aria-label={t("关闭 {0}", [name])} title={tab.kind === "terminal" ? t("关闭终端标签会结束此 Shell。") : t("关闭 {0}", [name])} onClick={() => close(tab, index)}><X /></ContentButton>
@@ -85,8 +85,8 @@ export function WorkspaceTabBar({ native, createdAgentId }: { native: boolean; c
       size="sm" isIconOnly label={t("添加工作区标签")} icon={<Plus size={18} />} onClick={toggle} />
     {render(
     <div className="workspace-add-menu" role="group" aria-label={t("选择标签内容")}>
-        <ContentButton type="button" disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "files")} onClick={() => add("files")}><Folder />{t("文件")}</ContentButton>
-        {!native ? <><ContentButton type="button" disabled={count >= MAX_TERMINAL_TABS || atCapacity} title={count >= MAX_TERMINAL_TABS ? t("最多同时打开 {0} 个终端", [MAX_TERMINAL_TABS]) : undefined} onClick={() => add("terminal")}><TerminalSquare />{t("终端")}</ContentButton>
+        <ContentButton type="button" disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "files")} onClick={() => add("files")}><ProductGlyph kind="folder" size={16} />{t("文件")}</ContentButton>
+        {!native ? <><ContentButton type="button" disabled={count >= MAX_TERMINAL_TABS || atCapacity} title={count >= MAX_TERMINAL_TABS ? t("最多同时打开 {0} 个终端", [MAX_TERMINAL_TABS]) : undefined} onClick={() => add("terminal")}><ProductGlyph kind="terminal" size={16} />{t("终端")}</ContentButton>
           <ContentButton type="button" disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "skills")} onClick={() => add("skills")}><ProductGlyph kind="skill" size={16} />{t("技能")}</ContentButton>
         </> : null}
         {createdAgentId ? <ContentButton type="button" disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "agent")} onClick={() => add("agent")}><ProductGlyph kind="agent" size={16} />{t("智能体")}</ContentButton> : null}

@@ -1,6 +1,7 @@
 "use client";
 import { T, useT } from "@/components/i18n";
-import { ChevronRight, CircleX, FileText, Square } from "lucide-react";
+import { ProductGlyph, type ProductGlyphKind } from "./product-glyph";
+import { ChevronRight, CircleX, Square } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
@@ -8,6 +9,7 @@ import { Spinner } from "@astryxdesign/core/Spinner";
 import { Text } from "@astryxdesign/core/Text";
 import { ChatMessage, ChatMessageBubble, ChatSystemMessage, ChatToolCalls, type ChatToolCallItem } from "@astryxdesign/core/Chat";
 import { MessageContent } from "./message-content";
+import { fileKind } from "@/lib/file-kind";
 import { commandOutcome, commandResult } from "@/lib/command-outcome";
 
 export type RunEvent = {
@@ -18,6 +20,20 @@ export type RunEvent = {
   payload: Record<string, unknown>;
   created_at: string;
 };
+
+const toolKinds: Partial<Record<string, ProductGlyphKind>> = {
+  bash: "terminal", computer_exec: "terminal", task_output: "terminal", stop_task: "terminal",
+  list_files: "folder", computer_list_files: "folder", read: "document", write: "document",
+  edit: "document", computer_read_file: "document", computer_write_file: "document",
+  load_skill: "skill", read_conversation: "conversation",
+};
+
+function toolGlyph(tool: string, args: Record<string, unknown> | null) {
+  const kind = Object.hasOwn(toolKinds, tool) && toolKinds[tool];
+  if (!kind) return undefined;
+  const path = args?.file_path ?? args?.path;
+  return <ProductGlyph kind={kind === "document" && typeof path === "string" ? fileKind(path) : kind} size={16} />;
+}
 
 type ToolActivity = {
   id: number;
@@ -48,12 +64,12 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
     && (status === "running" || status === "completed" && !hideFinalText) ? tail : undefined;
   const staysInline = (item: NarrativeItem) => item === liveText || item.kind === "failure" || item.kind === "cancellation";
   let headline = "";
-  const steps = items.flatMap((item) => {
-    if (presentation !== "focus") return [];
+  const steps = [];
+  for (const item of presentation === "focus" ? items : []) {
     if (item.kind === "text" && item !== liveText) {
-      return [<div className="tool-progress-message" key={`message-${item.event.id}`}><MessageContent charts content={String(item.event.payload.text ?? "")} /></div>];
+      steps.push(<div className="tool-progress-message" key={`message-${item.event.id}`}><MessageContent charts content={String(item.event.payload.text ?? "")} /></div>);
     }
-    if (item.kind !== "tool") return [];
+    if (item.kind !== "tool") continue;
     const { activity } = item;
     const input = activity.events[0].payload.arguments;
     const args = commandResult(input);
@@ -63,12 +79,13 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
     const call: ChatToolCallItem = {
       key: String(activity.id),
       name: activity.tool,
+      stats: toolGlyph(activity.tool, args),
       target: typeof description === "string" && description.trim() ? description.trim() : undefined,
       status: activity.status === "failed" ? "error" : activity.status === "running" && status === "running" ? "running" : "complete",
       resultDetail: <CodeBlock code={args ? JSON.stringify(args, null, 2) : String(input ?? "{}")} title={t("调用输入")} language="json" width="100%" maxHeight={280} size="sm" />,
     };
-    return [<ChatToolCalls key={activity.id} calls={[call]} />];
-  });
+    steps.push(<ChatToolCalls key={activity.id} calls={[call]} />);
+  }
   const terminal = events.findLast(event => ["RUN_COMPLETED", "RUN_CANCELLED", "RUN_FAILED"].includes(event.type));
   const seconds = terminal ? Math.max(0, Math.round((Date.parse(terminal.created_at) - Date.parse(events[0].created_at)) / 1000)) : 0;
   const duration = Number.isFinite(seconds) && seconds >= 60
@@ -121,7 +138,7 @@ function ContextActivity({ event, running }: { event: RunEvent; running: boolean
   const t = useT();
   const compacting = event.type === "CONTEXT_COMPACTING";
   const label = event.type === "CONTEXT_COMPACTED" ? t("历史已整理，继续任务") : compacting && running ? t("正在整理历史上下文") : compacting ? t("上下文整理已中断") : t("保留原上下文，继续检查");
-  return <Collapsible className="tool-activity" defaultIsOpen={false} trigger={<span className="tool-activity-label">{compacting && running ? <Spinner size="sm" shade="subtle" aria-hidden /> : <FileText size={15} aria-hidden />}{label}</span>}>
+  return <Collapsible className="tool-activity" defaultIsOpen={false} trigger={<span className="tool-activity-label">{compacting && running ? <Spinner size="sm" shade="subtle" aria-hidden /> : <ProductGlyph kind="document" size={15} />}{label}</span>}>
     <div className="tool-call-details">
       <Text type="supporting">{t("完整聊天记录仍然保留；最新指令和未确认结果不会由摘要替代。")}</Text>
       {event.type === "CONTEXT_COMPACTED" && typeof event.payload.estimated_before === "number" && typeof event.payload.estimated_after === "number" ? <Text type="supporting">{t("请求输入估算：{0} → {1} token；不是 Provider 精确计数。", [String(event.payload.estimated_before), String(event.payload.estimated_after)])}</Text> : null}
@@ -152,6 +169,7 @@ function toolCall(activity: ToolActivity, t: ReturnType<typeof useT>): ChatToolC
   return {
     key: String(activity.id),
     name: activityLabel(activity, t),
+    stats: toolGlyph(activity.tool, commandResult(started?.payload.arguments)),
     target: input ? input.split("\n", 1)[0] : undefined,
     errorMessage: error?.slice(0, 240),
     status: activity.status === "failed" ? "error" : activity.status === "completed" ? "complete" : "running",

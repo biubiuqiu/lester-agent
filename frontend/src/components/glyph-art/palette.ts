@@ -1,11 +1,12 @@
 import type { GlyphPaint, ProductGlyphKind } from "./types";
 
-type Family = "amber" | "blue" | "violet" | "teal" | "indigo" | "coral" | "slate";
+type Family = "sky" | "keycap" | "machine" | "amber" | "blue" | "violet" | "teal" | "indigo" | "coral" | "slate";
 export const glyphFamilies: Record<ProductGlyphKind, Family> = {
-  "personal-project": "amber", project: "amber", artifact: "violet", document: "blue",
-  conversation: "blue", web: "teal", context: "indigo", analysis: "teal", code: "indigo",
+  folder: "sky", terminal: "keycap", image: "teal", json: "amber",
+  "personal-project": "sky", project: "sky", artifact: "violet", document: "blue",
+  conversation: "blue", web: "teal", context: "indigo", analysis: "teal", code: "keycap",
   review: "violet", skill: "violet", designer: "coral", strategy: "blue", bolt: "amber",
-  model: "indigo", agent: "indigo", compass: "teal", computer: "slate", profile: "coral",
+  model: "indigo", agent: "indigo", compass: "teal", computer: "machine", profile: "coral",
   automation: "blue", connections: "blue", publish: "teal", memory: "coral", onboarding: "teal",
 };
 

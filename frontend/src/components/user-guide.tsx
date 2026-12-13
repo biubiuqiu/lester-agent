@@ -9,7 +9,7 @@ import { T, useT } from "@/components/i18n";
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowLeftRight, ArrowRight, BookOpen, Check, ChevronRight, Code, FileText, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ArrowRight, BookOpen, Check, ChevronRight, X } from "lucide-react";
 import { api } from "@/lib/api";
 import { ProductGlyph } from "./product-glyph";
 import { guideFor, guides, pageGuide, resumeGuide, type GuideProgress, type GuideStep, type GuideTopic } from "@/lib/user-guides";
@@ -140,7 +140,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
         <h2 id="guide-title" tabIndex={-1} aria-live="polite">{t(currentStep!.title)}</h2>
         <p className="guide-description">{t(currentStep!.body)}</p>
         {currentStep!.visual === "journey" && <div className="guide-journey" aria-label={t("从目标到成果")}><span><ProductGlyph kind="onboarding" size={22} /><T>{"描述目标"}</T></span><ArrowRight size={17} /><span><ProductGlyph kind="agent" size={22} /><T>{"交给 Agent"}</T></span><ArrowRight size={17} /><span><ProductGlyph kind="publish" size={22} /><T>{"查看成果"}</T></span></div>}
-        {currentStep!.visual === "files" && <div className="guide-file-example" aria-label={t("文件标签示意")}><div><span><Code size={14} />index.html</span><span><FileText size={14} />report.md</span></div><p><T>{"网页预览"}</T><ArrowLeftRight size={16} aria-hidden="true" /> <T>{"源码"}</T></p><small><T>{"操作示意 · 实际文件在任务中生成"}</T></small></div>}
+        {currentStep!.visual === "files" && <div className="guide-file-example" aria-label={t("文件标签示意")}><div><span><ProductGlyph kind="web" size={14} />index.html</span><span><ProductGlyph kind="document" size={14} />report.md</span></div><p><T>{"网页预览"}</T><ArrowLeftRight size={16} aria-hidden="true" /> <T>{"源码"}</T></p><small><T>{"操作示意 · 实际文件在任务中生成"}</T></small></div>}
         {currentStep!.hint && <p className="guide-hint">{t(currentStep!.hint)}</p>}
         {currentGuide!.path && pathname !== currentGuide!.path && <ContentButton className="guide-page-link" type="button" disabled={busy} onClick={openPage}>{t("打开 {0} 页面，稍后继续", [t(currentGuide!.title)])}<ArrowRight size={15} /></ContentButton>}
         <ProgressBar className="guide-progress" label={t("教学进度")} isLabelHidden max={currentGuide!.steps.length} value={step + 1} />

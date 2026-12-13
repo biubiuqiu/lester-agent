@@ -1,4 +1,7 @@
 "use client";
+import { FileGlyph } from "./file-glyph";
+import { ProductGlyph } from "./product-glyph";
+import { fileExtension, imageExtensions, textExtensions } from "@/lib/file-kind";
 import { useTreeFocus } from "@astryxdesign/core/hooks";
 import { Badge } from "@astryxdesign/core/Badge";
 import { usePopover } from "@astryxdesign/core/Popover";
@@ -18,13 +21,6 @@ import {
   Code2,
   Eye,
   ExternalLink,
-  File as FileIcon,
-  FileCode2,
-  FileImage,
-  FileJson,
-  FileText,
-  Folder,
-  FolderOpen,
   LoaderCircle,
   RefreshCw,
   MessageSquare,
@@ -59,13 +55,6 @@ type PreviewState = {
 
 type PreviewKind = "html" | "markdown" | "text" | "image" | "pdf" | "unsupported";
 
-const textExtensions = new Set([
-  "c", "cc", "conf", "cpp", "css", "csv", "env", "go", "h", "hpp", "ini", "java", "js", "jsx",
-  "json", "log", "md", "mjs", "php", "properties", "py", "rb", "rs", "scss", "sh", "sql", "svg",
-  "toml", "ts", "tsx", "txt", "xml", "yaml", "yml",
-]);
-const imageExtensions = new Set(["avif", "bmp", "gif", "ico", "jpeg", "jpg", "png", "webp"]);
-const codeExtensions = new Set(["c", "cc", "cpp", "css", "go", "h", "hpp", "java", "js", "jsx", "mjs", "php", "py", "rb", "rs", "scss", "sh", "sql", "ts", "tsx"]);
 const maxTextPreviewBytes = 768 * 1024;
 const SourcePreview = dynamic(
   () => import("@/components/source-preview").then((module) => module.SourcePreview),
@@ -153,7 +142,7 @@ export function FileExplorer({ conversationId, view = "preview", filePath, activ
   return <div className={`file-explorer ${view === "browser" ? "workspace-file-browser" : "workspace-file-preview preview-focused"}`}>
     {view === "browser" ? <section className="file-tree-pane" aria-label={t("会话文件资源管理器")}>
       <header className="file-explorer-toolbar">
-        <span className="file-browser-heading"><Folder /><strong><T>{"目录"}</T></strong></span>
+        <span className="file-browser-heading"><ProductGlyph kind="folder" size={17} /><strong><T>{"目录"}</T></strong></span>
         {changes.length || limited ? <>
           <ActionButton {...triggerProps} ref={triggerRef} label={t("查看文件变化")} className="file-browser-changes-trigger" variant="ghost" size="sm" type="button" onClick={toggle}>
             {t("变化")}{changes.length ? ` · ${changes.length}` : ""}
@@ -278,7 +267,7 @@ function FilePreview({
     window.addEventListener("message", navigate);
     return () => window.removeEventListener("message", navigate);
   }, [files, open, kind, mode, active]);
-  if (!file) return <section className="file-preview empty"><Eye /><strong><T>{"选择文件进行预览"}</T></strong><p><T>{"支持代码、文本、图片、PDF 和 HTML 页面。"}</T></p></section>;
+  if (!file) return <section className="file-preview empty"><ProductGlyph kind="folder" size={36} open /><strong><T>{"选择文件进行预览"}</T></strong><p><T>{"支持代码、文本、图片、PDF 和 HTML 页面。"}</T></p></section>;
   const url = `${conversationFilePreviewURL(conversationId, file.path)}?v=${encodeURIComponent(file.modified_at + ":" + file.size)}`;
   return <section className="file-preview">
     <header className="file-preview-header" title={file.path}>
@@ -298,19 +287,9 @@ function FilePreview({
       {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "pdf" ? <iframe title={`${file.name} PDF preview`} src={url} /> : null}
       {(!preview.loading || Boolean(preview.content)) && !preview.error && (kind === "text" || ((kind === "html" || kind === "markdown") && mode === "source")) ? <SourcePreview active={active} key={file.path} content={preview.content} fileName={file.name} filePath={file.path} storageKey={storageKey} /> : null}
       {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "markdown" && mode === "preview" ? <div className="file-markdown"><MessageContent content={preview.content} quoteSource={file.path} /></div> : null}
-      {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "unsupported" ? <div className="file-preview-state"><FileIcon /><strong><T>{"暂不支持预览"}</T></strong><span>{formatBytes(file.size)} <T>{"· 可在 Terminal 中打开"}</T></span></div> : null}
+      {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "unsupported" ? <div className="file-preview-state"><ProductGlyph kind="document" size={28} /><strong><T>{"暂不支持预览"}</T></strong><span>{formatBytes(file.size)} <T>{"· 可在 Terminal 中打开"}</T></span></div> : null}
     </div>
   </section>;
-}
-
-export function FileGlyph({ file, open = false }: { file: Pick<FileEntry, "name" | "is_dir">; open?: boolean }) {
-  if (file.is_dir) return open ? <FolderOpen className="file-kind folder" /> : <Folder className="file-kind folder" />;
-  const extension = fileExtension(file.name);
-  if (imageExtensions.has(extension)) return <FileImage className="file-kind image" />;
-  if (extension === "json") return <FileJson className="file-kind json" />;
-  if (extension === "html" || extension === "htm" || codeExtensions.has(extension)) return <FileCode2 className="file-kind code" />;
-  if (textExtensions.has(extension)) return <FileText className="file-kind text" />;
-  return <FileIcon className="file-kind" />;
 }
 
 function previewKind(path: string): PreviewKind {
@@ -321,12 +300,6 @@ function previewKind(path: string): PreviewKind {
   if (extension === "md") return "markdown";
   if (textExtensions.has(extension) || !extension) return "text";
   return "unsupported";
-}
-
-function fileExtension(path: string) {
-  const name = path.split("/").at(-1) || "";
-  const dot = name.lastIndexOf(".");
-  return dot > 0 ? name.slice(dot + 1).toLowerCase() : "";
 }
 
 function normalizePath(path: string) {

@@ -7,7 +7,8 @@ import { T, useT } from "@/components/i18n";
 
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Download, FolderOpen, X } from "lucide-react";
+import { Download, X } from "lucide-react";
+import { FileGlyph } from "./file-glyph";
 import { ProductGlyph } from "./product-glyph";
 import { api, type Deliverable, type FileEntry, readConversationFileBytes } from "@/lib/api";
 import { listDirectory, relativeFilePath, scanFiles, wasPathCovered, type FileState } from "@/lib/file-inventory";
@@ -418,14 +419,14 @@ export function OpenFilesButton({ menu = false }: { menu?: boolean }) {
   const t = useT();
 
   const { setPanelOpen, setPanelTab, panelOpen, panelTab } = useFileWorkspace();
-  return <ContentButton type="button" className={menu ? "open-files-menu-button" : "open-files-button"} aria-pressed={panelOpen && panelTab === "files"} onClick={(event) => { setPanelTab("files"); setPanelOpen(true); const details = event.currentTarget.closest("details"); if (details) details.open = false; }}><FolderOpen />{menu ? t("查看会话文件") : t("文件")}</ContentButton>;
+  return <ContentButton type="button" className={menu ? "open-files-menu-button" : "open-files-button"} aria-pressed={panelOpen && panelTab === "files"} onClick={(event) => { setPanelTab("files"); setPanelOpen(true); const details = event.currentTarget.closest("details"); if (details) details.open = false; }}><ProductGlyph kind="folder" open size={16} />{menu ? t("查看会话文件") : t("文件")}</ContentButton>;
 }
 
 export function FileReferenceChip() {
   const t = useT();
 
   const { reference, setReference } = useFileWorkspace();
-  return reference ? <div className="file-reference"><ProductGlyph kind="document" size={15} /><span title={reference}>{reference}</span><ContentButton type="button" onClick={() => setReference(null)} aria-label={t("移除文件引用")}><X /></ContentButton></div> : null;
+  return reference ? <div className="file-reference"><FileGlyph file={{ name: reference }} size={15} /><span title={reference}>{reference}</span><ContentButton type="button" onClick={() => setReference(null)} aria-label={t("移除文件引用")}><X /></ContentButton></div> : null;
 }
 
 export function ArtifactCards() {
@@ -436,7 +437,7 @@ export function ArtifactCards() {
   const verified = artifactFiles(files.filter((file) => !deliverableKind(file) && !registeredPaths.has(file.path)), changes, running);
   if (!verified.length) return null;
   return <ConversationRecord slot="files"><Collapsible className="related-files" chevronPosition="start" defaultIsOpen={false} trigger={<><T>{"其他相关文件 ·"}</T>{verified.length}</>}><section className="artifact-cards" aria-label={t("任务文件")}>{verified.map((file) => <Card padding={2} className="artifact-card" key={file.path}>
-    <ContentButton type="button" onClick={() => open(file)} title={file.path} aria-label={t("查看 {0}", [file.name])}><ProductGlyph kind="document" size={18} /><span><strong>{file.name}</strong><small>{file.name.includes(".") ? file.name.split(".").at(-1)?.toUpperCase() : t("文件")} · {file.size < 1024 ? `${file.size} B` : file.size < 1048576 ? `${(file.size / 1024).toFixed(1)} KB` : `${(file.size / 1048576).toFixed(1)} MB`}</small></span><span><T>{"查看"}</T></span></ContentButton>
+    <ContentButton type="button" onClick={() => open(file)} title={file.path} aria-label={t("查看 {0}", [file.name])}><FileGlyph file={file} size={18} /><span><strong>{file.name}</strong><small>{file.name.includes(".") ? file.name.split(".").at(-1)?.toUpperCase() : t("文件")} · {file.size < 1024 ? `${file.size} B` : file.size < 1048576 ? `${(file.size / 1024).toFixed(1)} KB` : `${(file.size / 1048576).toFixed(1)} MB`}</small></span><span><T>{"查看"}</T></span></ContentButton>
     <FileDownload conversationId={conversationId} file={file} />
   </Card>)}</section></Collapsible></ConversationRecord>;
 }

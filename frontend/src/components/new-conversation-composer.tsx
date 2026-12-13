@@ -20,7 +20,7 @@ import { mentionPayload } from "@/lib/mentions";
 import { defaultChatPermission } from "@/lib/message-submission";
 import { startConversation } from "@/lib/start-conversation";
 import { PermissionMode } from "./permission-mode";
-import { ProductGlyph } from "./product-glyph";
+import { AgentGlyph } from "./product-glyph";
 
 export function NewConversationComposer({ deployments, user, projectId, initialAgentSlug }: { deployments: Deployment[]; user: UserProfile; projectId?:string; initialAgentSlug?: string }) {
   const t = useT();
@@ -58,9 +58,9 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
     requestAnimationFrame(() => messageInput.current?.focus());
   }
   const examples = [
-    { title: t("整理需求文档"), prompt: t("帮我整理产品需求，生成一份包含目标、功能范围和验收标准的评审文档。") },
-    { title: t("分析一份表格"), prompt: t("分析我上传的表格，找出主要趋势和异常，并整理成简明报告。") },
-    { title: t("制作一个网页"), prompt: t("帮我制作一个产品介绍网页，先和我确认目标用户、内容和视觉风格。") },
+    { label: t("整理需求文档"), onClick: () => chooseExample(t("帮我整理产品需求，生成一份包含目标、功能范围和验收标准的评审文档。")) },
+    { label: t("分析一份表格"), onClick: () => chooseExample(t("分析我上传的表格，找出主要趋势和异常，并整理成简明报告。")) },
+    { label: t("制作一个网页"), onClick: () => chooseExample(t("帮我制作一个产品介绍网页，先和我确认目标用户、内容和视觉风格。")) },
   ];
   const changeFiles = (next: File[]) => { setFiles(next); updateView(storageKey, { files: next }); };
   const addFiles = (incoming: File[]) => {
@@ -118,7 +118,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
         {attachmentNotice ? <p className="attachment-notice" role="status">{attachmentNotice}</p> : null}
         <ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={busy} onRemove={index => { changeFiles(files.filter((_, i) => i !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} inputRef={messageInput} references={contexts} onReferences={setContexts} autoFocus aria-label={t("消息输入框")} placeholder={t("有什么想交给 {0}？", [selectedAgent?.builtin ? t(selectedAgent.name) : selectedAgent?.name || "Lester"])} value={text} disabled={busy} onText={(value) => { setText(value); updateView(storageKey, { text: value }); }} onFiles={addFiles} onUpload={() => input.current?.click()} menuTools={<><AgentPicker agents={agents} selected={agentSlug} disabled={busy} onSelect={value => { setAgentSlug(value); updateView(storageKey, { agentSlug: value }); }} />
           <DropdownMenu placement="below" button={{ label: t("试试一个任务"), icon: <Lightbulb size={16} />, isIconOnly: true, variant: "ghost", size: "sm", isDisabled: busy }}
-            items={examples.map(({ title, prompt }) => ({ label: title, onClick: () => chooseExample(prompt) }))} />
+            items={examples} />
         </>} sendButton={<DraftSendButton aria-label={t("发送消息")} disabled={busy || !model || (!text.trim() && !files.length)} />} tools={<>
 
           <div hidden><FileInput ref={input} label={t("添加附件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div>
@@ -139,9 +139,9 @@ function AgentPicker({ agents, selected, disabled, onSelect }: { agents: Agent[]
   const name = (agent: Agent) => agent.builtin ? t(agent.name) : agent.name;
   const agent = agents.find(item => item.slug === selected);
   return <DropdownMenu placement="above" button={{ label: t("选择 Agent"), children: agent ? name(agent) : "Lester",
-    variant: "ghost", size: "sm", isDisabled: disabled || !agents.length, icon: <ProductGlyph kind="agent" size={17} /> }}
+    variant: "ghost", size: "sm", isDisabled: disabled || !agents.length, icon: <AgentGlyph slug={selected} size={20} /> }}
     items={[
-      ...agents.map(item => ({ label: name(item), endContent: item.slug === selected ? <Check size={16} /> : undefined, onClick: () => onSelect(item.slug) })),
+      ...agents.map(item => ({ label: name(item), icon: <AgentGlyph slug={item.slug} size={20} />, endContent: item.slug === selected ? <Check size={16} /> : undefined, onClick: () => onSelect(item.slug) })),
       { type: "divider" },
       { label: t("了解这个 Agent"), href: `/app/agents/${encodeURIComponent(selected)}` },
       { label: t("管理 Agent"), href: "/app/agents" },

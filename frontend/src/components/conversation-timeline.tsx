@@ -8,7 +8,8 @@ import Link from "next/link";
 import { ProjectRulesReceipt } from "./project-rules";
 import { MessageContent, MessageCopyActions } from "./message-content";
 import { RunEvent, RunNarrative } from "./tool-timeline";
-import { ProductGlyph, SkillGlyph } from "./product-glyph";
+import { FileGlyph } from "./file-glyph";
+import { SkillGlyph } from "./product-glyph";
 import { ConversationIcon } from "./workspace-icons";
 import { withoutPersistedModelText } from "@/lib/model-text-events";
 import { orderedMessages, runSegments, segmentOrder } from "@/lib/timeline-order";
@@ -52,7 +53,7 @@ function TimelineMessage({ message }: { message: Message }) {
         <MessageContent charts={!isUser} content={message.content} linkFiles={!isUser} contentRef={contentRef} quoteSource={!isUser ? t("引用回答") : undefined} />
         {message.metadata?.attachments?.length ? <div className="message-attachments">{message.metadata.attachments.map(attachment =>
           <Card key={attachment.id} className="message-attachment" variant="muted" padding={2}>
-            <ProductGlyph kind="document" size={16} />
+            <FileGlyph file={{ name: attachment.original_name }} />
             <span><strong>{attachment.original_name}</strong><small>{formatBytes(attachment.size_bytes)} · .agent/upload</small></span>
           </Card>)}</div> : null}
         {message.metadata?.contexts?.map(entry => <Collapsible className="message-context" key={entry.id} defaultIsOpen={false} trigger={`@${entry.title} · v${entry.version}`}><pre>{entry.content}</pre></Collapsible>)}

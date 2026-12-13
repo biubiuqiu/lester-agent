@@ -8,7 +8,6 @@
 .workspace-tab > button[role=tab] { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; height: 34px; padding: 0 6px; font-size: 12px; text-align: left; }
 .workspace-tab.active > button[role=tab] { font-weight: 550; }
 .workspace-tab-icon { display: flex; flex: none; align-items: center; color: var(--lester-color-text-muted); }
-.workspace-tab-icon svg { width: 15px; height: 15px; }
 .workspace-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .workspace-tab .file-unread-dot { flex: none; }
 .workspace-tab > .workspace-tab-close { display: grid; place-items: center; flex: none; width: 26px; height: 28px; padding: 0; border-radius: 5px; }
@@ -27,7 +26,6 @@
 .workspace-file-browser .file-tree-pane { flex: 1; max-height: none; overflow: hidden; display: flex; flex-direction: column; background: var(--lester-color-surface); }
 .workspace-file-browser .file-tree-scroll { flex: 1; min-height: 0; overflow: auto; }
 .file-browser-heading { display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; color: var(--lester-color-text-muted); }
-.file-browser-heading svg { width: 15px; height: 15px; }
 .workspace-file-preview > .file-tab-panel { flex: 1; }
 .workspace-tabs-empty { display: flex; flex: 1; min-height: 0; align-items: center; justify-content: center; flex-direction: column; padding: 24px; text-align: center; color: var(--lester-color-text-subtle); }
 .workspace-tabs-empty > svg { margin-bottom: 16px; stroke-width: 1.2; }

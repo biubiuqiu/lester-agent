@@ -6,7 +6,8 @@ import { Card } from "@astryxdesign/core/Card";
 import { Thumbnail } from "@astryxdesign/core/Thumbnail";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useRef, useState } from "react";
-import { FileText, X } from "lucide-react";
+import { FileGlyph } from "./file-glyph";
+import { X } from "lucide-react";
 import { attachmentSize } from "@/lib/attachments";
 import { useT } from "./i18n";
 
@@ -37,7 +38,7 @@ export function PendingAttachments({ files, disabled, onRemove }: { files: File[
     {files.length ? <div className="pending-attachments">{files.map((file, index) => {
       const image = /^image\/(png|jpeg|gif|webp|avif|bmp)$/.test(file.type);
       return <Card key={`${file.name}-${file.size}-${file.lastModified}`} className="pending-attachment" variant="muted" padding={1.5}>
-        {image ? <AttachmentThumbnail file={file} onOpen={() => setSelected(file)} /> : <FileText size={17} aria-hidden="true" />}
+        {image ? <AttachmentThumbnail file={file} onOpen={() => setSelected(file)} /> : <FileGlyph file={file} size={17} />}
         <span className="attachment-label"><strong title={file.name}>{file.name}</strong><small>{attachmentSize(file.size)}</small></span>
         <ContentButton type="button" disabled={disabled} onClick={() => onRemove(index)} aria-label={t("移除 {0}", [file.name])}><X size={14} /></ContentButton>
       </Card>;

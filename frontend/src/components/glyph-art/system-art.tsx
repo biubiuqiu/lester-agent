@@ -25,16 +25,6 @@ export function SystemArt({ kind, compact, paint, gradient, depth }: GlyphArtPro
       <circle cx="12" cy="12" r="1" fill={paint.paper} />
       <path d="M5 8a8.1 8.1 0 0 1 6-4" stroke={paint.light} strokeWidth=".8" strokeLinecap="round" strokeOpacity=".85" />
     </>;
-    case "computer": return <>
-      <path d="M9.2 16h5.6l1.6 5H7.6l1.6-5Z" fill={paint.main} />
-      <rect x="5.8" y="20.2" width="12.4" height="2" rx="1" fill={paint.shade} />
-      <rect x="2" y="2.8" width="20" height="15" rx="2.7" fill={depth} />
-      <rect x="3.8" y="4.6" width="16.4" height="10.5" rx="1.2" fill={paint.ink} />
-      <rect x="5.3" y="6" width="6.2" height="7.4" rx=".9" fill={gradient} />
-      <rect x="13" y="6.4" width="5.3" height="1.2" rx=".6" fill={paint.paper} fillOpacity=".9" />
-      {!compact && <><rect x="13" y="9.1" width="3.8" height="1" rx=".5" fill={paint.paper} fillOpacity=".55" /><rect x="13" y="11.6" width="4.5" height="1" rx=".5" fill={paint.accent} /></>}
-      <path d="M4.5 16.2h15" stroke={paint.light} strokeWidth=".7" strokeLinecap="round" strokeOpacity=".65" />
-    </>;
     case "profile": return <>
       <path d="M3 22v-1.6a9 9 0 0 1 18 0V22H3Z" fill={paint.accent} />
       <path d="M3 22v-1.6a9 9 0 0 1 4.1-7.5C5.5 16.2 5.6 19.4 7 22H3Z" fill={paint.ink} fillOpacity=".22" />

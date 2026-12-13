@@ -1,5 +1,6 @@
 "use client";
 
+import { ProjectIcon } from "./workspace-icons";
 import { NativeSelect } from "@/components/ui/native-select";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { SideNavItem } from "@astryxdesign/core/SideNav";
@@ -10,7 +11,7 @@ import { T, useT } from "@/components/i18n";
 
 
 import { useState, type ReactNode } from "react";
-import { ChevronDown, ChevronUp, FolderClosed, FolderOpen, MoreHorizontal, Pin, Plus, Search } from "lucide-react";
+import { ChevronDown, ChevronUp, MoreHorizontal, Pin, Plus, Search } from "lucide-react";
 import { ProjectRulesEditor } from "./project-rules";
 import { api, type Conversation, type Project } from "@/lib/api";
 import { ConversationRunMark, type UnreadRunResult } from "./run-awareness";
@@ -161,12 +162,11 @@ export function ProjectRail({
             const items = conversations.filter(c => c.project_id === project.id).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at));
             if (searching && !items.length) return null;
             const opened = !(searching ? searchCollapsed : collapsed)[project.id];
-            const Folder = opened ? FolderOpen : FolderClosed;
             const currentIndex = items.findIndex(c => c.id === currentId);
             const previewCount = Math.max(5, currentIndex + 1);
             const limit = searching || showAll[project.id] ? items.length : previewCount;
             return <SideNavItem key={project.id} label={project.name}
-              icon={<Folder size={16} strokeWidth={1.6} className="rail-folder" aria-hidden />}
+              icon={<ProjectIcon personal={project.is_default} open={opened} size={17} className="rail-folder" />}
               className="rail-project-link" {...{ title: project.name, "aria-label": project.name }}
               isSelected={projectPage && selectedProject === project.id}
               collapsible={{ isCollapsed: !opened, onCollapsedChange: value => (searching ? setSearchCollapsed : setCollapsed)(prev => ({ ...prev, [project.id]: value })) }}

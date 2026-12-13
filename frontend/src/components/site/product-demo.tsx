@@ -7,7 +7,7 @@ import { T, useT } from "@/components/i18n";
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Eye, Pencil, Terminal } from "lucide-react";
+import { ArrowRight, Eye, Pencil } from "lucide-react";
 import { Brand, BrandMark } from "@/components/brand";
 import { ProductGlyph } from "../product-glyph";
 
@@ -37,7 +37,7 @@ export function ProductDemo() {
   const [selected, setSelected] = useState<Example>("website");
   return <section className="site-product-demo" aria-label={t("Lester 工作区示例")}>
     <div className="site-demo-window-bar" aria-hidden="true"><i /><i /><i /></div>
-    <div className="site-demo-toolbar"><Brand /><span><T>{"示例工作区"}</T></span><div aria-hidden="true"><Terminal size={16} /><ProductGlyph kind="project" size={16} /></div></div>
+    <div className="site-demo-toolbar"><Brand /><span><T>{"示例工作区"}</T></span><div aria-hidden="true"><ProductGlyph kind="terminal" size={16} /><ProductGlyph kind="project" size={16} /></div></div>
     <div className="site-demo-workspace">
       <div className="site-demo-sidebar" aria-hidden="true"><strong><T>{"产品发布"}</T></strong><span className="active"><ProductGlyph kind="conversation" size={13} /><T>{"制作产品介绍"}</T></span><span><ProductGlyph kind="conversation" size={13} /><T>{"改进文档"}</T></span><span><ProductGlyph kind="conversation" size={13} /><T>{"生成演示页面"}</T></span></div>
       <div className="site-demo-conversation"><div className="site-demo-speaker"><span aria-hidden="true"><ProductGlyph kind="profile" size={16} stroke="currentColor" /></span><T>{"我"}</T></div><p className="site-demo-message"><T>{"做一个简洁的产品介绍网站。"}</T></p><div className="site-demo-speaker agent"><span><BrandMark /></span>Lester</div><p className="site-demo-message"><T>{"页面已生成，可以预览或继续修改。"}</T></p><div className="site-demo-file"><ProductGlyph kind="web" size={18} /><div><strong>index.html</strong><small><T>{"网页文件"}</T></small></div></div><div className="site-demo-file"><ProductGlyph kind="document" size={18} /><div><strong>report.md</strong><small><T>{"文档文件"}</T></small></div></div></div>
