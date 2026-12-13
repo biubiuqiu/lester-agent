@@ -11,7 +11,10 @@ const tests = readdirSync(join(root, "src/lib")).filter(name => name.endsWith(".
 const output = mkdtempSync(join(tmpdir(), "lester-web-tests-"));
 try {
   execFileSync(process.execPath, [require.resolve("typescript/bin/tsc"), "--module", "commonjs", "--moduleResolution", "node", "--target", "es2023", "--esModuleInterop", "--resolveJsonModule", "--skipLibCheck", "--strict", "--outDir", output, ...tests.map(name => join(root, "src/lib", name))], { cwd: root, stdio: "inherit" });
-  execFileSync(process.execPath, ["--test", ...tests.map(name => join(output, name.replace(/\.ts$/, ".js")))], { cwd: root, stdio: "inherit" });
+  // The compiled tests live outside the project, so expose its runtime dependencies.
+  execFileSync(process.execPath, ["--test", ...tests.map(name => join(output, name.replace(/\.ts$/, ".js")))], {
+    cwd: root, stdio: "inherit", env: { ...process.env, NODE_PATH: join(root, "node_modules") },
+  });
 } catch (error) {
   process.exitCode = error.status || 1;
 } finally {

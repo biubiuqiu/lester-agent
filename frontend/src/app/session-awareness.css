@@ -22,15 +22,15 @@
   margin-inline: auto; padding-inline: 7px 2px; border: 1px solid var(--line); border-radius: 20px;
   background: var(--lester-color-surface); color: var(--muted); font-size: 12px;
 }
-.session-recap-notice .session-recap-label, .session-recap-notice .session-recap-close {
+.session-recap-notice :is(.session-recap-label, .session-recap-view, .session-recap-close) {
   display: inline-flex; align-items: center; justify-content: center; padding: 0 3px;
   min-width: 0; height: 26px; min-height: 26px; font: inherit; color: inherit; flex: none;
 }
 .session-recap-notice .session-recap-close { width: 26px; border-radius: 50%; }
-.session-recap-notice .session-recap-excerpt { min-width: 0; padding: 0; margin: 0; font: inherit; color: inherit; }
-.session-recap-excerpt > span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.session-recap-excerpt { min-width: 0; line-height: 1.4; overflow-wrap: anywhere; padding-block: 4px; }
+.session-recap-notice .session-recap-view { flex: 0 1 auto; height: auto; white-space: normal; text-decoration: underline; text-underline-offset: 2px; }
 @media (pointer: coarse) {
-  .session-recap-notice .session-recap-close, .session-recap-notice .session-recap-label { height: 32px; }
+  .session-recap-notice :is(.session-recap-label, .session-recap-view, .session-recap-close) { height: 32px; }
   .session-recap-notice .session-recap-close { width: 32px; }
 }
 .tool-activity-label { display: inline-flex; align-items: center; gap: var(--spacing-2); }

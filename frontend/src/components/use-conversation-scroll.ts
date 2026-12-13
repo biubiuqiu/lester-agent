@@ -7,6 +7,7 @@ export function useConversationScroll(key: string, revision: string) {
   const thread = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const following = useRef(readView(key).thread.following);
+  const restoreTop = useRef<number | null>(null);
   const previousRevision = useRef(revision);
   useLayoutEffect(() => {
     const node = thread.current;
@@ -18,13 +19,13 @@ export function useConversationScroll(key: string, revision: string) {
     // ChatLayout measures streamed content after the first layout. Restore the
     // reader's saved position after that initial automatic scroll. A deliberate
     // upward scroll then releases Astryx's follow lock for subsequent updates.
-    let restoreTop = saved.following ? null : saved.top;
+    restoreTop.current = saved.following ? null : saved.top;
     let restoreFrame = 0;
-    const releaseRestore = () => { restoreTop = null; cancelAnimationFrame(restoreFrame); };
+    const releaseRestore = () => { restoreTop.current = null; cancelAnimationFrame(restoreFrame); };
     const onScroll = () => {
-      if (restoreTop !== null && node.scrollTop > restoreTop + 1) {
+      if (restoreTop.current !== null && node.scrollTop > restoreTop.current + 1) {
         if (!restoreFrame) restoreFrame = requestAnimationFrame(() => {
-          if (restoreTop !== null) node.scrollTop = restoreTop;
+          if (restoreTop.current !== null) node.scrollTop = restoreTop.current;
           releaseRestore();
         });
         return;
@@ -56,6 +57,7 @@ export function useConversationScroll(key: string, revision: string) {
     if (following.current && node) node.scrollTop = node.scrollHeight;
   }, [revision]);
   const jump = () => {
+    restoreTop.current = null;
     following.current = true;
     if (thread.current) thread.current.scrollTop = thread.current.scrollHeight;
   };

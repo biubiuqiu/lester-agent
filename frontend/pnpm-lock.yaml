@@ -29,6 +29,9 @@ importers:
       lucide-react:
         specifier: ^0.468.0
         version: 0.468.0(react@19.2.3)
+      mdast-util-from-markdown:
+        specifier: 2.0.3
+        version: 2.0.3
       next:
         specifier: 16.4.1
         version: 16.4.1(@babel/core@7.29.7)(@playwright/test@1.64.0)(@types/node@22.20.1)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)

@@ -1,5 +1,4 @@
 "use client";
-import { ChatSystemMessage } from "@astryxdesign/core/Chat";
 import { DropdownMenu, DropdownMenuCheckboxItem } from "@astryxdesign/core/DropdownMenu";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { ContentButton } from "@/components/action-button";
@@ -52,20 +51,24 @@ export function useSessionRecap(storageKey: string, messages: Message[], events:
   }, toggle: (value: boolean) => { setEnabled(value); updateView(storageKey, { recap: { ...readView(storageKey).recap, enabled: value } }); } };
 }
 
-export function SessionRecapNotice({ messages, recap, onDismiss }: {
-  messages: Message[]; recap: ReturnType<typeof useSessionRecap>; onDismiss: () => void;
+export function SessionRecapNotice({ messages, recap, onDismiss, onView }: {
+  messages: Message[]; recap: ReturnType<typeof useSessionRecap>; onDismiss: () => void; onView: () => void;
 }) {
   const t = useT();
   const lastMessage = orderedMessages(messages).findLast(message =>
     (message.role === "assistant" || message.role === "user") && message.content.trim());
-  const excerpt = lastMessage ? recapExcerpt(lastMessage.content.replace(/\s+/gu, " "), 120) : t("暂无可回顾的消息");
+  const excerpt = useMemo(() => recapExcerpt(lastMessage?.content ?? ""), [lastMessage?.content]);
   return <div className="session-recap-notice" role="region" aria-label={t("会话回顾")}
     onKeyDown={event => { if (event.key === "Escape" && !event.defaultPrevented) { event.preventDefault(); onDismiss(); } }}>
     <DropdownMenu placement="above" alignment="start" renderTrigger={trigger =>
       <ContentButton {...trigger} type="button" className="session-recap-label" title={t("自动回顾")}>{t("会话回顾")}</ContentButton>}>
       <DropdownMenuCheckboxItem label={t("自动回顾")} value={recap.enabled} onChange={recap.toggle} hasCloseOnSelect />
     </DropdownMenu>
-    <ChatSystemMessage className="session-recap-excerpt"><span title={excerpt}>{excerpt}</span></ChatSystemMessage>
+    {lastMessage && !excerpt
+      ? <ContentButton type="button" className="session-recap-view" onClick={() => { onDismiss(); onView(); }}>
+          {lastMessage.role === "assistant" ? t("查看最新回复") : t("查看会话")}
+        </ContentButton>
+      : <span className="session-recap-excerpt">{excerpt || t("暂无可回顾的消息")}</span>}
     <ContentButton type="button" className="session-recap-close" aria-label={t("关闭回顾")} onClick={onDismiss}><X size={14} aria-hidden /></ContentButton>
   </div>;
 }
