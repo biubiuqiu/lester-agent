@@ -10,8 +10,8 @@ for (const javaScriptEnabled of [true, false]) {
       page.on("console", message => { if (message.type() === "error") errors.push(message.text()); });
       await page.route("**/api/**", route => { apiCalls.push(route.request().url()); return route.abort(); });
       await page.goto("/");
-      await expect(page).toHaveTitle("Lester Agent · 和 AI 在同一份文件上工作");
-      await expect(page.getByRole("heading", { level: 1 })).toHaveText("和 AI 在同一份文件上工作");
+      await expect(page).toHaveTitle("Lester Agent · Lester 给你一台云电脑");
+      await expect(page.getByRole("heading", { level: 1 })).toHaveText("Lester 给你一台云电脑");
       await expect(page.getByRole("heading", { level: 1 })).toHaveCSS("font-family", /^Figtree,/);
       expect(await page.evaluate(async () =>
         (await document.fonts.load("600 32px Figtree", "Lester")).some(face => face.status === "loaded"))).toBe(true);
@@ -25,6 +25,9 @@ for (const javaScriptEnabled of [true, false]) {
       await page.screenshot({ path: info.outputPath("landing-home.png"), fullPage: true });
       await page.getByRole("link", { name: "关于 Lester", exact: true }).click();
       await expect(page).toHaveURL(/#why-lester$/);
+      await expect(page.getByText("模型和部署都由你选", { exact: true })).toBeInViewport();
+      await expect(page.locator(".cloud-stack li")).toHaveCount(3);
+      await page.getByText("上次做到哪里，就从哪里继续", { exact: true }).scrollIntoViewIfNeeded();
       await expect(page.getByText("上次做到哪里，就从哪里继续", { exact: true })).toBeInViewport();
       expect(apiCalls).toEqual([]);
       expect(errors).toEqual([]);

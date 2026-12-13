@@ -1,3 +1,13 @@
+/* Hallmark · shape: pinned story · genre: modern-minimal · theme: brand · hero: centred · nav: kept · footer: kept · signature: cloud computer separating into three working layers */
+/* Hallmark · pre-emit critique: P5 H4 E5 S4 R4 V4 · weakest: R, keep a static diagram and unpinned text for short screens */
+:root {
+  --lester-sky-ink: #10161e;
+  --lester-sky-muted: #455564;
+  --lester-sky-paper: #fff;
+  --cloud-blue: #58b6fc;
+  --cloud-mist: #dff1ff;
+  --cloud-shadow: rgb(17 54 92 / 18%);
+}
 .public-site .site-header { min-height: 96px; }
 .public-site .site-header .site-brand { font-size: 22px; }
 .public-site .site-header .brand-mark { width: 28px; height: 28px; }
@@ -17,52 +27,229 @@
   .public-site .site-header nav { gap: 32px; font-size: var(--lester-font-size-md); }
 }
 
-.public-site:has(.site-home) .site-container { width: min(calc(100% - clamp(36px, 9vw, 120px)), 1120px); }
-.public-site:has(.site-home) .site-header { border-bottom: 1px solid var(--site-line); }
+/* Home only. The header shares the sky but stays outside the scrolling scene. */
+.public-site:has(.site-home) {
+  --site-ink: var(--lester-sky-ink);
+  --site-muted: var(--lester-sky-muted);
+  --site-bg: var(--lester-sky-paper);
+  --header-space: 84px;
+  --page-width: 1160px;
+  position: relative;
+}
+.public-site:has(.site-home) .site-container { width: min(calc(100% - clamp(36px, 9vw, 120px)), var(--page-width)); }
+.public-site:has(.site-home) .site-header {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  min-height: var(--header-space);
+}
+.public-site:has(.site-home) .site-header nav { border: 0; }
 .public-site:has(.site-home) .site-header nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
-.site-home-hero { padding-block: clamp(44px, 6vw, 88px) clamp(44px, 5vw, 72px); }
-.site-home-copy { margin-inline: auto; text-align: center; }
-.site-home-copy h1 {
-  max-width: 24ch;
-  margin-inline: auto;
+.public-site:has(.site-home) .site-header .site-workspace-link {
+  background: var(--site-ink);
+  color: var(--site-bg) !important;
+  min-height: 36px;
+  border-radius: 8px;
+  padding: 8px 16px;
+}
+.site-home-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: max(680px, 100svh);
+  padding-top: calc(var(--header-space) + clamp(36px, 7svh, 92px));
+  overflow: clip;
+  background: var(--cloud-mist);
+}
+.cloud-sky {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url("/home/sky.webp") center / 100% 100% no-repeat;
+}
+.site-home-hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 13%;
+  pointer-events: none;
+  background: linear-gradient(transparent, var(--site-bg));
+}
+.site-home-copy { text-align: center; }
+.site-home-copy h1, .cloud-steps h2 {
+  min-width: 0;
+  overflow-wrap: break-word;
   text-wrap: balance;
   font-family: var(--font-family-heading);
-  font-size: clamp(30px, 4.3vw, 56px);
-  font-weight: 600;
+  font-weight: 750;
   letter-spacing: -.045em;
-  line-height: 1.16;
+  line-height: 1.14;
 }
+.site-home-copy h1 { font-size: clamp(44px, 5.6vw, 82px); }
 .site-home-copy > p {
-  max-width: min(62ch, 38em);
+  max-width: 62ch;
   margin: 20px auto 0;
-  color: var(--site-muted);
-  font-size: clamp(15px, 1.3vw, 18px);
-  line-height: 1.8;
-  text-wrap: pretty;
+  font-size: clamp(17px, 1.45vw, 21px);
+  line-height: 1.65;
+  text-wrap: balance;
 }
-.site-home-actions { display: flex; justify-content: center; margin-top: 24px; }
-.site-home-actions .site-button { min-height: 44px; padding: 8px 20px; border-radius: 8px; font-size: 15px; }
-.site-home-actions .site-button svg { width: 16px; }
-
-.site-home-about dl { max-width: 860px; margin: 0 auto; }
-.site-home-about dl > div {
+.site-home-actions { display: flex; justify-content: center; margin-top: clamp(24px, 3.6svh, 36px); }
+.site-home-actions .site-button {
+  min-height: 50px;
+  padding: 12px 28px;
+  border-radius: 11px;
+  font-size: 17px;
+  background: var(--site-ink);
+  box-shadow: 0 5px 10px var(--cloud-shadow);
+}
+.site-home-actions .site-button:hover { transform: translateY(-3px); }
+.site-home-actions .site-button:focus-visible { outline: 3px solid var(--site-ink); outline-offset: 5px; }
+.site-home-actions .site-button:active { transform: translateY(0); box-shadow: none; }
+.cloud-machine { width: min(47vw, 54svh, 560px); margin-block: auto; }
+.cloud-machine img { display: block; width: 100%; height: auto; }
+.site-home-about {
   display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
-  align-items: baseline;
-  gap: clamp(20px, 5vw, 64px);
-  padding-block: clamp(24px, 3vw, 40px);
-  border-top: 1px solid var(--site-line);
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  column-gap: 7%;
+  align-items: start;
+  padding-block: 8svh;
 }
-.site-home-about dt { font-size: clamp(19px, 2vw, 24px); font-weight: 600; line-height: 1.5; text-wrap: balance; }
-.site-home-about dd { margin: 0; color: var(--site-muted); font-size: 16px; line-height: 1.85; text-wrap: pretty; }
-.site-home-about { padding-bottom: clamp(24px, 4vw, 48px); }
+.cloud-steps section { display: flex; flex-direction: column; justify-content: center; min-height: clamp(320px, 58svh, 640px); }
+.cloud-steps h2 { font-size: clamp(36px, 3.65vw, 56px); line-height: 1.23; }
+.cloud-steps p { margin-top: 24px; color: var(--site-muted); font-size: clamp(17px, 1.45vw, 20px); line-height: 1.85; text-wrap: pretty; }
+.cloud-stack {
+  --tier: min(14vw, 23svh, 180px);
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  position: sticky;
+  top: calc(50svh - var(--tier) * 1.5);
+  isolation: isolate;
+  width: min(100%, 84svh);
+  font-size: clamp(15px, 1.35vw, 19px);
+  font-weight: 550;
+  line-height: 1.4;
+}
+.cloud-stack li { position: relative; display: flex; align-items: center; height: var(--tier); overflow-wrap: anywhere; }
+.cloud-stack li::before {
+  content: "";
+  width: 10%;
+  height: 1px;
+  margin-right: 4%;
+  flex: none;
+  background: var(--cloud-blue);
+}
+.cloud-stack span {
+  order: -1;
+  flex: none;
+  width: 57%;
+  max-width: calc(var(--tier) * 2.15);
+  aspect-ratio: 1;
+  margin-inline: -4% -3%;
+  background: url("/home/layers.webp") 0 50% / 300% auto no-repeat;
+  filter: drop-shadow(0 18px 12px var(--cloud-shadow));
+  position: relative;
+}
+.cloud-stack li:first-child { z-index: 3; }
+.cloud-stack li:nth-child(2) { z-index: 2; }
+.cloud-stack li:nth-child(2) span { background-position-x: 50%; }
+.cloud-stack li:last-child span { background-position-x: 100%; }
+.cloud-stack::before {
+  content: "";
+  position: absolute;
+  inset: 16% auto 16% 12%;
+  width: 25%;
+  border-inline: 2px solid var(--cloud-blue);
+}
 .public-site:has(.site-home) .site-footer { border-top: 0; background: var(--site-bg); }
 .public-site:has(.site-home) .site-footer-inner { border-top: 1px solid var(--site-line); min-height: auto; padding-block: 24px; }
 .public-site:has(.site-home) .site-footer .site-brand { font-size: 18px; }
 .public-site:has(.site-home) .site-footer .brand-mark { width: 23px; height: 23px; }
+.public-site:has(.site-home) .site-footer p { margin-inline-start: 35px; }
+@media (max-width: 900px) {
+  .public-site:has(.site-home) { --header-space: 132px; }
+  .public-site:has(.site-home) .site-header { align-content: center; gap: 8px; }
+  .public-site:has(.site-home) .site-header nav { gap: 8px 24px; margin: 0; padding: 0; }
+  .site-home-hero { padding-top: calc(var(--header-space) + 6svh); }
+  .cloud-machine { width: min(72vw, 49svh); }
+  .cloud-sky { background-size: 130% 100%; }
+  .site-home-about { column-gap: 3%; }
+}
+@media (max-width: 700px), (max-height: 500px) {
+  .site-home-about { display: flex; flex-direction: column; gap: 56px; padding-block: 72px; }
+  .cloud-stack { --tier: min(29vw, 156px); position: relative; top: auto; width: min(100%, 500px); margin-inline: auto; order: -1; }
+  .cloud-steps section { min-height: 0; }
+  .cloud-steps section + section { margin-top: 48px; }
+  .cloud-steps h2 { font-size: 30px; }
+  .cloud-steps p { margin-top: 12px; font-size: 16px; }
+}
 @media (max-width: 600px) {
-  .site-home-about dl > div { grid-template-columns: 1fr; gap: 8px; }
-  .site-home-about dd { font-size: 15px; }
+  .public-site:has(.site-home) .site-header .site-workspace-link { font-size: 13px; padding-inline: 8px; }
+  .public-site:has(.site-home) .site-header nav { font-size: 14px; gap: 4px 16px; }
+  .site-home-copy h1 { font-size: clamp(31px, 8.5vw, 46px); }
+  .site-home-copy > p { margin-top: 16px; font-size: 16px; }
+  .site-home-hero { padding-top: calc(var(--header-space) + 5svh); min-height: max(640px, 100svh); }
+  .cloud-machine { width: min(89vw, 48svh); }
+  .cloud-sky { background: url("/home/sky-portrait.webp") center bottom / 100% 100% no-repeat; }
+}
+@media (max-width: 480px) {
+  .public-site:has(.site-home) .site-header .site-workspace-link { display: none; }
+  .public-site:has(.site-home) .site-header nav { justify-content: space-between; gap: 0 8px; font-size: 13px; }
+  .public-site:has(.site-home) .site-header nav a { min-height: 36px; }
+  .public-site:has(.site-home) .site-footer nav { flex-wrap: wrap; gap: 8px 16px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cloud-machine img { animation: cloud-arrive 1.5s cubic-bezier(.2,.8,.2,1) backwards; }
+  .site-home-copy { animation: cloud-intro .72s ease-out backwards; }
+  @supports (animation-timeline: view()) {
+    .site-home-hero { view-timeline-name: --sky; }
+    .cloud-sky, .cloud-machine {
+      animation: sky-depth linear both;
+      animation-timeline: --sky;
+      animation-range: exit 0% exit 100%;
+    }
+    .cloud-machine { animation-name: machine-lift; }
+    .site-home-about { view-timeline-name: --cloud-story; }
+    .cloud-stack li {
+      animation: open-stack linear both;
+      animation-timeline: --cloud-story;
+      animation-range: entry 20% entry 90%;
+    }
+    .cloud-stack li:first-child { --lift: 72%; }
+    .cloud-stack li:nth-child(2) { --lift: 0%; }
+    .cloud-stack li:last-child { --lift: -72%; }
+    .cloud-stack::before {
+      animation: connect-stack linear both;
+      animation-timeline: --cloud-story;
+      animation-range: entry 30% entry 94%;
+    }
+    @media (min-width: 701px) and (min-height: 501px) {
+      .cloud-stack li span {
+        animation: focus-tier linear both;
+        animation-timeline: --cloud-story;
+        animation-range: cover 0% cover 100%;
+      }
+      .cloud-stack li:first-child span { animation-range: cover 7% cover 50%; }
+      .cloud-stack li:last-child span { animation-range: cover 50% cover 93%; }
+      .cloud-stack li:nth-child(2) span { animation-range: cover 29% cover 71%; }
+    }
+  }
+}
+@keyframes cloud-arrive {
+  from { transform: translateY(18%) rotate(-7deg) scale(.82); opacity: 0; }
+  70% { transform: translateY(-3%) rotate(1deg); opacity: 1; }
+  to { transform: none; }
+}
+@keyframes cloud-intro { from { opacity: 0; transform: translateY(16px); } }
+@keyframes sky-depth { to { transform: translateY(28%) scale(1.12); } }
+@keyframes machine-lift { to { transform: translateY(-24%) rotate(6deg) scale(.83); } }
+@keyframes open-stack { from { transform: translateY(var(--lift)); opacity: .25; } }
+@keyframes connect-stack { from { transform: scaleY(.15); opacity: 0; } }
+@keyframes focus-tier {
+  0%, 100% { transform: scale(.86); }
+  40%, 60% { transform: scale(1.04) translateY(-4%); }
 }
 @media (prefers-reduced-motion: reduce) {
   .site-home *, .site-home *::before, .site-home *::after { animation: none !important; transition: none !important; }

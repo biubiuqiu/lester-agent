@@ -18,10 +18,10 @@ for (const locale of languages) {
       await context.route("**/api/v1/**", route => { apiCalls.push(route.request().url()); return route.abort(); });
       await page.goto("/");
       await expect(page.locator("html")).toHaveAttribute("lang", locale);
-      const headline = t("和 AI 在同一份文件上工作");
+      const headline = t("Lester 给你一台云电脑");
       await expect(page.locator("h1")).toHaveText(headline);
       await expect(page).toHaveTitle(`Lester Agent · ${headline}`);
-      await expect(page.locator(".site-home-copy > p")).toHaveText(t("你在对话里提出修改，Lester 在你的专属工作环境中读写文件、运行命令。打开旁边的预览，就能看到改动。"));
+      await expect(page.locator(".site-home-copy > p")).toHaveText(t("把任务交给 Lester，它在云端运行程序、处理文件，你随时回来接着做。"));
       expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
       await page.screenshot({ path: testInfo.outputPath(`${locale}-homepage.png`) });
       for (const chapter of siteDocNavigation) {
