@@ -15,9 +15,18 @@ export function AuthSessionKeeper() {
     };
     check();
     const timer = setInterval(check, 60000);
+    window.addEventListener("online", check);
+    window.addEventListener("pageshow", check);
     window.addEventListener("focus", check);
     document.addEventListener("visibilitychange", check);
-    return () => { active = false; clearInterval(timer); window.removeEventListener("focus", check); document.removeEventListener("visibilitychange", check); };
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener("online", check);
+      window.removeEventListener("pageshow", check);
+      window.removeEventListener("focus", check);
+      document.removeEventListener("visibilitychange", check);
+    };
   }, []);
   return null;
 }

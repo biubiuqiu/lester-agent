@@ -51,11 +51,12 @@ func FromContext(ctx context.Context) (Principal, bool) {
 }
 
 type Service struct {
-	db        *pgxpool.Pool
-	redis     *redis.Client
-	accessTTL time.Duration
-	secure    bool
-	options   Options
+	refreshSigningKey []byte
+	db                *pgxpool.Pool
+	redis             *redis.Client
+	accessTTL         time.Duration
+	secure            bool
+	options           Options
 }
 
 func New(db *pgxpool.Pool, redisClient *redis.Client, accessTTL time.Duration, secure bool) *Service {

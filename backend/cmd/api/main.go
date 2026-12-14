@@ -149,6 +149,9 @@ func run() error {
 	personalHandler := &personal.Handler{Service: &personal.Service{DB: db, Models: modelStore, TasksService: conversationService}}
 	conversationService.SetSchedules(automationService)
 	authService := auth.New(db, redisClient, cfg.AccessTokenTTL, cfg.SessionCookieSecure)
+	if err = authService.ConfigureRefreshKey(cfg.MasterKey); err != nil {
+		return err
+	}
 	var mailer auth.Mailer
 	if cfg.SMTPHost != "" {
 		smtpMailer, mailErr := auth.NewSMTPMailer(auth.SMTPConfig{Host: cfg.SMTPHost, Port: cfg.SMTPPort, Username: cfg.SMTPUsername, Password: cfg.SMTPPassword, From: cfg.SMTPFrom, TLSMode: cfg.SMTPTLSMode})

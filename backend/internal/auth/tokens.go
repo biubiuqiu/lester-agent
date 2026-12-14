@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"bytes"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -104,13 +105,18 @@ func (s *Service) SessionStatus(w http.ResponseWriter, r *http.Request) {
 
 func (s *Service) Refresh(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	digest := cookieDigest(r, refreshCookieName)
-	if digest == nil {
+	credential := s.readRefresh(r)
+	if credential.digest == nil {
 		s.refreshExpired(w)
 		return
 	}
 	var userID, familyID uuid.UUID
-	err := s.db.QueryRow(r.Context(), `SELECT s.user_id,s.id FROM auth_refresh_tokens t JOIN sessions s ON s.id=t.session_id WHERE t.token_hash=$1`, digest).Scan(&userID, &familyID)
+	// A lost confirmation response leaves a staged cookie whose next token
+	// is already current. Prefer it over the now consumed parent.
+	var digest []byte
+	err := s.db.QueryRow(r.Context(), `SELECT s.user_id,s.id,t.token_hash FROM auth_refresh_tokens t
+		JOIN sessions s ON s.id=t.session_id WHERE t.token_hash=$1 OR t.token_hash=$2
+		ORDER BY (t.token_hash=$1) DESC LIMIT 1`, credential.digest, credential.parent).Scan(&userID, &familyID, &digest)
 	if errors.Is(err, pgx.ErrNoRows) {
 		s.refreshExpired(w)
 		return
@@ -167,7 +173,32 @@ func (s *Service) Refresh(w http.ResponseWriter, r *http.Request) {
 		s.refreshExpired(w)
 		return
 	}
+	pending := bytes.Equal(digest, credential.parent)
+	phase := r.URL.Query().Get("phase")
+	if phase == "prepare" && len(s.refreshSigningKey) == 32 {
+		if pending {
+			// The browser still has the previous prepare response. Finish it.
+			w.WriteHeader(http.StatusAccepted)
+			return
+		}
+		next := make([]byte, 32)
+		if _, err = rand.Read(next); err != nil {
+			httpapi.Error(w, 503, errors.New("登录续期暂时不可用，请稍后重试"))
+			return
+		}
+		s.stageRefresh(w, digest, next, expires)
+		return
+	}
+	if phase == "confirm" && !pending {
+		// A concurrent tab may have committed while this request was queued.
+		w.Header().Set("Retry-After", "1")
+		httpapi.JSON(w, 409, map[string]string{"code": "refresh_in_progress"})
+		return
+	}
 	session, err := newSession(s.accessTTL)
+	if pending {
+		session.refreshRaw = credential.next
+	}
 	if err == nil {
 		_, err = tx.Exec(r.Context(), `UPDATE auth_refresh_tokens SET consumed_at=$2 WHERE token_hash=$1`, digest, now)
 	}
@@ -201,18 +232,19 @@ func (s *Service) Refresh(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) refreshExpired(w http.ResponseWriter) {
-	s.clearCookies(w)
+	// A delayed rejection must never clear a newer login's cookies.
+	// Invalid tokens are already unusable. Explicit logout clears both cookies.
 	httpapi.JSON(w, 401, map[string]string{"error": "登录已过期，请重新登录", "code": "refresh_expired"})
 }
 
 func (s *Service) Logout(w http.ResponseWriter, r *http.Request) {
-	access, refresh := cookieDigest(r, accessCookieName), cookieDigest(r, refreshCookieName)
+	access, refresh := cookieDigest(r, accessCookieName), s.readRefresh(r)
 	// Consumed refresh records still identify their family: logout must win even
 	// when a concurrent refresh just rotated the credentials.
 	var userID, familyID uuid.UUID
 	err := s.db.QueryRow(r.Context(), `SELECT s.user_id,s.id FROM sessions s WHERE s.id IN (
  SELECT session_id FROM auth_access_tokens WHERE token_hash=$1 UNION
- SELECT session_id FROM auth_refresh_tokens WHERE token_hash=$2) LIMIT 1`, access, refresh).Scan(&userID, &familyID)
+ SELECT session_id FROM auth_refresh_tokens WHERE token_hash=$2 OR token_hash=$3) LIMIT 1`, access, refresh.digest, refresh.parent).Scan(&userID, &familyID)
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 		httpapi.Error(w, 503, errors.New("暂时无法退出登录，请重试"))
 		return
@@ -246,9 +278,10 @@ func (s *Service) Logout(w http.ResponseWriter, r *http.Request) {
 // refresh-only browser whose two-hour access cookie expired during consent.
 func (s *Service) browserSessionDigest(r *http.Request) ([]byte, error) {
 	var hash []byte
+	refresh := s.readRefresh(r)
 	err := s.db.QueryRow(r.Context(), `SELECT s.token_hash FROM sessions s WHERE s.expires_at>now() AND s.id IN (
  SELECT session_id FROM auth_access_tokens WHERE token_hash=$1 AND expires_at>now() UNION
- SELECT session_id FROM auth_refresh_tokens WHERE token_hash=$2 AND expires_at>now() AND consumed_at IS NULL) LIMIT 1`, cookieDigest(r, accessCookieName), cookieDigest(r, refreshCookieName)).Scan(&hash)
+ SELECT session_id FROM auth_refresh_tokens WHERE (token_hash=$2 OR token_hash=$3) AND expires_at>now() AND consumed_at IS NULL) LIMIT 1`, cookieDigest(r, accessCookieName), refresh.digest, refresh.parent).Scan(&hash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

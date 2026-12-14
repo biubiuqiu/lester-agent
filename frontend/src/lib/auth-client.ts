@@ -6,16 +6,28 @@ export class SessionExpired extends Error {
 }
 let renewal: Promise<SessionStatus> | null = null;
 let accessExpires = 0;
-const margin = 2 * 60 * 1000;
+const margin = 5 * 60 * 1000;
 
 async function authRequest(path: string, method = "GET") {
-  return fetch(`${API}/api/v1/auth/${path}`, { method, credentials: "include", cache: "no-store", signal: AbortSignal.timeout(10000) });
+  return fetch(`${API}/api/v1/auth/${path}`, { method, credentials: "include", cache: "no-store", keepalive: method === "POST", signal: AbortSignal.timeout(15000) });
 }
 function remember(status: SessionStatus) {
   accessExpires = Date.parse(status.access_expires_at);
   return status;
 }
 async function renew(): Promise<SessionStatus> {
+  try {
+    return await renewOnce();
+  } catch (error) {
+    // A connection loss can occur on either side of a commit. Recheck the
+    // shared session first, and never repeat an application request here.
+    if (!(error instanceof TypeError || (error instanceof DOMException && error.name === "TimeoutError"))) throw error;
+    await new Promise(resolve => setTimeout(resolve, 400));
+    return renewOnce();
+  }
+}
+
+async function renewOnce(): Promise<SessionStatus> {
   // Recheck under the browser's cross-tab lock: another tab may have already
   // replaced the shared HttpOnly cookies while this tab was waiting.
   const current = await authRequest("session");
@@ -23,8 +35,11 @@ async function renew(): Promise<SessionStatus> {
     const status = remember(await current.json() as SessionStatus);
     if (accessExpires > Date.now() + margin) return status;
   } else if (current.status !== 401) throw new Error("暂时无法验证登录状态，请稍后重试");
-  const refreshed = await authRequest("refresh", "POST");
-  if (refreshed.ok) return remember(await refreshed.json() as SessionStatus);
+  // A 202 stages the next credential in the browser's HttpOnly cookie.
+  // Older servers return the completed rotation directly with a 200.
+  const prepared = await authRequest("refresh?phase=prepare", "POST");
+  const refreshed = prepared.status === 202 ? await authRequest("refresh?phase=confirm", "POST") : prepared;
+  if (refreshed.status === 200) return remember(await refreshed.json() as SessionStatus);
   if (refreshed.status === 409) {
     // Browser fallback without Web Locks: do not replay a consumed credential.
     // Give the successful response time to install its shared cookies instead.
@@ -38,7 +53,10 @@ async function renew(): Promise<SessionStatus> {
     }
     throw new Error("登录正在续期，请稍后重试");
   }
-  if (refreshed.status === 401) { accessExpires = 0; throw new SessionExpired(); }
+  if (refreshed.status === 401 && (await refreshed.json().catch(() => null))?.code === "refresh_expired") {
+    accessExpires = 0;
+    throw new SessionExpired();
+  }
   throw new Error("登录续期暂时不可用，请稍后重试");
 }
 
