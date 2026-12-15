@@ -72,7 +72,33 @@
 }
 .workspace-shell .new-chat-content > .new-project-context { animation: workspace-home-enter 420ms both; }
 .workspace-shell .chat-landing-content h1 { animation: workspace-home-enter 480ms 40ms both; }
-.workspace-shell .chat-landing-content > .new-chat-composer { animation: workspace-composer-enter var(--lester-duration-enter) var(--lester-ease-enter) both; }
+/* Keep the rail and toolbar stationary. Only the destination content enters. */
+.rail-pending { display: grid; gap: 22px; padding: 52px var(--lester-space-3) 0; }
+.account-pending { display: flex; align-items: center; min-height: 52px; padding-inline: var(--lester-space-2); gap: var(--lester-space-3); }
+.workspace-loading .lester-writing { width: 44px; height: 44px; }
+.new-chat-composer .lester-writing { width: 22px; height: 22px; }
+.new-chat-composer .lester-writing rect { display: none; }
+.new-chat-composer .lester-writing path { fill: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  /* A fast navigation never paints the loading artwork. No timers block input. */
+  .workspace-loading .lester-writing, .rail-pending, .account-pending {
+    animation: workspace-reveal var(--lester-duration-enter) var(--lester-ease-standard) var(--lester-duration-standard) backwards;
+  }
+  .workspace-loading .lester-writing { --write-delay: var(--lester-duration-standard); }
+  .lester-writing .writing-stem {
+    animation: lester-write 1.8s ease-in-out var(--write-delay, 0s) infinite both;
+  }
+  .lester-writing .writing-fold {
+    transform-origin: 81.25% 61%;
+    animation: lester-fold 1.8s var(--lester-ease-enter) var(--write-delay, 0s) infinite both;
+  }
+  .workspace-shell .chat-landing-content > .new-chat-composer {
+    animation: workspace-composer-enter var(--lester-duration-slow) var(--lester-ease-enter) backwards;
+  }
+  .session-chat-content, .session-chat .composer, .session-heading {
+    animation: workspace-reveal var(--lester-duration-enter) var(--lester-ease-standard) backwards;
+  }
+}
 .workspace-shell .chat-landing-content > .home-task-examples { animation: workspace-home-enter 520ms 120ms both; }
 .workspace-shell .home-task-examples { min-height: 44px; margin-top: 24px; }
 .workspace-shell .home-task-examples .task-examples { margin-top: 0; }
@@ -88,7 +114,21 @@
   .workspace-shell .new-chat-composer .send-button:not(:disabled):hover { transform: translateY(-2px); }
 }
 @keyframes workspace-home-enter { from { opacity: .3; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
-@keyframes workspace-composer-enter { from { translate: 0 4px; } to { translate: 0 0; } }
+@keyframes workspace-reveal { from { opacity: 0; } }
+@keyframes workspace-composer-enter { from { opacity: 0; translate: 0 8px; scale: .985; } }
+/* Trace the diagonal stem, extend the foot, then settle the folded tip. */
+@keyframes lester-write {
+  0% { clip-path: polygon(0 0, 100% 0, 100% 18%, 44% 18%, 44% 18%, 0 18%); }
+  23% { clip-path: polygon(0 0, 100% 0, 100% 60%, 44% 60%, 44% 100%, 0 100%); }
+  44%, 100% { clip-path: polygon(0 0, 100% 0, 100% 60%, 100% 60%, 100% 100%, 0 100%); }
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes lester-fold {
+  0%, 41% { opacity: 0; transform: scale(.2); }
+  60%, 75% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1); }
+}
 @keyframes workspace-chip-enter { from { opacity: .4; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
 @keyframes workspace-popover-enter { from { opacity: .4; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
 .workspace-shell .new-chat-home.composer-docked { padding: 12px clamp(20px, 3vw, 48px) 20px; }

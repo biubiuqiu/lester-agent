@@ -3,9 +3,9 @@
 import { useId } from "react";
 import { BrandMarkArt } from "./brand-mark-art";
 
-export function BrandMark({ className = "" }: { className?: string }) {
+export function BrandMark({ className = "", writing = false }: { className?: string; writing?: boolean }) {
   const prefix = `lester-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  return <BrandMarkArt prefix={prefix} className={`brand-mark ${className}`.trim()} />;
+  return <BrandMarkArt prefix={prefix} writing={writing} className={`brand-mark${writing ? " lester-writing" : ""} ${className}`.trim()} />;
 }
 
 export function Brand() {
