@@ -70,6 +70,12 @@ Web task chat, the personal assistant, the Agent builder and desktop local conve
 
 Desktop builds its React controls into local renderer assets during start, packaging and renderer tests. The native forms and IPC handlers handle submission. The standalone gallery documents Lester tokens and glyphs. To review the integrated components, open `/login`, `/app/new` or desktop Settings. [Astryx](https://github.com/meta/astryx)
 
+### Reading a streamed reply
+
+Use the same text width for the live answer, the saved answer and the composer. On a narrow split pane, code and tables scroll within the message. Keep short user messages sized to their content. The latest tool description carries the activity cue until the answer starts. Expand the row to inspect inputs. After completion the row folds and shows elapsed time when available.
+
+Astryx Markdown controls the reveal of new text. Keep its fade local to the current answer. Avoid a second typing timer, replaying the previous paragraphs or forcing the viewport down while the reader scrolls up. With reduced motion enabled, display received text immediately and keep the activity label static.
+
 ## Current coverage
 
 This extraction covers the foundation, shared control styling and SVG presentation. The reference states which values are connected to the product. It does **not** claim that every historical CSS color has been migrated.

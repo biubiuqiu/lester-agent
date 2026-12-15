@@ -4,7 +4,7 @@ import { ContentButton } from "@/components/action-button";
 import { useT } from "@/components/i18n";
 
 
-import type { RefObject } from "react";
+import { memo, type RefObject } from "react";
 import { chartPlugins, streamingChartPlugins } from "./openui-chart";
 import { Copy } from "lucide-react";
 import { Markdown, type MarkdownComponents } from "@astryxdesign/core/Markdown";
@@ -13,7 +13,7 @@ import { relativeFilePath } from "@/lib/file-inventory";
 import { CopyButton } from "./copy-button";
 import { SelectionQuote } from "./selection-quote";
 
-export function MessageContent({ content, charts = false, linkFiles = false, contentRef, quoteSource, isStreaming = false }: { content: string; charts?: boolean; isStreaming?: boolean; linkFiles?: boolean; contentRef?: RefObject<HTMLDivElement | null>; quoteSource?: string }) {
+export const MessageContent = memo(function MessageContent({ content, fullWidth = false, charts = false, linkFiles = false, contentRef, quoteSource, isStreaming = false }: { content: string; fullWidth?: boolean; charts?: boolean; isStreaming?: boolean; linkFiles?: boolean; contentRef?: RefObject<HTMLDivElement | null>; quoteSource?: string }) {
   const t = useT();
   const workspace = useOptionalFileWorkspace();
   const components: MarkdownComponents = {
@@ -27,9 +27,9 @@ export function MessageContent({ content, charts = false, linkFiles = false, con
     } : {}),
   };
   return <SelectionQuote enabled={Boolean(quoteSource)} source={quoteSource || t("引用回答")}>
-    <Markdown plugins={charts ? (isStreaming ? streamingChartPlugins : chartPlugins) : undefined} isStreaming={isStreaming} ref={contentRef} components={components} density="compact">{content}</Markdown>
+    <Markdown contentWidth={fullWidth ? "100%" : undefined} plugins={charts ? (isStreaming ? streamingChartPlugins : chartPlugins) : undefined} isStreaming={isStreaming} ref={contentRef} components={components} density="compact">{content}</Markdown>
   </SelectionQuote>;
-}
+});
 
 export function MessageCopyActions({ content, contentRef }: { content: string; contentRef: RefObject<HTMLDivElement | null> }) {
   function formattedHTML() {

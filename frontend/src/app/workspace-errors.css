@@ -1,20 +1,17 @@
 .workspace-error {
   flex: 0 0 auto;
-  margin: 8px 20px 0;
-  border: 1px solid #efd5d0;
-  border-radius: 9px;
-  background: #fff4f1;
-  padding: 9px 12px;
-  color: #96584f;
-  font-size: 10px;
-  box-shadow: 0 5px 18px rgba(82, 47, 42, 0.08);
+  margin: var(--lester-space-2) var(--lester-space-4) 0;
+  color: var(--lester-color-danger);
+  font-size: var(--lester-font-size-sm);
+  line-height: var(--lester-line-height-body);
+  overflow-wrap: anywhere;
 }
 
 .workspace-error button {
   border: 0;
   border-radius: 5px;
   margin-left: 8px;
-  padding: 3px 6px;
+  padding: var(--lester-space-1) var(--lester-space-1-5);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -31,7 +28,7 @@
 }
 
 .workspace-loading > a {
-  padding: 10px 16px;
+  padding: var(--lester-space-2-5) 16px;
   border: 1px solid var(--line);
   border-radius: 9px;
   color: var(--lester-color-brand-text);

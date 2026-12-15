@@ -16,7 +16,7 @@ import { SkillGlyph } from "./product-glyph";
 import { ConversationIcon } from "./workspace-icons";
 import { withoutPersistedModelText } from "@/lib/model-text-events";
 import { orderedMessages, runSegments, segmentOrder } from "@/lib/timeline-order";
-import { Fragment, useMemo, useRef } from "react";
+import { Fragment, memo, useMemo, useRef } from "react";
 
 type TimelineItem =
   | { kind: "message"; id: string; order: number; message: Message }
@@ -35,7 +35,7 @@ export function ConversationTimeline({ messages, events, isStreaming }: { messag
   return <><ChatMessageList className="conversation-stream" isStreaming={isStreaming}>{items.map((item, index) => {
     const day = dates[index], showDate = day && day !== dates[index - 1];
     const files = deliveries.get(item.id);
-    return <Fragment key={item.id}>{showDate && <ChatSystemMessage variant="divider">{day}</ChatSystemMessage>}
+    return <Fragment key={item.id}>{showDate && <ChatSystemMessage className="conversation-day" variant={index ? "divider" : "default"}>{day}</ChatSystemMessage>}
       {item.kind === "message" ? <TimelineMessage message={item.message} deliveries={files} /> : <>
         <RunNarrative presentation="focus" events={item.events} hideFinalText={item.hideFinalText} />
         {files && <DeliveryFiles records={files} />}
@@ -45,7 +45,7 @@ export function ConversationTimeline({ messages, events, isStreaming }: { messag
   </>;
 }
 
-function TimelineMessage({ message, deliveries }: { message: Message; deliveries?: Deliverable[] }) {
+const TimelineMessage = memo(function TimelineMessage({ message, deliveries }: { message: Message; deliveries?: Deliverable[] }) {
   const { locale } = useI18n();
   const t = useT();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -59,7 +59,7 @@ function TimelineMessage({ message, deliveries }: { message: Message; deliveries
           footer={isUser ? undefined : <MessageCopyActions content={message.content} contentRef={contentRef} />}
         />
       }>
-        <MessageContent charts={!isUser} content={message.content} linkFiles={!isUser} contentRef={contentRef} quoteSource={!isUser ? t("引用回答") : undefined} />
+        <MessageContent fullWidth charts={!isUser} content={message.content} linkFiles={!isUser} contentRef={contentRef} quoteSource={!isUser ? t("引用回答") : undefined} />
         {deliveries && <DeliveryFiles records={deliveries} />}
         {message.metadata?.attachments?.length ? <div className="message-attachments">{message.metadata.attachments.map(attachment =>
           <Card key={attachment.id} className="message-attachment" variant="muted" padding={2}>
@@ -76,7 +76,7 @@ function TimelineMessage({ message, deliveries }: { message: Message; deliveries
       </ChatMessageBubble>
     </ChatMessage>
   );
-}
+});
 
 function formatBytes(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;

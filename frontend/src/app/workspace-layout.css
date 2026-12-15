@@ -21,7 +21,7 @@
 .workspace-shell .agent-heading strong { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
 .workspace-shell .agent-heading small { display: flex; min-width: 0; overflow: hidden; white-space: nowrap; color: var(--muted); font-size: var(--lester-font-size-sm); line-height: 1.5; }
 .workspace-shell .conversation-agent-name { flex: 0 1 auto; min-width: 0; max-width: 40%; overflow: hidden; text-overflow: ellipsis; }
-.workspace-shell .conversation-state-separator { flex: none; padding: 0 3px; }
+.workspace-shell .conversation-state-separator { flex: none; padding: 0 var(--lester-space-1); }
 .workspace-shell .conversation-run-label { flex: 0 0 auto; min-width: 0; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; }
 .workspace-shell .workspace-panel-button { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; width: 36px; height: 40px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--muted); }
 .workspace-shell .workspace-panel-button:hover { background: var(--lester-color-surface-subtle); color: var(--ink); }
@@ -30,7 +30,7 @@
 .workspace-shell .conversation-model-selector { display: none; }
 .workspace-shell .conversation-header .guide-launcher { margin-left: 0; }
 .workspace-shell .open-deliverables-button,
-.workspace-shell .open-files-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--lester-space-1-5); flex-shrink: 0; min-height: 36px; padding: var(--lester-space-1-5) 9px; border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: var(--lester-font-size-md); }
+.workspace-shell .open-files-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--lester-space-1-5); flex-shrink: 0; min-height: 36px; padding: var(--lester-space-1-5) var(--lester-space-2); border: 0; border-radius: 7px; background: transparent; color: var(--muted); font-size: var(--lester-font-size-md); }
 .workspace-shell .open-files-button svg { width: 16px; height: 16px; }
 .workspace-shell .open-deliverables-button:hover,
 .workspace-shell .open-files-button:hover { background: var(--lester-color-surface-subtle); color: var(--ink); }
@@ -72,7 +72,7 @@
 }
 .workspace-shell .new-chat-content > .new-project-context { animation: workspace-home-enter 420ms both; }
 .workspace-shell .chat-landing-content h1 { animation: workspace-home-enter 480ms 40ms both; }
-.workspace-shell .chat-landing-content > .new-chat-composer { animation: workspace-composer-enter 400ms both; }
+.workspace-shell .chat-landing-content > .new-chat-composer { animation: workspace-composer-enter var(--lester-duration-enter) var(--lester-ease-enter) both; }
 .workspace-shell .chat-landing-content > .home-task-examples { animation: workspace-home-enter 520ms 120ms both; }
 .workspace-shell .home-task-examples { min-height: 44px; margin-top: 24px; }
 .workspace-shell .home-task-examples .task-examples { margin-top: 0; }
@@ -88,7 +88,7 @@
   .workspace-shell .new-chat-composer .send-button:not(:disabled):hover { transform: translateY(-2px); }
 }
 @keyframes workspace-home-enter { from { opacity: .3; translate: 0 12px; } to { opacity: 1; translate: 0 0; } }
-@keyframes workspace-composer-enter { from { translate: 0 8px; } to { translate: 0 0; } }
+@keyframes workspace-composer-enter { from { translate: 0 4px; } to { translate: 0 0; } }
 @keyframes workspace-chip-enter { from { opacity: .4; translate: 0 4px; } to { opacity: 1; translate: 0 0; } }
 @keyframes workspace-popover-enter { from { opacity: .4; translate: 0 -4px; } to { opacity: 1; translate: 0 0; } }
 .workspace-shell .new-chat-home.composer-docked { padding: 12px clamp(20px, 3vw, 48px) 20px; }
@@ -120,16 +120,16 @@
 .workspace-shell dialog.computer-panel { position: relative; inset: auto; width: 100%; max-width: none; max-height: none; height: 100%; margin: 0; padding: 0; border: 0; border-left: 1px solid var(--line); color: var(--ink); background: var(--lester-color-surface-subtle); }
 .workspace-shell dialog.computer-panel:not([open]) { display: none; }
 .workspace-shell dialog.computer-panel[open] { display: flex; }
-.workspace-shell dialog.computer-panel:modal { position: fixed; inset: 20px; width: calc(100% - 40px); height: calc(100dvh - 40px); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 20px 80px color-mix(in srgb, var(--lester-color-text) 20%, transparent); }
+.workspace-shell dialog.computer-panel:modal { position: fixed; inset: 20px; width: calc(100% - 40px); height: calc(100dvh - 40px); border: 0; border-radius: var(--lester-radius-xl); box-shadow: var(--lester-shadow-dialog); }
 .workspace-shell dialog.computer-panel::backdrop { background: color-mix(in srgb, var(--lester-color-brand) 33.333%, transparent); }
 .workspace-shell .computer-panel > .computer-panel-header { height: 56px; min-height: 56px; padding: 0 var(--lester-space-3); gap: var(--lester-space-2); }
 .workspace-shell .computer-panel-header .computer-tabs { flex: 1; min-width: 0; overflow: visible; }
 .workspace-shell .computer-panel-header .computer-tabs button { font-size: var(--lester-font-size-md); padding: 0 var(--lester-space-2-5); }
 .workspace-tools { position: relative; flex-shrink: 0; margin-left: auto; }
-.workspace-tools > summary { display: flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 8px; list-style: none; color: var(--muted); font-size: 13px; }
+.workspace-tools > summary { display: flex; align-items: center; gap: var(--lester-space-1-5); min-height: 40px; padding: 0 8px; list-style: none; color: var(--muted); font-size: 13px; }
 .workspace-tools > summary::-webkit-details-marker { display: none; }
 .workspace-tools.active > summary { color: var(--lester-color-brand-text); }
-.workspace-tools-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: 180px; padding: 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--lester-color-surface); box-shadow: 0 12px 32px color-mix(in srgb, var(--lester-color-text) 12.549%, transparent); }
+.workspace-tools-menu { position: absolute; right: 0; top: calc(100% + 4px); z-index: 30; width: 180px; padding: var(--lester-space-1-5); border: 1px solid var(--line); border-radius: 10px; background: var(--lester-color-surface); box-shadow: var(--lester-shadow-panel); }
 .workspace-shell .workspace-tools-menu button { display: flex; justify-content: flex-start; gap: var(--lester-space-2); width: 100%; min-height: 44px; padding: var(--lester-space-2) var(--lester-space-3); border: 0; border-radius: var(--lester-radius-sm); background: transparent; color: var(--muted); }
 .workspace-shell .workspace-tools-menu button:hover,
 .workspace-shell .workspace-tools-menu button[aria-pressed="true"] { background: var(--lester-color-brand-soft); color: var(--ink); }
@@ -176,8 +176,8 @@
   .workspace-shell .conversation-header .guide-launcher { min-width: 36px; padding: var(--lester-space-1-5); }
   .workspace-shell .open-deliverables-button { min-height: 44px; padding: var(--lester-space-1-5); }
   .workspace-shell .thread { padding: var(--lester-space-6) var(--lester-space-4); }
-  .workspace-shell .conversation-main > .composer { padding: var(--lester-space-2-5) 14px var(--lester-space-4); }
-  .workspace-shell .new-chat-home.composer-docked { padding: var(--lester-space-2-5) 14px var(--lester-space-4); }
+  .workspace-shell .conversation-main > .composer { padding: var(--lester-space-2-5) var(--lester-space-4) var(--lester-space-4); }
+  .workspace-shell .new-chat-home.composer-docked { padding: var(--lester-space-2-5) var(--lester-space-4) var(--lester-space-4); }
   .workspace-shell .compose-actions .context-add,
   .workspace-shell .compose-actions .upload-button { width: 40px; height: 40px; flex-basis: 40px; }
   .workspace-shell .new-chat-composer .model-selector { flex: 1; min-width: 0; }
@@ -189,7 +189,7 @@
   .workspace-shell .computer-panel-header .computer-tabs > button { flex: 0 1 auto; min-width: 0; overflow: hidden; }
   .workspace-shell .computer-panel-header .computer-tabs > button > svg { display: none; }
   .workspace-tools { flex: 0 1 auto; min-width: 0; }
-  .workspace-tools > summary { min-width: 0; min-height: 44px; gap: 4px; padding: 0 5px; font-size: 12px; }
+  .workspace-tools > summary { min-width: 0; min-height: 44px; gap: 4px; padding: 0 var(--lester-space-1); font-size: 12px; }
   .workspace-tools > summary > svg:first-child { display: none; }
   .workspace-tools > summary span { display: block; min-width: 0; max-width: 78px; overflow: hidden; text-overflow: ellipsis; }
   .workspace-shell .workspace-tools-menu button { padding: var(--lester-space-2) var(--lester-space-3); }
@@ -209,11 +209,11 @@
   .workspace-shell *, .conversation-options-popover { animation: none !important; transition: none !important; }
 }
 
-.tool-progress-note { margin: 6px 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
-.session-chat .run-narrative > :is(.tool-progress-note, .run-failure-mark) { margin-inline-start: var(--spacing-4); }
+.tool-progress-note { margin: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.session-chat .run-narrative > :is(.tool-progress-note, .run-failure-mark) { margin-inline-start: 0; }
 .tool-progress-note > summary {
-  display: flex; align-items: center; gap: 5px; width: fit-content; max-width: 100%;
-  min-height: 24px; cursor: pointer; list-style: none;
+  display: flex; align-items: center; gap: var(--lester-space-1); width: fit-content; max-width: 100%;
+  min-height: 28px; cursor: pointer; list-style: none;
 }
 .tool-progress-note > summary::-webkit-details-marker { display: none; }
 .tool-progress-chevron { flex: none; }
@@ -225,5 +225,30 @@
   .workspace-shell .panel-resizer svg { opacity: .65; }
 }
 
-.tool-progress-list { display: grid; gap: 6px; padding: 8px 0 4px 14px; border-inline-start: 1px solid var(--line); margin: 5px 0 4px 4px; }
+.tool-progress-list { display: grid; gap: var(--lester-space-1-5); padding: 8px 0 4px var(--lester-space-4); border-inline-start: 1px solid var(--line); margin: var(--lester-space-1) 0 4px 4px; }
 .tool-progress-message { color: var(--ink); }
+
+/* The description is the only moving part of an active tool row. */
+.tool-progress-note > summary:is(:hover,:focus-visible),
+.tool-progress-note[open] > summary { color: var(--lester-color-text); }
+.tool-progress-note > summary:focus-visible {
+  outline: var(--lester-focus-width) solid var(--lester-color-focus);
+  outline-offset: 2px;
+  border-radius: var(--lester-radius-xs);
+}
+.tool-progress-list { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+.workspace-shell .workspace-panel-button[aria-expanded="true"] { color: var(--lester-color-brand-text); background: var(--lester-color-brand-soft); }
+@media (prefers-reduced-motion: no-preference) {
+  .tool-progress-note > summary[data-active] > span {
+    color: var(--lester-color-text);
+    animation: tool-reading 1.8s ease-in-out infinite;
+  }
+  .tool-progress-note > summary:hover > span { animation: none; }
+  .tool-progress-chevron { transition: transform var(--lester-duration-standard) var(--lester-ease-standard); }
+  .tool-progress-list { animation: workspace-popover-enter var(--lester-duration-standard) var(--lester-ease-enter); }
+  .rail-row-actions { transition: opacity var(--lester-duration-fast) ease-out; }
+}
+@keyframes tool-reading { 50% { opacity: .72; } }
+@media (pointer: coarse) {
+  .tool-progress-note > summary { min-height: var(--lester-control-size-touch); }
+}

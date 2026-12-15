@@ -1,4 +1,5 @@
 "use client";
+import { useState } from "react";
 import { T, useT } from "@/components/i18n";
 import { ProductGlyph, type ProductGlyphKind } from "./product-glyph";
 import { ChevronRight, CircleX, Square } from "lucide-react";
@@ -63,43 +64,14 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
   const liveText = tail?.kind === "text" && (!latestModel || tail.event.id > latestModel.id)
     && (status === "running" || status === "completed" && !hideFinalText) ? tail : undefined;
   const staysInline = (item: NarrativeItem) => item === liveText || item.kind === "failure" || item.kind === "cancellation";
-  let headline = "";
-  const steps = [];
-  for (const item of presentation === "focus" ? items : []) {
-    if (item.kind === "text" && item !== liveText) {
-      steps.push(<div className="tool-progress-message" key={`message-${item.event.id}`}><MessageContent charts content={String(item.event.payload.text ?? "")} /></div>);
-    }
-    if (item.kind !== "tool") continue;
-    const { activity } = item;
-    const input = activity.events[0].payload.arguments;
-    const args = commandResult(input);
-    const command = activity.events.find(event => event.type === "COMMAND_STARTED");
-    const description = command?.payload.description ?? args?.description;
-    headline = typeof description === "string" && description.trim() ? description.trim() : activityLabel(activity, t);
-    const call: ChatToolCallItem = {
-      key: String(activity.id),
-      name: activity.tool === "register_deliverable" ? t("整理交付文件") : activity.tool,
-      stats: toolGlyph(activity.tool, args),
-      target: activity.tool === "register_deliverable" && typeof args?.entry_path === "string"
-        ? args.entry_path : typeof description === "string" && description.trim() ? description.trim() : undefined,
-      status: activity.status === "failed" ? "error" : activity.status === "running" && status === "running" ? "running" : "complete",
-      resultDetail: <CodeBlock code={args ? JSON.stringify(args, null, 2) : String(input ?? "{}")} title={t("调用输入")} language="json" width="100%" maxHeight={280} size="sm" />,
-    };
-    steps.push(<ChatToolCalls key={activity.id} calls={[call]} />);
-  }
   const terminal = events.findLast(event => ["RUN_COMPLETED", "RUN_CANCELLED", "RUN_FAILED"].includes(event.type));
   const seconds = terminal ? Math.max(0, Math.round((Date.parse(terminal.created_at) - Date.parse(events[0].created_at)) / 1000)) : 0;
   const duration = Number.isFinite(seconds) && seconds >= 60
     ? t("思考了 {0} 分 {1} 秒", [Math.floor(seconds / 60), seconds % 60].map(String))
-    : Number.isFinite(seconds) ? t("思考了 {0} 秒", [String(seconds)]) : t("工具执行过程");
-  const progress = steps.length ? <details className="tool-progress-note" key={terminal ? "finished" : "active"}>
-    <summary>
-      <span>{terminal ? duration : headline || t("正在工作")}</span>
-      {!terminal && <Spinner size="sm" shade="subtle" aria-hidden />}
-      <ChevronRight size={14} className="tool-progress-chevron" aria-hidden />
-    </summary>
-    <div className="tool-progress-list">{steps}</div>
-  </details> : null;
+    : Number.isFinite(seconds) && seconds > 0 ? t("思考了 {0} 秒", [String(seconds)]) : t("工具执行过程");
+  const steps = presentation === "focus" ? items.filter(item => !staysInline(item) && (item.kind === "tool" || item.kind === "text")) : [];
+  const progress = steps.length ? <ToolProgress key={terminal ? "finished" : "active"}
+    steps={steps} duration={terminal ? duration : undefined} writing={Boolean(liveText)} /> : null;
   if (presentation === "focus") items = items.filter(staysInline);
   if (presentation === "history") items = items.filter(item => !staysInline(item));
   if (items.length === 0 && !progress) return null;
@@ -108,7 +80,18 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
     if (item.kind === "text") {
-      rows.push(<ChatMessage sender="assistant" className="assistant-progress" key={`text-${item.event.id}`}><ChatMessageBubble width="100%" variant="ghost"><MessageContent charts isStreaming={item === liveText && status === "running"} content={String(item.event.payload.text ?? "")} quoteSource={t("引用回答")} /></ChatMessageBubble></ChatMessage>);
+      const streaming = item === liveText && status === "running";
+      // Keep the copy/timestamp row's exact geometry through the handoff.
+      // Never expose a copy action for an incomplete reply.
+      const footer = presentation === "focus" && item === liveText
+        ? <div className="reply-footer-space" aria-hidden /> : undefined;
+      rows.push(
+        <ChatMessage sender="assistant" className="assistant-progress" data-streaming={streaming || undefined} key={`text-${item.event.id}`}>
+          <ChatMessageBubble width="100%" variant="ghost" metadata={footer}>
+            <MessageContent fullWidth charts isStreaming={streaming} content={String(item.event.payload.text ?? "")} quoteSource={t("引用回答")} />
+          </ChatMessageBubble>
+        </ChatMessage>,
+      );
     } else if (item.kind === "failure") {
       rows.push(<RunFailureMark reason={item.event.payload.error} key={`failure-${item.event.id}`} />);
     } else if (item.kind === "cancellation") {
@@ -133,6 +116,47 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
     }
   }
   return <section className="run-narrative" aria-label={t("工具执行过程")}>{progress}{rows}</section>;
+}
+
+// Leave the disclosure mounted while text arrives. Only build potentially
+// large command inputs and intermediate Markdown when the reader opens it.
+function ToolProgress({ steps: history, duration, writing }: { steps: NarrativeItem[]; duration?: string; writing: boolean }) {
+  const t = useT();
+  const [expanded, setExpanded] = useState(false);
+  const last = history.findLast(item => item.kind === "tool")?.activity;
+  const description = last?.events.find(event => event.type === "COMMAND_STARTED")?.payload.description
+    ?? commandResult(last?.events[0].payload.arguments)?.description;
+  const headline = duration ?? (typeof description === "string" && description.trim()
+    ? description.trim() : last ? activityLabel(last, t) : t("工具执行过程"));
+  const steps = [];
+  for (const item of expanded ? history : []) {
+    if (item.kind === "text") {
+      steps.push(<div className="tool-progress-message" key={`message-${item.event.id}`}><MessageContent charts content={String(item.event.payload.text ?? "")} /></div>);
+    }
+    if (item.kind !== "tool") continue;
+    const { activity } = item;
+    const input = activity.events[0].payload.arguments;
+    const args = commandResult(input);
+    const command = activity.events.find(event => event.type === "COMMAND_STARTED");
+    const description = command?.payload.description ?? args?.description;
+    const call: ChatToolCallItem = {
+      key: String(activity.id),
+      name: activity.tool === "register_deliverable" ? t("整理交付文件") : activity.tool,
+      stats: toolGlyph(activity.tool, args),
+      target: activity.tool === "register_deliverable" && typeof args?.entry_path === "string"
+        ? args.entry_path : typeof description === "string" && description.trim() ? description.trim() : undefined,
+      status: activity.status === "failed" ? "error" : activity.status === "running" && !duration ? "running" : "complete",
+      resultDetail: <CodeBlock code={args ? JSON.stringify(args, null, 2) : String(input ?? "{}")} title={t("调用输入")} language="json" width="100%" maxHeight={280} size="sm" />,
+    };
+    steps.push(<ChatToolCalls key={activity.id} calls={[call]} />);
+  }
+  return <details className="tool-progress-note" onToggle={event => setExpanded(event.currentTarget.open)}>
+    <summary data-active={!duration && !writing || undefined}>
+      <span>{headline}</span>
+      <ChevronRight size={14} className="tool-progress-chevron" aria-hidden />
+    </summary>
+    {expanded && <div className="tool-progress-list">{steps}</div>}
+  </details>;
 }
 
 function ContextActivity({ event, running }: { event: RunEvent; running: boolean }) {

@@ -22,6 +22,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, GripVertical, Maximize2, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, PanelRightOpen, Plus, SquarePen, X } from "lucide-react";
 import { readView, updateView, viewKey, resumeViewState } from "@/lib/conversation-view-state";
+import { mergeRunEvents } from "@/lib/timeline-order";
 import { useConversationScroll } from "./use-conversation-scroll";
 import { useConversationRead } from "./use-conversation-read";
 import { ArtifactIcon } from "./workspace-icons";
@@ -114,13 +115,6 @@ function clampPanelWidth(width: number, sidebarCollapsed: boolean) {
 
 function currentPanelMaxWidth(sidebarCollapsed: boolean) {
   return clampPanelWidth(maxPanelWidth, sidebarCollapsed);
-}
-
-function mergeRunEvents(previous: RunEvent[], incoming: RunEvent[]) {
-  if (incoming.length === 0) return previous;
-  const byId = new Map(previous.map((event) => [event.id, event]));
-  for (const event of incoming) byId.set(event.id, event);
-  return Array.from(byId.values()).toSorted((a, b) => a.id - b.id).slice(-1200);
 }
 
 function eventRunStatus(type: string): ConversationRunStatus | null {
@@ -339,6 +333,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     if (!workspaceId) return;
     let active = true;
     let reconnect: ReturnType<typeof setTimeout> | undefined;
+    let disconnectNotice: ReturnType<typeof setTimeout> | undefined;
     const endpoint = new URL(`${API}/api/v1/events`, window.location.origin);
     const streamStartedAt = Date.now();
     const storedCursor = Number(window.sessionStorage.getItem(eventCursorKey(workspaceId)) ?? 0);
@@ -413,6 +408,8 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       }
     };
     stream.onopen = () => {
+      clearTimeout(disconnectNotice);
+      disconnectNotice = undefined;
       setStreamError({ conversationId: "*", message: "" });
     };
     stream.onerror = () => {
@@ -421,9 +418,12 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
         // it with the persisted cursor; ordinary disconnects keep native retry.
         if (active && stream.readyState === EventSource.CLOSED && !reconnect) reconnect = setTimeout(() => { if (active) setStreamAttempt(value => value + 1); }, 1500);
       });
-      setStreamError({ conversationId: "*", message: "实时连接暂时中断，浏览器正在自动重连" });
+      // Do not move the transcript for a brief, self-healing reconnect.
+      disconnectNotice ??= setTimeout(() => {
+        if (active) setStreamError({ conversationId: "*", message: "实时连接暂时中断，浏览器正在自动重连" });
+      }, 2000);
     };
-    return () => { active = false; clearTimeout(reconnect); stream.close(); };
+    return () => { active = false; clearTimeout(reconnect); clearTimeout(disconnectNotice); stream.close(); };
   }, [user?.workspace_id, streamAttempt, tasksChanged]);
 
   async function chooseModel(id: string) {
@@ -579,7 +579,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       <div className="sidebar-footer"><UserMenu user={user} onSettingsClose={() => setWorkspaceAttempt(value => value + 1)} /></div>
     </aside>
     <section className={`conversation-main ${displayedCurrent ? "" : "empty-conversation"} ${projectOverview ? "project-overview-mode" : ""}`}>
-      <Toolbar className="session-toolbar" label={t("会话")} dividers={["bottom"]} startContent={<HStack className="session-toolbar-leading" gap={2} vAlign="center"><ActionButton label={t("打开会话栏")} variant="ghost" icon={<Menu />} isIconOnly className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} /><ActionButton label={t("展开会话栏")} variant="ghost" icon={<PanelLeftOpen />} isIconOnly type="button" className="sidebar-restore-button" onClick={() => setConversationSidebar(false)} tooltip={t("展开会话栏")} />{displayedCurrent ? <VStack className="session-heading" gap={0}><Text type="label" weight="semibold" maxLines={1}>{displayedCurrent.title}</Text><Text type="supporting" color="secondary" maxLines={1}>{agentName(displayedCurrent.agent_slug,displayedCurrent.agent_name,t)}{runState === "running" ? "" : ` · ${activeLabel}`}</Text></VStack> : <Brand />}</HStack>} endContent={<HStack className="session-toolbar-actions" gap={1} vAlign="center">{displayedCurrent || projectOverview ? null : <ActionButton label={t("新会话")} variant="ghost" icon={<Plus />} className="new-button mobile-new" onClick={() => { setMobileMenu(false); router.push(newConversationPath); }} />}<AssistantLauncherSlot />{!displayedCurrent && <><GuideLauncher /><Link className="workspace-artifacts-link" href={`/app/artifacts?returnTo=${encodeURIComponent(conversationId ? `/app/c/${conversationId}` : newConversationPath)}`} aria-label={t("打开已发布站点")} title={t("已发布站点")}><ArtifactIcon size={18}/><span><T>{"已发布站点"}</T></span></Link></>}{displayedCurrent?.created_agent_id ? <OpenAgentButton /> : null}{displayedCurrent ? <OpenWorkspaceButton /> : null}</HStack>} />
+      <Toolbar className="session-toolbar" label={t("会话")} dividers={["bottom"]} startContent={<HStack className="session-toolbar-leading" gap={2} vAlign="center"><ActionButton label={t("打开会话栏")} variant="ghost" icon={<Menu />} isIconOnly className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} /><ActionButton label={t("展开会话栏")} variant="ghost" icon={<PanelLeftOpen />} isIconOnly type="button" className="sidebar-restore-button" onClick={() => setConversationSidebar(false)} tooltip={t("展开会话栏")} />{displayedCurrent ? <VStack className="session-heading" gap={0}><Text type="label" weight="semibold" maxLines={1}>{displayedCurrent.title}</Text><Text type="supporting" color="secondary" maxLines={1}>{agentName(displayedCurrent.agent_slug,displayedCurrent.agent_name,t)}{runState === "running" || runState === "idle" ? "" : ` · ${activeLabel}`}</Text></VStack> : <Brand />}</HStack>} endContent={<HStack className="session-toolbar-actions" gap={1} vAlign="center">{displayedCurrent || projectOverview ? null : <ActionButton label={t("新会话")} variant="ghost" icon={<Plus />} className="new-button mobile-new" onClick={() => { setMobileMenu(false); router.push(newConversationPath); }} />}<AssistantLauncherSlot />{!displayedCurrent && <><GuideLauncher /><Link className="workspace-artifacts-link" href={`/app/artifacts?returnTo=${encodeURIComponent(conversationId ? `/app/c/${conversationId}` : newConversationPath)}`} aria-label={t("打开已发布站点")} title={t("已发布站点")}><ArtifactIcon size={18}/><span><T>{"已发布站点"}</T></span></Link></>}{displayedCurrent?.created_agent_id ? <OpenAgentButton /> : null}{displayedCurrent ? <OpenWorkspaceButton /> : null}</HStack>} />
       {visibleError ? <div className="workspace-error" role="alert">{t(visibleError)}{bootstrapError || conversationError ? <ActionButton label={t("重试")} variant="ghost" type="button" isDisabled={loading || conversationLoad.pending} onClick={() => { if (bootstrapError) { setLoading(true); setWorkspaceAttempt(value => value + 1); } if (conversationError && conversationId) { setConversationLoad({ id: conversationId, pending: true, error: "" }); setConversationAttempt(value => value + 1); } }} /> : syncRetryConversation === conversationId ? <ActionButton label={t("重新同步状态")} variant="ghost" type="button" onClick={() => { void refreshConversationRef.current?.(true); }} /> : null}</div> : null}
       {displayedCurrent ? <ConversationView key={displayedCurrent.id} user={user} conversation={displayedCurrent} messages={messages} events={eventsByConversation[displayedCurrent.id] ?? []} runState={runState} modelSaving={modelSaving} runId={runStatus.conversationId === conversationId ? runStatus.runId : undefined} onSend={sendMessage} onStop={stopRun} modelPicker={<Selector label={t("当前模型")} containerClassName="composer-model-picker" isLabelHidden variant="ghost" size="sm" isDisabled={modelLocked} value={displayedCurrent.model_deployment_id || ""} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} onChange={chooseModel} />} /> : loading || conversationId && (conversationLoad.id !== conversationId || conversationLoad.pending) ? <div className="workspace-loading" role="status"><Spinner size="sm" label={t("正在载入对话…")} /></div> : conversationId || bootstrapError ? <div className="workspace-loading"><Link href="/app">{t("返回工作区")}</Link></div> : user && projectOverview ? (projects.find(item => item.id === projectId) ? <ProjectWorkbench key={projectId} project={projects.find(item => item.id === projectId)!} conversations={conversations} user={user} unread={unreadRunResults} onOpen={openConversation} /> : !visibleError ? <p className="project-missing" role="alert">{t("项目不存在或无法访问")}</p> : null) : user ? <NewConversationComposer key={`${selectedProject}:${initialAgentSlug||"lester"}`} deployments={deployments} user={user} projectId={selectedProject} initialAgentSlug={initialAgentSlug} /> : null}
     </section>
@@ -613,7 +613,7 @@ function ConversationView({ user, conversation, messages, events, runState, mode
   };
   const submitPending = useRef(false);
   const [error, setError] = useState(() => readView(storageKey).sendNotice);
-  const { thread, content: threadContent, jump } = useConversationScroll(storageKey, `${messages.at(-1)?.id}:${messages.length}:${events.at(-1)?.id}:${runState}`);
+  const { thread, content: threadContent, jump } = useConversationScroll(storageKey, `${messages.at(-1)?.id}:${messages.length}:${runState}`);
   useConversationRead({ conversationId: conversation.id, ownerId: conversation.created_by, user, messages, thread });
   const fileInput = useRef<HTMLInputElement>(null);
   const textInput = useRef<HTMLDivElement>(null);

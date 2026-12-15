@@ -23,3 +23,18 @@ export function segmentOrder(events: Event[], messages: Message[]): number {
   const next = messages.findIndex(message => Date.parse(message.created_at) > Date.parse(events[0]?.created_at || ""));
   return next < 0 ? messages.length * 10 + 1 : next * 10 - 1;
 }
+
+const historyLimit = 1200;
+
+// Live chunks normally arrive in order. Avoid rebuilding and sorting the
+// entire history on each append. Reconcile replays and late history by ID.
+export function mergeRunEvents<E extends { id: number }>(previous: E[], incoming: E[]): E[] {
+  if (!incoming.length) return previous;
+  if (incoming.length === 1 && (!previous.length || incoming[0].id > previous[previous.length - 1].id)) {
+    const retained = previous.length >= historyLimit ? previous.slice(1 - historyLimit) : previous;
+    return [...retained, incoming[0]];
+  }
+  const byId = new Map(previous.map(event => [event.id, event]));
+  for (const event of incoming) byId.set(event.id, event);
+  return Array.from(byId.values()).toSorted((a, b) => a.id - b.id).slice(-historyLimit);
+}

@@ -187,7 +187,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
   const hasAvailableModel = deployments.some(item => item.enabled !== false);
 
   const savedConnections = (
-        <Collapsible className="saved-connections" defaultIsOpen={admin} trigger={<><T>{"服务商连接 ·"}</T>{connections.length}</>}>
+        <Collapsible className="saved-connections" defaultIsOpen={admin} trigger={<>{t("服务商连接")} ({connections.length})</>}>
         <div className="provider-list">
           {connections.length === 0 ? (
             <p className="muted-block">{loading ? t("正在载入…") : t("还没有配置模型连接。")}</p>
@@ -235,7 +235,8 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
           <ShieldCheck /><T>{"凭证加密保存"}</T></span>
       </header>
       {message && (
-        <Banner className="success-banner" status="success" role="status" title={t(message)} />
+        <Banner className="success-banner" status="success" role="status" title={t(message)}
+          endContent={onReturn && step === "list" && hasAvailableModel ? <ActionButton type="button" variant="secondary" label={t("返回工作区")} onClick={onReturn} /> : undefined} />
       )}
       {error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} endContent={<ActionButton label={t("刷新配置")} variant="ghost" type="button" className="text-button" isDisabled={busy !== ""} onClick={async () => { setError(""); try { await load(); } catch { setError("配置刷新失败，请稍后重试。"); } }} />} /> : null}
       {!admin && <>
@@ -254,7 +255,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
         </Stepper>
         {hasAvailableModel ? <ActionButton label={t("返回模型列表")} variant="ghost" type="button" className="text-button" isDisabled={busy !== ""} onClick={showList} /> : null}
         </div> : null}
-        {hasAvailableModel && step === "list" && <div className="model-ready"><div><strong><T>{"可以开始任务了"}</T></strong><p><T>{"配置已保存；实际调用将在任务运行时确认。"}</T></p></div>{onReturn ? <ActionButton type="button" variant="secondary" label={t("返回工作区")} onClick={onReturn} /> : <Link className="primary-button" href={returnTo}><T>{"返回工作区"}</T><ArrowRight size={16} /></Link>}</div>}
+        {hasAvailableModel && step === "list" && !onReturn && <div className="model-ready"><div><strong><T>{"可以开始任务了"}</T></strong><p><T>{"配置已保存；实际调用将在任务运行时确认。"}</T></p></div><Link className="primary-button" href={returnTo}><T>{"返回工作区"}</T><ArrowRight size={16} /></Link></div>}
       </>}
       {loading && <p role="status" className="field-help"><T>{"正在加载模型配置…"}</T></p>}
       <section className={admin ? "settings-grid" : "settings-grid model-setup-grid"}>
