@@ -25,7 +25,7 @@
 
 .composer-agent-popover { z-index: 121; }
 
-/* Leave room for the Astryx surface and focus ring inside the scrollable handoff wrapper. */
+/* Leave room for the Astryx surface shadow inside the scrollable handoff wrapper. */
 .workspace-shell .compose-box { padding: var(--lester-space-1-5) 8px var(--lester-space-2-5); }
 .lester-chat-composer > div:last-child > :last-child > :first-child { display: block; width: 100%; min-width: 0; }
 .lester-chat-composer > div:last-child > :last-child > :empty { display: none; }
@@ -41,6 +41,8 @@
 :is(.session-chat-content, .conversation-records) { width: min(var(--session-column-width), calc(100% - 2 * var(--spacing-3))); margin-inline: auto; }
 .session-chat-content .conversation-stream > :first-child { padding-inline: 0; }
 
+/* Only the rounded composer should cover messages scrolling behind it. */
+.workspace-shell .session-chat .composer { background: transparent; }
 .workspace-shell .session-chat .composer,
 .workspace-shell .session-chat .compose-box { margin: 0; padding: 0; width: 100%; max-width: none; overflow: visible; }
 .workspace-shell .session-chat :is(.composer, .question-dock) { max-width: var(--session-column-width); margin-inline: auto; }
@@ -155,13 +157,14 @@
   --focus-outline-color: var(--lester-color-focus);
   --focus-outline-offset: 2px;
 }
-/* Astryx treats restored editor focus as keyboard focus. Keep its cue
-   on the surface edge, leaving button and high-contrast rings intact. */
-@media (forced-colors: none) and (prefers-contrast: no-preference) {
-  .astryx-chat-composer > div:has(.astryx-chat-composer-input :focus) {
-    outline: 1px solid var(--lester-color-border-strong);
-    outline-offset: -1px;
-  }
+/* Keep the surface still while typing. Toolbar buttons retain their own focus rings. */
+.astryx-chat-composer > div:has(.astryx-chat-composer-input [contenteditable]) {
+  outline: none;
+  box-shadow: var(--shadow-low);
+}
+/* Astryx renders the hint separately from the editable text. */
+.astryx-chat-composer-input > div[aria-hidden="true"] {
+  color: color-mix(in srgb, var(--lester-color-text-subtle) 75%, var(--lester-color-surface));
 }
 .workspace-shell .astryx-chat-composer-input {
   --text-body-size: var(--lester-font-size-lg);
