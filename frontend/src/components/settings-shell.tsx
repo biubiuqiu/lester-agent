@@ -11,7 +11,7 @@ import { ChevronLeft } from "lucide-react";
 import { ProductGlyph } from "./product-glyph";
 import { useRouter } from "next/navigation";
 import { Brand } from "./brand";
-import { GuideLauncher } from "./user-guide";
+import { GuideLauncher, useGuide } from "./user-guide";
 import { workspaceReturnPath } from "@/lib/workspace-return";
 
 export const settingsSections = [
@@ -49,6 +49,7 @@ export function SettingsNavigation({ active, onSelect }: { active: SettingsSecti
 
 export function SettingsShell({ active, children, returnTo = "/app" }: { active: SettingsSection; children: ReactNode; returnTo?: string }) {
   const router = useRouter();
+  const guide = useGuide();
   const t = useT();
   const returnPath = () => {
     const requested = new URLSearchParams(window.location.search).get("returnTo") || returnTo;
@@ -66,6 +67,6 @@ export function SettingsShell({ active, children, returnTo = "/app" }: { active:
       <AssistantLauncherSlot /><GuideLauncher />
       <ContentButton className="back-button" aria-label={t("返回工作区")} title={t("返回工作区")} onClick={() => router.push(returnPath())}><ChevronLeft /><span className="back-button-label"><T>{"返回工作区"}</T></span></ContentButton></div>
     </aside>
-    <section className="settings-main">{children}</section>
+    <section className="settings-main">{guide?.settingsHint}{children}</section>
   </main>;
 }

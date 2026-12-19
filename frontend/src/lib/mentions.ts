@@ -49,9 +49,11 @@ export function parseMentionQuery(value: string): { kind?: PickerKind; query: st
   return { kind, query: match[2].trim().slice(0, 80) };
 }
 
-export function mentionAtCaret(text: string, caret: number) {
+export function mentionAtCaret(text: string, caret: number, dismissedStarts?: ReadonlySet<number>) {
   const match = /(?:^|[^a-zA-Z0-9_@.])@([^\n@]{0,120})$/.exec(text.slice(0, caret));
   if (!match) return null;
+  const start = caret - match[1].length - 1;
+  if (dismissedStarts?.has(start)) return null;
   const { kind, query } = parseMentionQuery(match[1]);
-  return { start: caret - match[1].length - 1, end: caret, kind: kind ?? (query ? "all" as const : "menu" as const), query };
+  return { start, end: caret, kind: kind ?? (query ? "all" as const : "menu" as const), query };
 }

@@ -27,3 +27,15 @@ test("the add menu opens at a bare @ and searches only chat or skill references"
   assert.equal(mentionAtCaret("user@example.com", 16), null);
   assert.equal(mentionAtCaret("@context", 8)?.kind, "all");
 });
+
+test("dismissing a literal @ leaves subsequent mention triggers available", () => {
+  const draft = "请解释 @media 的用法";
+  const dismissed = new Set([draft.indexOf("@")]);
+  assert.equal(mentionAtCaret(draft, draft.length, dismissed), null);
+  assert.equal(mentionAtCaret(draft, draft.indexOf("@") + 1, dismissed), null);
+  assert.equal(mentionAtCaret(draft + " @", draft.length + 2, dismissed)?.kind, "menu");
+  dismissed.add(draft.length + 1);
+  assert.equal(mentionAtCaret(draft + " @", draft.length + 2, dismissed), null);
+  assert.equal(mentionAtCaret(draft, draft.length, dismissed), null);
+  assert.equal(mentionAtCaret("@技能", 3, dismissed)?.kind, "skill");
+});

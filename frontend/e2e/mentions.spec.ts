@@ -214,3 +214,36 @@ test("plus and a typed @ open identical actions without context entries", async 
   await expect(page.locator(".mention-picker")).toContainText("没有匹配");
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toEqual([]);
 });
+
+test("Escape keeps a literal @, then a fresh trigger still opens the menu", async ({ page, api }) => {
+  await login(page);
+  const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+  await input.click();
+  await page.keyboard.insertText("请解释 @media");
+  await expect(page.locator(".mention-picker")).toBeVisible();
+  await input.press("Escape");
+  await page.keyboard.insertText(" 的用法");
+  await expect(input).toHaveText("请解释 @media 的用法");
+  await expect(page.locator(".mention-picker")).toBeHidden();
+  await page.keyboard.insertText(" @");
+  await expect(page.locator(".mention-actions")).toBeVisible();
+  await input.press("Escape");
+  await input.press("Backspace");
+  await expect(page.locator(".mention-picker")).toBeHidden();
+  expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toEqual([]);
+});
+
+test("dropping files on the toolbar and editor adds each file exactly once", async ({ page, api }) => {
+  await login(page);
+  for (const [label, name] of [["添加内容", "toolbar.txt"], ["消息输入框", "editor.txt"]]) {
+    const handled = await page.getByLabel(label, { exact: true }).evaluate((element, filename) => {
+      const dataTransfer = new DataTransfer();
+      dataTransfer.items.add(new File(["sample"], filename, { type: "text/plain" }));
+      return !element.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer }));
+    }, name);
+    expect(handled).toBe(true);
+    await expect(page.getByRole("button", { name: "移除 " + name, exact: true })).toHaveCount(1);
+  }
+  await expect(page.locator(".attachment-notice")).toHaveCount(0);
+  expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
+});

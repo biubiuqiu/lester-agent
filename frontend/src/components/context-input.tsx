@@ -54,6 +54,13 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
   const [selectionError, setSelectionError] = useState("");
   const [index, setIndex] = useState(0), [retry, setRetry] = useState(0);
   const mention = useRef<{ start: number; end: number } | null>(null);
+  // Cancelling a second @ must not reactivate the first when backspacing.
+  const dismissedStarts = useRef(new Set<number>());
+  useEffect(() => {
+    for (const offset of dismissedStarts.current) {
+      if (value[offset] !== "@") dismissedStarts.current.delete(offset);
+    }
+  }, [value]);
   const open = query !== null;
   const actions = onUpload ? (["upload", "conversation", "skill"] as const) : (["conversation", "skill"] as const);
   const key = JSON.stringify([kind, query, conversationId, retry]);
@@ -121,7 +128,7 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
     });
   }
   function track(text: string, caret: number) {
-    const match = mentionAtCaret(text, caret);
+    const match = mentionAtCaret(text, caret, dismissedStarts.current);
     mention.current = match;
     if (match) {
       if (!open) setResult({ key: "", items: [], error: "" });
@@ -172,7 +179,13 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
 
   function pickerKey(event: React.KeyboardEvent) {
     if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
-    if (event.key === "Escape") { event.preventDefault(); closePicker(); input.current?.focus(); return; }
+    if (event.key === "Escape") {
+      event.preventDefault();
+      if (mention.current) dismissedStarts.current.add(mention.current.start);
+      closePicker();
+      input.current?.focus();
+      return;
+    }
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
       const count = kind === "menu" ? actions.length : matches.length;
@@ -189,7 +202,18 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
   const previewKind = previewReference ? referenceType(previewReference) : "context";
 
 
-  return <div className="context-input" ref={anchor}>
+  return <div className="context-input" ref={anchor}
+    onDragOver={event => {
+      if (!props.onFiles || event.defaultPrevented || !event.dataTransfer.types.includes("Files")) return;
+      event.preventDefault();
+      event.dataTransfer.dropEffect = props.disabled ? "none" : "copy";
+    }}
+    onDrop={event => {
+      // Astryx already handles drops inside the editor. Include its toolbar and tray too.
+      if (!props.onFiles || event.defaultPrevented || !event.dataTransfer.types.includes("Files")) return;
+      event.preventDefault();
+      if (!props.disabled && event.dataTransfer.files.length) props.onFiles(Array.from(event.dataTransfer.files));
+    }}>
     {previewLayer.render(previewReference && <div className="context-reference-preview">
       <header><strong>{preview?.title || previewReference.title}</strong><ContentButton type="button" aria-label={t("关闭引用预览")} onClick={closePreview}><X size={15} /></ContentButton></header>
       {previewLoading ? <p role="status">{t("正在加载…")}</p> : previewError ? <p role="alert">{t(previewError)}<ContentButton type="button" onClick={() => { setPreviewLoading(true); setPreviewError(""); setPreviewRetry(value => value + 1); }}>{t("重试")}</ContentButton></p> : preview ? <>

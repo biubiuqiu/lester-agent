@@ -4,7 +4,7 @@ import { Dialog } from "@astryxdesign/core/Dialog";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { SideNavItem } from "@astryxdesign/core/SideNav";
 import { ContentButton } from "@/components/action-button";
-import { useEffect, useRef, useState } from "react";
+import { Activity as RecentListActivity, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Activity, ArrowLeft, ArrowUpRight, History, RefreshCw, X } from "lucide-react";
@@ -72,7 +72,10 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
       className={`cloud-tasks-dialog ${taskOpen ? "" : "recent-conversations-dialog"}`} aria-label={t(taskOpen ? "任务状态" : "最近会话")}
       onOpenChange={next => { if (!next) close(); }}>
       <header>{taskOpen ? <ContentButton type="button" className="recent-conversations-back" onClick={() => setView("recent")} aria-label={t("返回最近会话")}><ArrowLeft size={18} /></ContentButton> : null}<div><h2>{t(taskOpen ? "任务状态" : "最近会话")}</h2>{taskOpen ? <p>{t("每个会话的最近任务")}</p> : null}</div>{taskOpen ? <ContentButton type="button" onClick={() => setAttempt(value => value + 1)} aria-label={t("刷新任务")} disabled={loading || more}><RefreshCw size={17} /></ContentButton> : <ContentButton type="button" className="recent-task-status" onClick={() => setView("tasks")} aria-label={t("查看任务状态")}><Activity size={15} /><span>{t("任务状态")}</span></ContentButton>}<ContentButton type="button" onClick={close} aria-label={t("关闭会话面板")}><X size={19} /></ContentButton></header>
-      {!taskOpen ? <RecentConversationList conversations={conversations} projects={projects} currentId={currentId} unread={unread} onOpen={id => { close(); onOpen(id); }} /> : <>
+      <RecentListActivity mode={taskOpen ? "hidden" : "visible"}>
+        <RecentConversationList conversations={conversations} projects={projects} currentId={currentId} unread={unread} onOpen={id => { close(); onOpen(id); }} />
+      </RecentListActivity>
+      {taskOpen && <>
       <div className="cloud-task-filters" role="group" aria-label={t("筛选任务")}>{(Object.keys(filters) as (keyof typeof filters)[]).map(value => <ContentButton type="button" key={value} aria-pressed={filter === value} onClick={() => { morePending.current = false; setMore(false); setFilter(value); }}>{t(filters[value])}</ContentButton>)}</div>
       <div className="cloud-task-list" aria-busy={loading}>
         {error ? <p role="alert">{t("任务列表暂不可用")} <ContentButton type="button" onClick={() => setAttempt(value => value + 1)}>{t("重试")}</ContentButton></p> : null}

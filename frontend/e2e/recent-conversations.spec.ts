@@ -53,6 +53,11 @@ test("recent conversations sort across projects, search both names and bound the
   await search.fill("  lEsTeR  "); await expect(rows).toHaveCount(2);
   await expect(rows.locator("small")).toHaveText(["Lester 官网", "Lester 官网"]);
   await search.fill("季度"); await expect(rows).toHaveCount(1); await expect(rows).toContainText("整理季度报告");
+  await dialog.getByRole("button", { name: "查看任务状态", exact: true }).click();
+  await page.getByRole("button", { name: "返回最近会话", exact: true }).click();
+  await expect(search).toHaveValue("季度");
+  await expect(search).toBeFocused();
+  await expect(rows).toHaveCount(1);
   await search.fill("未归属"); await expect(rows.locator("small")).toHaveText("项目不可用");
   await search.fill("没有这样的会话"); await expect(dialog.getByRole("status")).toHaveText("没有找到匹配的会话");
   await search.press("Escape"); await expect(search).toHaveValue(""); await expect(rows).toHaveCount(20);

@@ -1,5 +1,6 @@
 "use client";
 
+import { LayerDepthProvider, useLayerDismissal } from "@astryxdesign/core/Layer";
 import { ContentButton } from "@/components/action-button";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -94,6 +95,11 @@ export function PersonalAssistantDock({ children }: { children: React.ReactNode 
     openRef.current = false; setOpen(false); dialog.current?.close();
     launcher.current?.focus({ preventScroll: true });
   }, []);
+  const { shouldDismissOnCloseRequest } = useLayerDismissal({
+    isActive: open && !memoryOpen,
+    onDismiss: close,
+    getContainer: () => dialog.current,
+  });
   const show = () => {
     openRef.current = true; setOpen(true); setVisited(true); setUnread(false);
     if (!loading) void load();
@@ -132,8 +138,16 @@ export function PersonalAssistantDock({ children }: { children: React.ReactNode 
   return <Context.Provider value={context}>
     <div className={`personal-app-surface${open ? " personal-companion-open" : ""}`}>{children}</div>
     {mobile && launcherHost ? createPortal(entry, launcherHost) : null}
-    <dialog ref={dialog} id="personal-assistant-panel" className="personal-dock" aria-label={t("个人助理")} onCancel={event => { if (event.target === event.currentTarget) { event.preventDefault(); close(); } }} onKeyDown={event => { if (event.key === "Escape" && !event.nativeEvent.isComposing && event.target instanceof Element && !event.target.closest(".personal-memory-dialog")) { event.preventDefault(); event.stopPropagation(); close(); } }} onClick={event => { if (event.target === event.currentTarget) { const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close(); } }}>
-      {visited && resources ? <PersonalAssistant key={`${resources.user.user_id}:${resources.user.workspace_id}`} {...resources} revision={revision} memoryRevision={memoryRevision} onOpenMemory={openMemory} onMemoryChanged={assistantMemoriesChanged} active={open} onClose={close} onActivity={activity} onDelegated={() => { setDelegatedRevision(value => value + 1); tasksChanged(); }} /> : <div className="personal-dock-loading"><header><strong>{t("个人助理")}</strong><ContentButton type="button" className="icon-button" aria-label={t("收起个人助理")} onClick={close}><X size={18} /></ContentButton></header>{error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => void load()}>{t("检查状态")}</ContentButton></p> : <p role="status">{t("正在载入…")}</p>}</div>}
+    <dialog ref={dialog} id="personal-assistant-panel" className="personal-dock" aria-label={t("个人助理")}
+      onCancel={event => {
+        if (event.target !== event.currentTarget) return;
+        event.preventDefault();
+        if (shouldDismissOnCloseRequest()) close();
+      }}
+      onClick={event => { if (event.target === event.currentTarget) { const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close(); } }}>
+      <LayerDepthProvider>
+        {visited && resources ? <PersonalAssistant key={`${resources.user.user_id}:${resources.user.workspace_id}`} {...resources} revision={revision} memoryRevision={memoryRevision} onOpenMemory={openMemory} onMemoryChanged={assistantMemoriesChanged} active={open} onClose={close} onActivity={activity} onDelegated={() => { setDelegatedRevision(value => value + 1); tasksChanged(); }} /> : <div className="personal-dock-loading"><header><strong>{t("个人助理")}</strong><ContentButton type="button" className="icon-button" aria-label={t("收起个人助理")} onClick={close}><X size={18} /></ContentButton></header>{error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => void load()}>{t("检查状态")}</ContentButton></p> : <p role="status">{t("正在载入…")}</p>}</div>}
+      </LayerDepthProvider>
     </dialog>
     {memoryVisited || memoryHost ? <PersonalMemoryManager open={memoryOpen} host={memoryHost} revision={memorySourceRevision} onClose={closeMemory} onChanged={memoriesChanged} /> : null}
   </Context.Provider>;

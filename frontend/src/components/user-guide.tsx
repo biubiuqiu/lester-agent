@@ -19,7 +19,7 @@ const guideGlyphs = {
   contexts: "context", computer: "computer", skills: "skill", profile: "profile", publishing: "publish",
 } as const;
 
-type GuideContextValue = { open: () => void };
+type GuideContextValue = { open: () => void; settingsHint: ReactNode };
 const GuideContext = createContext<GuideContextValue | null>(null);
 export function useGuide() { return useContext(GuideContext); }
 
@@ -119,12 +119,25 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   }
   const showHint = loaded && !topic && !hub && featureTopic && hiddenHint !== featureTopic && (!featureRecord || featureRecord.status === "in_progress");
 
-  return <GuideContext.Provider value={{ open: () => { if (!pending.current) { setSaveError(""); setTopic(null); setHub(true); } } }}>
+  const inSettings = pathname.startsWith("/app/settings/");
+  const hint = showHint && <aside className="guide-feature-hint" aria-label={t("功能教学提示")}>
+    <ProductGlyph kind={guideGlyphs[featureTopic]} size={inSettings ? 18 : 24} />
+    <div>
+      {!inSettings && <>
+        <strong>{featureRecord ? t("继续了解") : t("第一次使用")}{t(guideFor(featureTopic).title)}<T>{"？"}</T></strong>
+        <p>{t(guideFor(featureTopic).description)}</p>
+      </>}
+      <ContentButton type="button" disabled={busy} onClick={() => start(featureTopic)}>
+        {featureRecord ? t("继续教学") : t("看看操作步骤")}<ChevronRight size={14} />
+      </ContentButton>
+      {saveError && <p role="alert">{t(saveError)}</p>}
+    </div>
+    <ContentButton className="guide-icon-button" type="button" disabled={busy} aria-label={t("暂时关闭功能教学提示")} onClick={() => { void save({ topic: featureTopic, step: featureRecord?.step || 0, status: "skipped" }, () => setHiddenHint(featureTopic)); }}><X size={16} /></ContentButton>
+  </aside>;
+
+  return <GuideContext.Provider value={{ settingsHint: inSettings ? hint : null, open: () => { if (!pending.current) { setSaveError(""); setTopic(null); setHub(true); } } }}>
     {children}
-    {showHint && <aside className="guide-feature-hint" aria-label={t("功能教学提示")}>
-      <ProductGlyph kind={guideGlyphs[featureTopic]} size={24} /><div><strong>{featureRecord ? t("继续了解") : t("第一次使用")}{t(guideFor(featureTopic).title)}<T>{"？"}</T></strong><p>{t(guideFor(featureTopic).description)}</p><ContentButton type="button" disabled={busy} onClick={() => start(featureTopic)}>{featureRecord ? t("继续教学") : t("看看操作步骤")}<ChevronRight size={14} /></ContentButton>{saveError && <p role="alert">{t(saveError)}</p>}</div>
-      <ContentButton className="guide-icon-button" type="button" disabled={busy} aria-label={t("暂时关闭功能教学提示")} onClick={() => { void save({ topic: featureTopic, step: featureRecord?.step || 0, status: "skipped" }, () => setHiddenHint(featureTopic)); }}><X size={16} /></ContentButton>
-    </aside>}
+    {!inSettings && hint}
     {(hub || (currentGuide && currentStep)) && <GuideDialog step={currentStep} title={hub ? t("随用随学，认识你的工作区") : t(currentStep!.title)} onClose={close} busy={busy}>
       {hub ? <>
         <div className="guide-heading-icon"><ProductGlyph kind="onboarding" size={28} /></div>

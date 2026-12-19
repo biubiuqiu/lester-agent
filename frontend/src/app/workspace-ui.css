@@ -16,7 +16,8 @@
 .workspace-shell { --workspace-surface: var(--lester-color-surface-subtle); --ink: var(--lester-color-text); --muted: var(--lester-color-text-muted); --faint: var(--lester-color-text-subtle); --line: var(--lester-color-border); --line-strong: var(--lester-color-border-strong); font-size: var(--lester-font-size-base); }
 .workspace-shell button, .workspace-shell summary, .workspace-shell a { -webkit-tap-highlight-color: transparent; }
 .workspace-shell button:not(:disabled), .workspace-shell summary { cursor: pointer; }
-.workspace-shell :is(button, input, select, summary, a):focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: 3px; }
+/* Astryx outlines the rounded field itself, including its search icon. */
+.workspace-shell :is(button, input:where(:not(.astryx-text-input *)), select, summary, a):focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: 3px; }
 .conversation-sidebar { background: var(--workspace-surface); }
 .sidebar-top { padding: var(--lester-space-5) var(--lester-space-4) var(--lester-space-3); }
 .sidebar-brand-row { margin-bottom: 0; }

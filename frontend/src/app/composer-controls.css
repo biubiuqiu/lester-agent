@@ -50,7 +50,7 @@
 .workspace-shell .session-chat .chat-message { margin: 0; padding: 0; }
 .workspace-shell .new-chat-home { background: var(--color-background-surface); }
 .chat-landing-content { width: min(680px, 100%); min-width: 0; margin: auto; }
-.chat-landing-content a { color: inherit; text-decoration: none; }
+:where(.chat-landing-content a) { color: inherit; text-decoration: none; }
 .workspace-shell .chat-landing-content .compose-box { padding: 0; overflow: visible; }
 .chat-landing-content .astryx-chat-composer-input { min-height: 50px; }
 
@@ -84,6 +84,14 @@
 }
 .astryx-chat-composer :is(.composer-permission-trigger, .composer-model-picker [role="combobox"]):is(:hover, :focus-visible, [aria-expanded="true"]) {
   color: var(--lester-color-text);
+}
+.permission-mode-description {
+  display: block;
+  max-inline-size: min(36ch, calc(100vw - 88px));
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: var(--lester-font-size-md);
+  line-height: 1.5;
 }
 .new-chat-composer .composer-model-picker,
 .new-chat-composer .composer-model-picker [role="combobox"] { min-inline-size: 90px; }

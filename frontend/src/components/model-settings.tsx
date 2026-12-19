@@ -13,7 +13,7 @@ import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
 import { ModelEditor } from "@/components/model-editor";
@@ -269,24 +269,27 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
                 setConfigError("");
               }}
               options={providers.map(([value, label, protocol]) => ({ value, label, description: protocol }))} />
-            <FormTextInput label={t("连接名称（可选）")} name="name" maxLength={120} disabled={busy !== "" || loading} placeholder={providers.find(item => item[0] === provider)?.[1]} />
-            {needsEndpoint && <FormTextInput label={t("服务地址（Endpoint）")} description={t("填写服务商提供的完整接口地址。")} name="endpoint" type="url" required disabled={busy !== "" || loading} placeholder={t("https://你的模型服务地址")} />}
-            {structuredCredential
-              ? <FormTextArea label={t("服务商凭证（JSON）")} description={t("凭证加密保存，仅用于调用你配置的模型服务。")} name="credential" required rows={4} disabled={busy !== "" || loading} autoComplete="off" placeholder={t("填写服务商要求的 JSON 凭证")} />
-              : <FormTextInput label={provider === "vertex" ? "Access Token" : "API Key"} description={t("凭证加密保存，仅用于调用你配置的模型服务。")} name="credential" type="password" required disabled={busy !== "" || loading} autoComplete="off" placeholder={t("粘贴你的 API Key")} />}
-            <Collapsible className="model-advanced" key={provider} isOpen={advancedOpen} onOpenChange={setAdvancedOpen} trigger={
-              <span className="model-advanced-label">
-                <span><T>{"高级设置"}</T></span>{" "}
-                <small><T>{"自定义地址与服务商参数"}</T></small>
-              </span>
-            }>
-              <FormLayout>
-                {!needsEndpoint && <FormTextInput label={t("自定义服务地址（可选）")} name="endpoint" type="url" disabled={busy !== "" || loading} placeholder={cloudConfiguration ? t("留空由服务商参数生成") : t("留空使用官方地址")} />}
-                <FormTextArea ref={configInput} label={t("服务商参数（JSON）")}
-                  status={configError ? { type: "error", message: t(configError) } : undefined} onChange={() => setConfigError("")}
-                  description={t("按服务商要求填写，例如云服务的区域、项目或 API 版本；无需额外参数时保留空对象。")} name="config" rows={3} defaultValue="{}" disabled={busy !== "" || loading} />
-              </FormLayout>
-            </Collapsible>
+            {/* Keep the selector focused, but never reuse another provider's credentials or endpoint. */}
+            <Fragment key={provider}>
+              <FormTextInput label={t("连接名称（可选）")} name="name" maxLength={120} disabled={busy !== "" || loading} placeholder={providers.find(item => item[0] === provider)?.[1]} />
+              {needsEndpoint && <FormTextInput label={t("服务地址（Endpoint）")} description={t("填写服务商提供的完整接口地址。")} name="endpoint" type="url" required disabled={busy !== "" || loading} placeholder={t("https://你的模型服务地址")} />}
+              {structuredCredential
+                ? <FormTextArea label={t("服务商凭证（JSON）")} description={t("凭证加密保存，仅用于调用你配置的模型服务。")} name="credential" required rows={4} disabled={busy !== "" || loading} autoComplete="off" placeholder={t("填写服务商要求的 JSON 凭证")} />
+                : <FormTextInput label={provider === "vertex" ? "Access Token" : "API Key"} description={t("凭证加密保存，仅用于调用你配置的模型服务。")} name="credential" type="password" required disabled={busy !== "" || loading} autoComplete="off" placeholder={t("粘贴你的 API Key")} />}
+              <Collapsible className="model-advanced" isOpen={advancedOpen} onOpenChange={setAdvancedOpen} trigger={
+                <span className="model-advanced-label">
+                  <span><T>{"高级设置"}</T></span>{" "}
+                  <small><T>{"自定义地址与服务商参数"}</T></small>
+                </span>
+              }>
+                <FormLayout>
+                  {!needsEndpoint && <FormTextInput label={t("自定义服务地址（可选）")} name="endpoint" type="url" disabled={busy !== "" || loading} placeholder={cloudConfiguration ? t("留空由服务商参数生成") : t("留空使用官方地址")} />}
+                  <FormTextArea ref={configInput} label={t("服务商参数（JSON）")}
+                    status={configError ? { type: "error", message: t(configError) } : undefined} onChange={() => setConfigError("")}
+                    description={t("按服务商要求填写，例如云服务的区域、项目或 API 版本；无需额外参数时保留空对象。")} name="config" rows={3} defaultValue="{}" disabled={busy !== "" || loading} />
+                </FormLayout>
+              </Collapsible>
+            </Fragment>
             <footer><ActionButton isLoading={busy === "connection"} label={busy === "connection" ? t("保存中…") : admin ? t("保存连接") : t("保存连接，继续")} variant="primary" icon={<Plus />} isDisabled={busy !== "" || loading} type="submit" /></footer>
           </FormLayout></Card>
         </form>

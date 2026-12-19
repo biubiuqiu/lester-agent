@@ -37,7 +37,7 @@
   .settings-sidebar-utilities .language-trigger-code { display: inline; }
   .settings-sidebar-utilities :is(.guide-launcher,.back-button) { display: grid; place-items: center; width: 40px; height: 40px; min-width: 40px; margin: 0; padding: 0; border: 0; background: transparent; }
   .settings-sidebar-utilities :is(.guide-button-label,.back-button-label) { display: none; }
-  .settings-shell .settings-sidebar nav { grid-row: 2; grid-column: 1 / -1; display: flex; gap: var(--lester-space-1); margin: 0; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
+  .settings-shell .settings-sidebar nav { grid-row: 2; grid-column: 1 / -1; display: flex; gap: var(--lester-space-1); margin: 0; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
   .settings-shell .settings-sidebar nav button { flex: none; width: auto; white-space: nowrap; min-height: 40px; padding: var(--lester-space-2) var(--lester-space-2-5); gap: var(--lester-space-1-5); font-size: var(--lester-font-size-sm); }
   .settings-main { padding: var(--lester-space-6) var(--lester-space-4) var(--lester-space-12); }
   .settings-main .static-card dl div { grid-template-columns: minmax(0,85px) minmax(0,1fr); gap: var(--lester-space-2-5); }
