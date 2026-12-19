@@ -2,46 +2,34 @@
 
 ## Current screenshots
 
-Capture the production Web build and the Electron renderer with fixed test data. The captures contain no live account or provider data. Both walkthrough chapters use the same screenshots, with Chinese UI and captions in the reader's language. The desktop image uses the Windows renderer profile and a fixture bridge.
+The Web task preview is a frame from the live recording described below. Capture supplemental examples in the Electron renderer with fixed test data. Keep personal data and credentials out of every capture. Both walkthrough chapters use the same images and explain the steps in the reader’s language. The desktop image uses the Windows renderer profile and a fixture bridge.
 
-From the repository root, install frontend and desktop dependencies as described in [Development and CI](../development.md), and install Chromium for Playwright. Then run:
+For the two phone screenshots, open the recorded conversation in a 390 × 844 browser viewport. Expand the elapsed time and the first command to capture `mobile-tool-call.webp`. Then open the assistant using the Lester icon and capture `personal-assistant.webp`. Export both as lossless WebP.
+
+To reproduce the separate desktop example, install the desktop dependencies as described in [Development and CI](../development.md). Run the renderer test from the repository root.
 
 ```bash
-cd frontend
-pnpm build
-RUNNER_TEMP=/tmp/lester-readme-hero pnpm exec playwright test --config playwright.walkthrough.config.ts capture-workspace.spec.ts
-RUNNER_TEMP=/tmp/lester-readme-screens pnpm exec playwright test app-tool-activity.spec.ts personal-assistant.spec.ts --grep 'a live tool expands|persistent assistant remembers'
-cd ../desktop
+cd desktop
 LESTER_DESKTOP_ARTIFACTS=/tmp/lester-readme-desktop npm run test:ui
 ```
 
-| Published WebP | Capture to use |
-| --- | --- |
-| `workspace-preview.webp` | `workspace-preview.png` under `lester-readme-hero/lester-walkthrough` |
-| `mobile-tool-call.webp` | The mobile `tool-running-inline.png` under `lester-readme-screens/lester-browser-tests` |
-| `personal-assistant.webp` | The desktop `personal-dialogue.png` from the same browser test output |
-| `desktop-workspace.webp` | `lester-readme-desktop/win32/desktop-conversation.png` |
+For `desktop-workspace.webp`, use the Windows profile output at `/tmp/lester-readme-desktop/win32/desktop-conversation.png`. Export it as lossless WebP. Keep browser traces and private capture directories out of Git.
 
-These directories are under `/tmp` in the commands above. Export the selected PNGs as lossless WebP at their original dimensions. Review the UI at reading size and check the corresponding alt text and operation captions before committing. Keep fixture credentials, traces and local capture directories out of Git.
+## Live Web recording
 
-## Earlier video
+Use a fresh local Compose installation with a separate database and a disposable demo account. Use a real enabled model with a working Computer. Model calls can incur provider charges. Keep the app on loopback. Use a clean browser profile, disable notifications and dismiss onboarding before recording. Do not include account setup, authentication, private projects or development tools.
 
-The 97-second video was recorded from the production frontend at revision `8027409` with controlled REST and native HTTP SSE fixtures. A persistent caption identifies the task as **sample data, no live model**. Pending adjustment and queued task receipts remain pending. The retained file-review record also uses sample data.
+1. Build the production Web bundle from the revision being documented. Start a new task in the Chinese UI. Record just the application at 1280 × 800, 20 fps, including the pointer.
+2. Enter the prompt below and send it once. The seven counts are example data. Let the model generate the file. Confirm the run completed and the HTML opens. Model output and timings will vary.
+3. Open the file from the reply, adjust the divider and try the chart. Inspect its source, then switch back to the preview. Keep the actual tool activity and output in order. Trim idle waiting from the capture and review the entire edited recording for sensitive information.
+4. Use the encoder with FFmpeg, including libx264 and libwebp. Set the poster time to a frame that shows both the response and the rendered chart. Review all four staged assets before copying them here. Check both localized walkthrough chapters and README links.
 
-The story starts with the consolidated **+** menu, an explicit @ context reference and the model selector on the right. Auto approval is selected for ordinary sample file operations, independently of Plan. A scripted platform event then illustrates the Agent entering read-only Plan; it is not evidence of a live model judging task complexity. The story covers exact plan approval, default Enter-to-queue, explicit current-task clarification, automatic file tabs, HTML preview/source, retained change review, local `/recap`, accepted-context inspection, and closing/reopening a tab with an unfinished draft. It also opens Cloud tasks across sample conversations, filters a task waiting for plan review, shows background command status, and expands elapsed time/model usage. Reported token counts, estimates and missing output remain distinct; these fixture counters are not live measurements or billing. Opening, filtering and inspecting tasks must preserve the draft without sending or approving anything. The illustrative page uses the current “Lester. Make it happen.” direction. The Chinese UI has English instructional captions and no audio. The fourteen-second GIF samples the result preview, cloud task list and usage details; the MP4 contains the whole story.
-
-Use revision `8027409` to reproduce the earlier video. The recording requires Node/pnpm, Chromium, Python 3 and system ffmpeg with libx264/libvpx-vp9:
-
-```bash
-cd frontend
-pnpm install --frozen-lockfile
-pnpm build
-pnpm exec playwright install chromium ffmpeg
-pnpm exec playwright test --config playwright.walkthrough.config.ts
-cd ..
-python3 docs/media/encode-walkthrough.py /tmp/lester-walkthrough/walkthrough-record-the-current-workspace-story
+```text
+给海岸书店做一页客流周报。周一至周日到店人数为 42、56、48、68、81、126、105。用蓝色交互柱状图突出最高的一天，交付单个 HTML 文件。用一句话总结趋势。
 ```
 
-Set `RUNNER_TEMP` to choose another output root and `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to use an existing Chromium. The default recording output uses the system temporary directory. Do not run another build or browser server on port 13020 while recording. Recording is opt-in and excluded from the normal `e2e` test directory. An 84px recording-only footer reserves space for subtitles, keeping model, queue and Send/Stop controls visible; it does not change the shipped product. Fixed delays are caption reading time; assertions wait for actual UI state. Two ordered video clips capture closing the original tab and restoring its draft in a new tab using the same browser storage.
+```bash
+python3 docs/media/encode-walkthrough.py /tmp/edited.mkv --poster 61 --output /tmp/lester-media
+```
 
-The encoder replaces the three tracked media files and normalizes full-range browser captures to limited-range H.264 for consistent browser playback. Check the output duration, `chapters.json`, captions and screenshots before updating the [walkthrough timing table](../walkthrough.md#watch-the-walkthrough). Never describe this fixture recording as a live model run or real generation-time measurement. Keep application credentials, output directories and browser traces out of Git.
+The optional browser tests under `frontend/demo` use fixtures. Keep those separate from the published live recording.

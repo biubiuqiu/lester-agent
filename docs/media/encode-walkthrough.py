@@ -1,40 +1,43 @@
-"""Encode the two ordered Playwright clips; usage: python3 ... <test-output-dir>."""
-import json
+"""Package an edited, silent screen recording and extract its README media."""
+import argparse
+import math
 from pathlib import Path
-import shutil
 import subprocess
-import sys
 import tempfile
 
-source = Path(sys.argv[1]).resolve()
-chapters = json.loads((source / "chapters.json").read_text())
-target = Path(__file__).resolve().parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("capture", type=Path, help="Reviewed recording with any long waits already trimmed")
+parser.add_argument("--poster", type=float, required=True, help="Seconds to the split view")
+parser.add_argument("--output", type=Path, required=True, help="Staging directory for review")
+args = parser.parse_args()
+if not math.isfinite(args.poster) or args.poster < 0:
+    parser.error("Provide a nonnegative poster time in seconds")
+args.output.mkdir(parents=True, exist_ok=True)
 
-def run(*args):
-    subprocess.run(args, check=True)
 
-def chapter_start(prefix, offset):
-    return str(next(item["seconds"] for item in chapters if item["title"].startswith(prefix)) + offset)
+def encode(*options):
+    subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-y", *options], check=True)
 
-with tempfile.TemporaryDirectory(prefix="lester-walkthrough-") as directory:
-    work = Path(directory)
-    # Normalize timestamps between the closed tab and its replacement.
-    for number in (1, 2):
-        run("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(source / f"part-0{number}.webm"),
-            "-an", "-vf", "scale=in_range=auto:out_range=tv", "-color_range", "tv",
-            "-c:v", "libx264", "-preset", "slow", "-crf", "22", "-pix_fmt", "yuv420p", str(work / f"part-{number}.mp4"))
-    (work / "concat.txt").write_text("file 'part-1.mp4'\nfile 'part-2.mp4'\n")
-    movie = target / "lester-walkthrough.mp4"
-    run("ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-f", "concat", "-safe", "0", "-i", str(work / "concat.txt"),
-        "-c", "copy", "-movflags", "+faststart", str(movie))
-    # Fourteen-second sampler of actual footage; the MP4 keeps the complete story.
-    run("ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-        "-ss", chapter_start("05 /", 2), "-t", "6", "-i", str(movie),
-        "-ss", chapter_start("09 /", .75), "-t", "4", "-i", str(movie),
-        "-ss", chapter_start("11 /", 1.5), "-t", "4", "-i", str(movie),
-        "-filter_complex", "[0:v]setpts=PTS-STARTPTS[v0];[1:v]setpts=PTS-STARTPTS[v1];[2:v]setpts=PTS-STARTPTS[v2];[v0][v1][v2]concat=n=3:v=1:a=0,fps=6,scale=720:-1:flags=lanczos,split[a][b];[a]palettegen=max_colors=96[p];[b][p]paletteuse=dither=bayer",
-        "-loop", "0", str(target / "lester-walkthrough.gif"))
-    shutil.copyfile(source / "poster.png", target / "lester-walkthrough.png")
-    duration = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=nw=1:nk=1", str(movie)], text=True).strip()
-    print(f"Duration: {duration}s. Update README chapters from:")
-    print(json.dumps(json.loads((source / "chapters.json").read_text()), indent=2))
+
+with tempfile.TemporaryDirectory(dir=args.output) as staging:
+    root = Path(staging)
+    movie = root / "lester-walkthrough.mp4"
+    encode("-i", args.capture, "-map", "0:v:0", "-an", "-map_metadata", "-1",
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+           "-pix_fmt", "yuv420p", "-movflags", "+faststart", movie)
+    poster = root / "lester-walkthrough.png"
+    encode("-ss", str(args.poster), "-i", movie, "-frames:v", "1", poster)
+    if not poster.is_file():
+        parser.error("The poster time is beyond the end of the recording")
+    encode("-i", poster, "-frames:v", "1", "-c:v", "libwebp", "-lossless", "1",
+           root / "workspace-preview.webp")
+    # Generate the palette separately so the entire recording needn't sit in RAM.
+    scale = "fps=6,scale=880:-2:flags=lanczos"
+    palette = root / "palette.png"
+    encode("-i", movie, "-vf", scale + ",palettegen=max_colors=160", palette)
+    encode("-i", movie, "-i", palette, "-filter_complex",
+           f"[0:v]{scale}[v];[v][1:v]paletteuse=dither=bayer:bayer_scale=4:diff_mode=rectangle",
+           "-loop", "0", root / "lester-walkthrough.gif")
+    for asset in root.iterdir():
+        if asset != palette:
+            asset.replace(args.output / asset.name)

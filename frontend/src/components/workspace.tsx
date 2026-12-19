@@ -83,6 +83,12 @@ function runStatusFromData(conversationId: string, data: ConversationData): RunS
   return { conversationId, runId: data.conversation.run_id, state };
 }
 const sidebarPreferenceKey = "lester.workspace.sidebar-collapsed.v1";
+function preference(key: string) {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+function savePreference(key: string, value: string) {
+  try { window.localStorage.setItem(key, value); } catch { /* Keep in-memory layout. */ }
+}
 const panelWidthPreferenceKey = "lester.workspace.computer-panel-width.v2";
 const eventCursorKey = (workspaceId: string) => `lester.workspace.event-cursor.v1.${workspaceId}`;
 const unreadRunResultsKey = (workspaceId: string) => `lester.workspace.unread-run-results.v2.${workspaceId}`;
@@ -139,7 +145,7 @@ function readUnreadRunResults(workspaceId: string) {
 
 function persistUnreadRunResults(workspaceId: string, value: Record<string, UnreadRunResult>) {
   const bounded = Object.fromEntries(Object.entries(value).slice(-100));
-  window.localStorage.setItem(unreadRunResultsKey(workspaceId), JSON.stringify(bounded));
+  savePreference(unreadRunResultsKey(workspaceId), JSON.stringify(bounded));
 }
 
 export function Workspace({ conversationId, projectId, initialAgentSlug, projectOverview = false }: { conversationId?: string; projectId?:string; initialAgentSlug?:string; projectOverview?: boolean }) {
@@ -163,14 +169,13 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   const conversationsRef = useRef(conversations);
   const refreshConversationRef = useRef<((syncRunState?: boolean) => Promise<void>) | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== "undefined" && window.localStorage.getItem(sidebarPreferenceKey) === "true");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== "undefined" && preference(sidebarPreferenceKey) === "true");
   const [panelWidth, setPanelWidth] = useState(() => {
     if (typeof window === "undefined") return defaultPanelWidth;
-    const storedWidth = Number(window.localStorage.getItem(panelWidthPreferenceKey));
-    const collapsed = window.localStorage.getItem(sidebarPreferenceKey) === "true";
-    return Number.isFinite(storedWidth) && storedWidth > 0 ? clampPanelWidth(storedWidth, collapsed) : defaultPanelWidth;
+    const storedWidth = Number(preference(panelWidthPreferenceKey));
+    return Number.isFinite(storedWidth) && storedWidth > 0 ? Math.min(maxPanelWidth, storedWidth) : defaultPanelWidth;
   });
-  const [panelResize, setPanelResize] = useState<{ startX: number; startWidth: number } | null>(null);
+  const [panelResize, setPanelResize] = useState<{ pointerId: number; startX: number; startWidth: number; previous: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [workspaceAttempt, setWorkspaceAttempt] = useState(0), [bootstrapError, setBootstrapError] = useState("");
   const [conversationAttempt, setConversationAttempt] = useState(0);
@@ -194,7 +199,8 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     setWorkspaceAttempt(value => value + 1);
   }, [delegatedRevision]);
   const [streamError, setStreamError] = useState({ conversationId: "", message: "" });
-  const panelWidthRef = useRef(panelWidth);
+  const menuTrigger = useRef<HTMLButtonElement>(null);
+  const menuClose = useRef<HTMLButtonElement>(null);
   const layoutHydrated = useSyncExternalStore(subscribeToHydration, getClientSnapshot, getServerSnapshot);
   const viewportWidth = useSyncExternalStore(subscribeToViewport, getViewportWidth, getServerWidth);
 
@@ -215,8 +221,18 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   }, []);
 
   useEffect(() => {
-    panelWidthRef.current = panelWidth;
-  }, [panelWidth]);
+    if (!mobileMenu) return;
+    const media = window.matchMedia("(max-width: 700px)");
+    const dismiss = () => setMobileMenu(false);
+    menuClose.current?.focus({ preventScroll: true });
+    media.addEventListener("change", dismiss);
+    return () => media.removeEventListener("change", dismiss);
+  }, [mobileMenu]);
+
+  function dismissMenu() {
+    setMobileMenu(false);
+    requestAnimationFrame(() => menuTrigger.current?.focus({ preventScroll: true }));
+  }
 
   useEffect(() => {
     activeConversationIdRef.current = conversationId;
@@ -228,16 +244,21 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
 
   useEffect(() => {
     if (!panelResize) return;
+    const cancel = (event: Event) => {
+      if (event instanceof PointerEvent && event.pointerId !== panelResize.pointerId) return;
+      setPanelWidth(panelResize.previous);
+      setPanelResize(null);
+    };
     const resize = (event: PointerEvent) => {
+      if (event.pointerId !== panelResize.pointerId) return;
       const nextWidth = clampPanelWidth(panelResize.startWidth + panelResize.startX - event.clientX, sidebarCollapsed);
-      panelWidthRef.current = nextWidth;
       setPanelWidth(nextWidth);
     };
     const finish = (event: PointerEvent) => {
+      if (event.pointerId !== panelResize.pointerId) return;
       const nextWidth = clampPanelWidth(panelResize.startWidth + panelResize.startX - event.clientX, sidebarCollapsed);
-      panelWidthRef.current = nextWidth;
       setPanelWidth(nextWidth);
-      window.localStorage.setItem(panelWidthPreferenceKey, String(Math.round(nextWidth)));
+      savePreference(panelWidthPreferenceKey, String(Math.round(nextWidth)));
       setPanelResize(null);
     };
     const previousCursor = document.body.style.cursor;
@@ -245,24 +266,28 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
     window.addEventListener("pointermove", resize);
-    window.addEventListener("pointerup", finish, { once: true });
+    window.addEventListener("pointerup", finish);
+    window.addEventListener("pointercancel", cancel);
+    window.addEventListener("blur", cancel);
     return () => {
       document.body.style.cursor = previousCursor;
       document.body.style.userSelect = previousUserSelect;
       window.removeEventListener("pointermove", resize);
       window.removeEventListener("pointerup", finish);
+      window.removeEventListener("pointercancel", cancel);
+      window.removeEventListener("blur", cancel);
     };
   }, [panelResize, sidebarCollapsed]);
 
   function setConversationSidebar(collapsed: boolean) {
     setSidebarCollapsed(collapsed);
-    window.localStorage.setItem(sidebarPreferenceKey, String(collapsed));
+    savePreference(sidebarPreferenceKey, String(collapsed));
   }
 
   function updatePanelWidth(width: number) {
     const nextWidth = clampPanelWidth(width, sidebarCollapsed);
     setPanelWidth(nextWidth);
-    window.localStorage.setItem(panelWidthPreferenceKey, String(Math.round(nextWidth)));
+    savePreference(panelWidthPreferenceKey, String(Math.round(nextWidth)));
   }
 
   useEffect(() => {
@@ -542,7 +567,9 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   }
 
   const [conversationSearch, setConversationSearch] = useState("");
-  const visibleConversations = conversations.filter((item) => item.title.toLocaleLowerCase().includes(conversationSearch.trim().toLocaleLowerCase()));
+  const term = conversationSearch.trim().toLocaleLowerCase();
+  const matchingProjects = new Set(projects.filter(project => term && project.name.toLocaleLowerCase().includes(term)).map(project => project.id));
+  const visibleConversations = term ? conversations.filter(item => matchingProjects.has(item.project_id) || item.title.toLocaleLowerCase().includes(term)) : conversations;
   const runState = runStatus.conversationId === conversationId ? runStatus.state : "idle";
   const modelSaving = Boolean(conversationId && modelSavingConversations.includes(conversationId));
   const modelLocked = modelSaving || runState === "sending" || runState === "running" || runState === "stopping";
@@ -564,6 +591,9 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   }
   const conversationError = conversationLoad.id === conversationId ? conversationLoad.error : "";
   const visibleError = bootstrapError || conversationError || pageError || (streamError.conversationId === "*" || streamError.conversationId === conversationId ? streamError.message : "");
+  const awaitingFirstOutput = runState === "running" && !!runStatus.runId &&
+    !eventsByConversation[conversationId ?? ""]?.some(event => event.run_id === runStatus.runId &&
+      (event.type === "TOOL_STARTED" || event.type === "MODEL_TEXT" || event.type === "MODEL_DELTA" || event.type === "INTERACTION_CREATED"));
   const activeLabel = runState === "sending" ? t("发送中") : runState === "running" ? t("正在工作") : runState === "stopping" ? t("正在停止") : runState === "cancelled" ? t("已停止") : runState === "failed" ? t("上次运行失败") : runState === "unconfirmed" ? t("发送结果待确认") : t("已就绪");
   const renderedSidebarCollapsed = layoutHydrated && sidebarCollapsed;
   const renderedPanelWidth = layoutHydrated && viewportWidth ? clampPanelWidth(panelWidth, renderedSidebarCollapsed) : defaultPanelWidth;
@@ -572,8 +602,15 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   // Keep the loading mark mounted when the account and history arrive separately.
   const workspaceKey = opening ? "opening" : `${user?.user_id ?? "pending"}:${displayedCurrent?.id ?? "empty"}`;
   return <FileWorkspaceProvider key={workspaceKey} conversationId={displayedCurrent?.id} storageKey={user && displayedCurrent ? viewKey(user.user_id, user.workspace_id, displayedCurrent.id) : ""} liveFileEvents={liveFiles.events} events={eventsByConversation[displayedCurrent?.id ?? ""] ?? []} runId={runStatus.conversationId === conversationId ? runStatus.runId : undefined} running={runState === "running" || runState === "sending" || runState === "stopping"} runOutcome={runState === "failed" || runState === "cancelled" ? runState : undefined}><ConversationPresentation><WorkspaceSurface className={`workspace-shell ${renderedSidebarCollapsed ? "sidebar-collapsed" : ""} ${panelResize ? "panel-resizing" : ""}`} style={shellStyle}>
-    <aside className={`conversation-sidebar ${mobileMenu ? "mobile-open" : ""}`}>
-      <div className="sidebar-top"><div className="sidebar-brand-row"><Brand /><ActionButton label={t("收起会话栏")} variant="ghost" icon={<PanelLeftClose />} isIconOnly type="button" className="sidebar-collapse-button" onClick={() => setConversationSidebar(true)} tooltip={t("收起会话栏")} /></div><ActionButton label={t("关闭")} variant="ghost" icon={<X />} isIconOnly className="icon-button mobile-close" onClick={() => setMobileMenu(false)} /></div>
+    {mobileMenu && <div className="mobile-menu-scrim" aria-hidden="true" onClick={dismissMenu} />}
+    <aside id="conversation-sidebar" aria-label={t("项目与会话")} onKeyDown={event => {
+      if (mobileMenu && event.key === "Escape" && !event.defaultPrevented && !event.nativeEvent.isComposing
+        && event.currentTarget.contains(event.target as Node) && !event.currentTarget.querySelector('[aria-haspopup][aria-expanded="true"]')) {
+        event.preventDefault();
+        dismissMenu();
+      }
+    }} className={`conversation-sidebar ${mobileMenu ? "mobile-open" : ""}`}>
+      <div className="sidebar-top"><div className="sidebar-brand-row"><Brand /><ActionButton label={t("收起会话栏")} variant="ghost" icon={<PanelLeftClose />} isIconOnly type="button" className="sidebar-collapse-button" onClick={() => setConversationSidebar(true)} tooltip={t("收起会话栏")} /></div><ActionButton label={t("关闭")} variant="ghost" icon={<X />} isIconOnly ref={menuClose} className="icon-button mobile-close" onClick={dismissMenu} /></div>
       <nav className="rail-shortcuts" aria-label={t("主要导航")}>
         <SideNavItem as={Link} href={newConversationPath} onClick={() => setMobileMenu(false)} icon={<SquarePen size={17} />} label={t("新任务")} />
         {user ? <RecentConversations key={`${user.user_id}:${user.workspace_id}`} revision={taskRevision} onOpen={openConversation} conversations={conversations} projects={projects} currentId={conversationId} unread={unreadRunResults} /> : null}
@@ -592,8 +629,8 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
         </div>
       ) : <UserMenu user={user} onSettingsClose={() => setWorkspaceAttempt(value => value + 1)} />}</div>
     </aside>
-    <section className={`conversation-main ${displayedCurrent ? "" : "empty-conversation"} ${projectOverview ? "project-overview-mode" : ""}`}>
-      <Toolbar className="session-toolbar" label={t("会话")} dividers={["bottom"]} startContent={<HStack className="session-toolbar-leading" gap={2} vAlign="center"><ActionButton label={t("打开会话栏")} variant="ghost" icon={<Menu />} isIconOnly className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} /><ActionButton label={t("展开会话栏")} variant="ghost" icon={<PanelLeftOpen />} isIconOnly type="button" className="sidebar-restore-button" onClick={() => setConversationSidebar(false)} tooltip={t("展开会话栏")} />{displayedCurrent ? <VStack className="session-heading" gap={0}><Text type="label" weight="semibold" maxLines={1}>{displayedCurrent.title}</Text><Text type="supporting" color="secondary" maxLines={1}>{agentName(displayedCurrent.agent_slug,displayedCurrent.agent_name,t)}{runState === "running" || runState === "idle" ? "" : ` · ${activeLabel}`}</Text></VStack> : conversationId && opening ? null : <Brand />}</HStack>} endContent={<HStack className="session-toolbar-actions" gap={1} vAlign="center">{displayedCurrent || projectOverview || opening ? null : <ActionButton label={t("新会话")} variant="ghost" icon={<Plus />} className="new-button mobile-new" onClick={() => { setMobileMenu(false); router.push(newConversationPath); }} />}<AssistantLauncherSlot />{!displayedCurrent && !opening && <><GuideLauncher /><Link className="workspace-artifacts-link" href={`/app/artifacts?returnTo=${encodeURIComponent(conversationId ? `/app/c/${conversationId}` : newConversationPath)}`} aria-label={t("打开已发布站点")} title={t("已发布站点")}><ArtifactIcon size={18}/><span><T>{"已发布站点"}</T></span></Link></>}{displayedCurrent?.created_agent_id ? <OpenAgentButton /> : null}{displayedCurrent ? <OpenWorkspaceButton /> : null}</HStack>} />
+    <section inert={mobileMenu} className={`conversation-main ${displayedCurrent ? "" : "empty-conversation"} ${projectOverview ? "project-overview-mode" : ""}`}>
+      <Toolbar className="session-toolbar" label={t("会话")} dividers={["bottom"]} startContent={<HStack className="session-toolbar-leading" gap={2} vAlign="center"><ActionButton label={t("打开会话栏")} variant="ghost" icon={<Menu />} isIconOnly ref={menuTrigger} aria-controls="conversation-sidebar" aria-expanded={mobileMenu} className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} /><ActionButton label={t("展开会话栏")} variant="ghost" icon={<PanelLeftOpen />} isIconOnly type="button" className="sidebar-restore-button" onClick={() => setConversationSidebar(false)} tooltip={t("展开会话栏")} />{displayedCurrent ? <VStack className="session-heading" gap={0}><Text type="label" weight="semibold" maxLines={1}>{displayedCurrent.title}</Text><Text type="supporting" color="secondary" maxLines={1}>{agentName(displayedCurrent.agent_slug,displayedCurrent.agent_name,t)}{awaitingFirstOutput && <span className="session-first-output" role="status"><span className="visually-hidden">{t("正在生成回复")}</span></span>}{runState === "running" || runState === "idle" ? "" : ` · ${activeLabel}`}</Text></VStack> : conversationId && opening ? null : <Brand />}</HStack>} endContent={<HStack className="session-toolbar-actions" gap={1} vAlign="center"><AssistantLauncherSlot />{!displayedCurrent && !opening && <><GuideLauncher /><Link className="workspace-artifacts-link" href={`/app/artifacts?returnTo=${encodeURIComponent(conversationId ? `/app/c/${conversationId}` : newConversationPath)}`} aria-label={t("打开已发布站点")} title={t("已发布站点")}><ArtifactIcon size={18}/><span><T>{"已发布站点"}</T></span></Link></>}{displayedCurrent?.created_agent_id ? <OpenAgentButton /> : null}{displayedCurrent ? <OpenWorkspaceButton /> : null}</HStack>} />
       {visibleError ? <div className="workspace-error" role="alert">{t(visibleError)}{bootstrapError || conversationError ? <ActionButton label={t("重试")} variant="ghost" type="button" isDisabled={loading || conversationLoad.pending} onClick={() => { if (bootstrapError) { setLoading(true); setWorkspaceAttempt(value => value + 1); } if (conversationError && conversationId) { setConversationLoad({ id: conversationId, pending: true, error: "" }); setConversationAttempt(value => value + 1); } }} /> : syncRetryConversation === conversationId ? <ActionButton label={t("重新同步状态")} variant="ghost" type="button" onClick={() => { void refreshConversationRef.current?.(true); }} /> : null}</div> : null}
       {displayedCurrent ? <ConversationView key={displayedCurrent.id} user={user} conversation={displayedCurrent} messages={messages} events={eventsByConversation[displayedCurrent.id] ?? []} runState={runState} modelSaving={modelSaving} runId={runStatus.conversationId === conversationId ? runStatus.runId : undefined} onSend={sendMessage} onStop={stopRun} modelPicker={<Selector label={t("当前模型")} containerClassName="composer-model-picker" isLabelHidden variant="ghost" size="sm" isDisabled={modelLocked} value={displayedCurrent.model_deployment_id || ""} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} onChange={chooseModel} />} /> : opening ? (
         <div className="workspace-loading" role="status">
@@ -602,7 +639,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
         </div>
       ) : conversationId || bootstrapError ? <div className="workspace-loading"><Link href="/app">{t("返回工作区")}</Link></div> : user && projectOverview ? (projects.find(item => item.id === projectId) ? <ProjectWorkbench key={projectId} project={projects.find(item => item.id === projectId)!} conversations={conversations} user={user} unread={unreadRunResults} onOpen={openConversation} /> : !visibleError ? <p className="project-missing" role="alert">{t("项目不存在或无法访问")}</p> : null) : user ? <NewConversationComposer key={`${selectedProject}:${initialAgentSlug||"lester"}`} deployments={deployments} user={user} projectId={selectedProject} initialAgentSlug={initialAgentSlug} /> : null}
     </section>
-    {displayedCurrent ? <ComputerPanel conversationId={displayedCurrent.id} createdAgentId={displayedCurrent.agent_slug === "agent-designer" ? displayedCurrent.created_agent_id : undefined} agentRevision={eventsByConversation[displayedCurrent.id]?.findLast(event => event.type === "AGENT_SAVED")?.id ?? 0} skillRevision={eventsByConversation[displayedCurrent.id]?.findLast(event => event.type === "SKILL_INSTALLED")?.id ?? 0} width={renderedPanelWidth} maxWidth={renderedPanelMaxWidth} resizing={Boolean(panelResize)} onResizeStart={(clientX) => setPanelResize({ startX: clientX, startWidth: renderedPanelWidth })} onWidthChange={updatePanelWidth} /> : null}
+    {displayedCurrent ? <ComputerPanel conversationId={displayedCurrent.id} createdAgentId={displayedCurrent.agent_slug === "agent-designer" ? displayedCurrent.created_agent_id : undefined} agentRevision={eventsByConversation[displayedCurrent.id]?.findLast(event => event.type === "AGENT_SAVED")?.id ?? 0} skillRevision={eventsByConversation[displayedCurrent.id]?.findLast(event => event.type === "SKILL_INSTALLED")?.id ?? 0} width={renderedPanelWidth} maxWidth={renderedPanelMaxWidth} resizing={Boolean(panelResize)} onResizeStart={(clientX, pointerId) => setPanelResize({ pointerId, startX: clientX, startWidth: renderedPanelWidth, previous: panelWidth })} onWidthChange={updatePanelWidth} /> : null}
     {runNotice ? <RunNoticeToast key={`${runNotice.conversationId}:${runNotice.runId}:${runNotice.kind}`} notice={runNotice} onOpen={() => openConversation(runNotice.conversationId)} onDismiss={() => setRunNotice(null)} /> : null}
   </WorkspaceSurface></ConversationPresentation></FileWorkspaceProvider>;
 }
@@ -626,8 +663,10 @@ function ConversationView({ user, conversation, messages, events, runState, mode
   const [attachmentNotice, setAttachmentNotice] = useState("");
   const addFiles = (incoming: File[]) => {
     if (uploading || runState === "sending") return;
-    const next = appendAttachments(readView(storageKey).files, incoming);
-    setFiles(next.files);
+    const draft = readView(storageKey);
+    const next = appendAttachments(draft.files, incoming, draft.missingFiles);
+    updateView(storageKey, { files: next.files, missingFiles: next.missingFiles });
+    setFilesState(next.files); setMissingFiles(next.missingFiles);
     setAttachmentNotice([...next.oversized.map(name => t("{0} 超过 25 MiB，请选择更小的文件。", [name])), ...next.duplicates.map(name => t("已忽略重复附件：{0}", [name]))].join(" "));
   };
   const submitPending = useRef(false);
@@ -637,7 +676,7 @@ function ConversationView({ user, conversation, messages, events, runState, mode
   const fileInput = useRef<HTMLInputElement>(null);
   const textInput = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (document.activeElement === document.body && readView(storageKey).thread.following) textInput.current?.focus({ preventScroll: true });
+    if (document.activeElement === document.body && !window.matchMedia("(pointer: coarse)").matches && readView(storageKey).thread.following) textInput.current?.focus({ preventScroll: true });
   }, [storageKey]);
   useEffect(() => {
     if (!reference) return;
@@ -675,6 +714,7 @@ function ConversationView({ user, conversation, messages, events, runState, mode
       if (draft.text === text) setText("");
       if (draft.reference === reference) setReference(null);
       setFiles((current) => current.filter((file) => !files.includes(file)));
+      setAttachmentNotice(""); setRecoveryNotice("");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "发送失败");
     } finally {
@@ -684,14 +724,14 @@ function ConversationView({ user, conversation, messages, events, runState, mode
   }
 
   const [inputRevision, setInputRevision] = useState(0);
-  const focusedInputReceipt = useRef("");
+  const wasUploading = useRef(false);
   const [inputReceipt, setInputReceipt] = useState<{ conversationId: string; items: RunInput[] } | null>(null);
   useEffect(() => {
-    const id = inputReceipt?.items.at(-1)?.id;
-    if (uploading || !id || focusedInputReceipt.current === id) return;
-    focusedInputReceipt.current = id;
+    const justFinished = wasUploading.current && !uploading;
+    wasUploading.current = uploading;
+    if (!justFinished || window.matchMedia("(pointer: coarse)").matches) return;
     if (document.activeElement === document.body || textInput.current?.closest(".composer")?.contains(document.activeElement)) textInput.current?.focus({ preventScroll: true });
-  }, [inputReceipt, uploading]);
+  }, [uploading]);
   async function submitRunInput(kind: "adjust" | "next") {
     if (livePermission.busy || submitPending.current || uploading || modelSaving || runState !== "running" || !runId || (!text.trim() && files.length === 0) || kind === "adjust" && (files.length || contexts.length)) return;
     recap.close();
@@ -707,6 +747,7 @@ function ConversationView({ user, conversation, messages, events, runState, mode
       if (draft.text === text) setText("");
       if (draft.reference === reference) setReference(null);
       if (kind === "next") { if (JSON.stringify(draft.contexts) === JSON.stringify(contexts)) setContexts([]); setFiles(current => current.filter(file => !files.includes(file))); }
+      setAttachmentNotice(""); setRecoveryNotice("");
       jump();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "发送失败"); }
     finally { setInputRevision(value => value + 1); submitPending.current = false; setUploading(false); }
@@ -759,7 +800,7 @@ function OpenAgentButton() {
   return <ActionButton label={t("智能体")} variant="ghost" icon={<ProductGlyph kind="agent" size={16} />} type="button" className="open-agent-button" onClick={() => { setPanelTab("agent"); setPanelOpen(true); }} />;
 }
 
-function ComputerPanel({ conversationId, createdAgentId, agentRevision, skillRevision, width, maxWidth, resizing, onResizeStart, onWidthChange }: { conversationId: string; createdAgentId?: string; agentRevision: number; skillRevision: number; width: number; maxWidth: number; resizing: boolean; onResizeStart: (clientX: number) => void; onWidthChange: (width: number) => void }) {
+function ComputerPanel({ conversationId, createdAgentId, agentRevision, skillRevision, width, maxWidth, resizing, onResizeStart, onWidthChange }: { conversationId: string; createdAgentId?: string; agentRevision: number; skillRevision: number; width: number; maxWidth: number; resizing: boolean; onResizeStart: (clientX: number, pointerId: number) => void; onWidthChange: (width: number) => void }) {
   const t = useT();
 
   const { workspaceTabs, activeWorkspaceTab, setPanelTab: setTab, freshTerminalIds, expanded, setExpanded, panelOpen, setPanelOpen } = useFileWorkspace();
@@ -784,7 +825,15 @@ function ComputerPanel({ conversationId, createdAgentId, agentRevision, skillRev
   }, [conversationId]);
   const status = state?.status || "not_created";
   const providerLabel = state?.provider === "acs" ? "Alibaba Cloud ACS" : state?.provider === "docker" ? "Docker" : "Computer";
-  return <dialog id="conversation-workspace-panel" ref={dialog} role={overlay ? "dialog" : "complementary"} aria-modal={overlay && panelOpen ? true : undefined} aria-label={t("工作区功能")} onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); setExpanded(false); setPanelOpen(false); }} className={`computer-panel ${expanded ? "preview-expanded" : ""} ${panelOpen ? "files-open" : ""}`}><ContentButton type="button" className={`panel-resizer ${resizing ? "active" : ""}`} onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); onResizeStart(event.clientX); }} onKeyDown={(event) => { if (event.key === "ArrowLeft") onWidthChange(width + 24); if (event.key === "ArrowRight") onWidthChange(width - 24); }} role="separator" aria-label={t("调整 Computer 面板宽度")} aria-orientation="vertical" aria-valuemin={minPanelWidth} aria-valuemax={Math.round(maxWidth)} aria-valuenow={Math.round(width)} title={t("拖动调整面板宽度")}><GripVertical /></ContentButton><header className="computer-panel-header">
+  return <dialog id="conversation-workspace-panel" ref={dialog} role={overlay ? "dialog" : "complementary"} aria-modal={overlay && panelOpen ? true : undefined} aria-label={t("工作区功能")} onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); setExpanded(false); setPanelOpen(false); }} className={`computer-panel ${expanded ? "preview-expanded" : ""} ${panelOpen ? "files-open" : ""}`}><ContentButton type="button" className={`panel-resizer ${resizing ? "active" : ""}`} onPointerDown={event => {
+      if (!event.isPrimary || event.button !== 0) return;
+      event.preventDefault();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      onResizeStart(event.clientX, event.pointerId);
+    }} onDoubleClick={() => onWidthChange(defaultPanelWidth)} onKeyDown={event => {
+      const widths: Record<string, number> = { ArrowLeft: width + 24, ArrowRight: width - 24, Home: minPanelWidth, End: maxWidth };
+      if (Object.hasOwn(widths, event.key)) { event.preventDefault(); onWidthChange(widths[event.key]); }
+    }} role="separator" aria-label={t("调整 Computer 面板宽度")} aria-orientation="vertical" aria-valuemin={minPanelWidth} aria-valuemax={Math.round(maxWidth)} aria-valuenow={Math.round(width)} title={t("拖动调整面板宽度")}><GripVertical /></ContentButton><header className="computer-panel-header">
       <WorkspaceTabBar native={native} createdAgentId={createdAgentId} />
       <span className="sandbox-state" title={t("{0} · 用户级工作区 · {1}{2}", [providerLabel, t(computerStatusLabel[status]), state?.last_error ? `：${state.last_error}` : ""])} aria-label={t("工作区{0}", [t(computerStatusLabel[status])])}><i className={`computer-status ${status}`} /></span>
       <ContentButton type="button" className="workspace-expand-button" onClick={() => setExpanded(!expanded)} aria-label={expanded ? t("还原布局") : t("专注预览")} title={expanded ? t("还原布局") : t("专注预览")}>{expanded ? <Minimize2 /> : <Maximize2 />}</ContentButton>

@@ -126,10 +126,20 @@ export function ProjectRail({
       a.created_at.localeCompare(b.created_at),
   );
   const searching = Boolean(search.trim());
+  const matchesProject = (project: Project) => project.name.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase());
   return (
     <div className="project-rail project-tree-rail">
       {rulesProject ? <ProjectRulesEditor project={rulesProject} onClose={() => setRulesProject(null)} /> : null}
-      <FormTextInput className="conversation-search" startIcon={<Search size={15} />} hasClear label={t("搜索会话")} isLabelHidden value={search} onChange={e => { setSearchCollapsed({}); onSearch(e.target.value); }} placeholder={t("搜索会话")} />
+      <FormTextInput className="conversation-search" startIcon={<Search size={15} />} hasClear label={t("搜索会话或项目")} isLabelHidden value={search}
+        onKeyDown={event => {
+          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+          if (event.key === "Escape" && search) {
+            event.preventDefault(); setSearchCollapsed({}); onSearch("");
+          }
+          if (event.key === "Enter" && searching && conversations.length === 1 && !event.repeat) {
+            event.preventDefault(); onOpen(conversations[0].id);
+          }
+        }} onChange={e => { setSearchCollapsed({}); onSearch(e.target.value); }} placeholder={t("搜索会话或项目")} />
       <div className="tree-section-heading"><span>{searching ? t("搜索结果") : t("项目")}</span><ActionButton label={t("新建项目")} variant="ghost" icon={<Plus size={15} />} isIconOnly className="rail-icon" isDisabled={!!busy} onClick={() => { setEditing(""); setName(""); setError(""); }} /></div>
       {error ? (
         <p className="rail-error" role="alert">
@@ -139,6 +149,11 @@ export function ProjectRail({
       {editing !== null ? (
         <form
           className="project-name-form"
+          onKeyDown={event => {
+            if (event.key === "Escape" && !busy && !event.nativeEvent.isComposing) {
+              event.preventDefault(); setEditing(null); setError("");
+            }
+          }}
           onSubmit={(e) => {
             e.preventDefault();
             void saveProject(editing);
@@ -151,16 +166,16 @@ export function ProjectRail({
               onChange={(e) => setName(e.target.value)} />
           <div>
             <ActionButton label={t("保存")} variant="ghost" isDisabled={!!busy || !name.trim()} type="submit" />
-            <ActionButton label={t("取消")} variant="ghost" type="button" isDisabled={!!busy} onClick={() => setEditing(null)} />
+            <ActionButton label={t("取消")} variant="ghost" type="button" isDisabled={!!busy} onClick={() => { setEditing(null); setError(""); }} />
           </div>
         </form>
       ) : null}
       <div className="project-tree-scroll">
-        {searching && !conversations.length ? <p className="tree-empty"><T>{"没有找到匹配的会话"}</T></p> : null}
+        {searching && !conversations.length && !projects.some(matchesProject) ? <p className="tree-empty"><T>{"没有找到匹配的会话"}</T></p> : null}
         <nav className="rail-project-tree" aria-label={t("项目与会话")}>
           {sorted.map(project => {
             const items = conversations.filter(c => c.project_id === project.id).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at));
-            if (searching && !items.length) return null;
+            if (searching && !items.length && !matchesProject(project)) return null;
             const opened = !(searching ? searchCollapsed : collapsed)[project.id];
             const currentIndex = items.findIndex(c => c.id === currentId);
             const previewCount = Math.max(5, currentIndex + 1);

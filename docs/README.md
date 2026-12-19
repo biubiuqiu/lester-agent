@@ -23,7 +23,7 @@ Start with installation, then choose a chapter for the work you want to do. Comm
 | [Design system and tokens](design-system.md) | Brand, SVG rules, shared tokens and the offline HTML reference. |
 | [Desktop and local tasks](desktop.md) | macOS/Windows setup, device credentials, model routing and recovery. |
 | [Mobile clients](mobile.md) | iPhone, iPad and Android setup and support boundaries. |
-| [Walkthrough](walkthrough.md) | Current interface screenshots, the earlier video and capture sources. |
+| [Walkthrough](walkthrough.md) | A recorded task with a live model, interface screenshots and capture instructions. |
 
 ## Reading paths
 

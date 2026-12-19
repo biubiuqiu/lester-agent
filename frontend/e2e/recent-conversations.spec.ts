@@ -55,7 +55,9 @@ test("recent conversations sort across projects, search both names and bound the
   await search.fill("季度"); await expect(rows).toHaveCount(1); await expect(rows).toContainText("整理季度报告");
   await search.fill("未归属"); await expect(rows.locator("small")).toHaveText("项目不可用");
   await search.fill("没有这样的会话"); await expect(dialog.getByRole("status")).toHaveText("没有找到匹配的会话");
-  await search.fill(""); await expect(rows).toHaveCount(20);
+  await search.press("Escape"); await expect(search).toHaveValue(""); await expect(rows).toHaveCount(20);
+  await search.press("ArrowDown"); await expect(rows.first()).toBeFocused();
+  await rows.first().press("ArrowUp"); await expect(search).toBeFocused();
   expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0); await expect(trigger).toBeFocused();
   await expect(input).toHaveText("还没发出的目标"); expect(history.api.mutations).toEqual([]);
@@ -129,10 +131,13 @@ test("the sidebar keeps project disclosure separate from navigation and search",
   await disclosure.click();
   await expect(disclosure).toHaveAttribute("aria-expanded", "false");
   await expect(current).toBeHidden();
-  const search = page.getByRole("textbox", { name: "搜索会话", exact: true });
+  const search = page.getByRole("textbox", { name: "搜索会话或项目", exact: true });
   await search.fill("季度");
   await expect(current).toBeVisible();
-  await search.fill("");
+  await search.fill("lester");
+  await expect(current).toBeVisible();
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
   await expect(current).toBeHidden();
   await disclosure.focus();
   await disclosure.press("Enter");

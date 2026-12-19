@@ -32,7 +32,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
   const [text, setText] = useState(() => readView(storageKey).text);
   const [files, setFiles] = useState<File[]>(() => readView(storageKey).files);
   const [missing, setMissing] = useState(() => readView(storageKey).missingFiles);
-  const [selectedModel, setModel] = useState("");
+  const [selectedModel, setModel] = useState(() => readView(storageKey).draftModel);
   const model = deployments.find(item => item.id === selectedModel)?.id || deployments.find(item => item.is_default)?.id || deployments[0]?.id || "";
   const [agents, setAgents] = useState<Agent[]>([]);
   const [agentSlug, setAgentSlug] = useState(initialAgentSlug || readView(storageKey).agentSlug);
@@ -54,9 +54,16 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
   const returnTo = projectId ? `/app/p/${encodeURIComponent(projectId)}` : "/app";
   const modelSettingsURL = `/app/settings/models?returnTo=${encodeURIComponent(returnTo)}`;
   function chooseExample(prompt: string) {
-    setText(prompt);
-    updateView(storageKey, { text: prompt });
-    requestAnimationFrame(() => messageInput.current?.focus());
+    const next = text.trim() ? `${text}\n\n${prompt}` : prompt;
+    setText(next);
+    updateView(storageKey, { text: next });
+    requestAnimationFrame(() => {
+      const editor = messageInput.current;
+      if (!editor) return;
+      editor.focus({ preventScroll: true });
+      window.getSelection()?.selectAllChildren(editor);
+      window.getSelection()?.collapseToEnd();
+    });
   }
   const examples = [
     { label: t("整理需求文档"), onClick: () => chooseExample(t("帮我整理产品需求，生成一份包含目标、功能范围和验收标准的评审文档。")) },
@@ -66,8 +73,10 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
   const changeFiles = (next: File[]) => { setFiles(next); updateView(storageKey, { files: next }); };
   const addFiles = (incoming: File[]) => {
     if (busy) return;
-    const next = appendAttachments(readView(storageKey).files, incoming);
-    changeFiles(next.files);
+    const draft = readView(storageKey);
+    const next = appendAttachments(draft.files, incoming, draft.missingFiles);
+    updateView(storageKey, { files: next.files, missingFiles: next.missingFiles });
+    setFiles(next.files); setMissing(next.missingFiles);
     setAttachmentNotice([...next.oversized.map(name => t("{0} 超过 25 MiB，请选择更小的文件。", [name])), ...next.duplicates.map(name => t("已忽略重复附件：{0}", [name]))].join(" "));
   };
 
@@ -82,7 +91,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
       const draft = readView(storageKey);
       // Navigation may have let the user start a different draft meanwhile.
       if (JSON.stringify(draft.contexts) === JSON.stringify(contexts) && draft.text === text && draft.files.length === files.length && draft.files.every((file, i) => file === files[i])) {
-        updateView(storageKey, { contexts: [], ...(draft.permissionMode === permissionMode ? { permissionMode: defaultChatPermission } : {}), agentSlug:"lester", text: "", files: [], missingFiles: [] });
+        updateView(storageKey, { contexts: [], draftModel: "", ...(draft.permissionMode === permissionMode ? { permissionMode: defaultChatPermission } : {}), agentSlug:"lester", text: "", files: [], missingFiles: [] });
       }
     };
     try {
@@ -117,7 +126,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
       <div className="compose-box">
         {missing.length ? <p className="draft-attachment-notice" role="status"><T>{"请重新选择刷新前的附件："}</T>{missing.join("、")}<ActionButton label={t("知道了")} variant="ghost" type="button" onClick={() => { setMissing([]); updateView(storageKey, { missingFiles: [] }); }} /></p> : null}
         {attachmentNotice ? <p className="attachment-notice" role="status">{attachmentNotice}</p> : null}
-        <ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={busy} onRemove={index => { changeFiles(files.filter((_, i) => i !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} inputRef={messageInput} references={contexts} onReferences={setContexts} autoFocus aria-label={t("消息输入框")} placeholder={t("有什么想交给 {0}？", [selectedAgent?.builtin ? t(selectedAgent.name) : selectedAgent?.name || "Lester"])} value={text} disabled={busy} onText={(value) => { setText(value); updateView(storageKey, { text: value }); }} onFiles={addFiles} onUpload={() => input.current?.click()} menuTools={<><AgentPicker agents={agents} selected={agentSlug} disabled={busy} onSelect={value => { setAgentSlug(value); updateView(storageKey, { agentSlug: value }); }} />
+        <ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={busy} onRemove={index => { changeFiles(files.filter((_, i) => i !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} inputRef={messageInput} references={contexts} onReferences={setContexts} autoFocus aria-label={t("消息输入框")} placeholder={t("有什么想交给 {0}？", [selectedAgent?.builtin ? t(selectedAgent.name) : selectedAgent?.name || "Lester"])} value={text} disabled={busy} onText={(value) => { setError(""); setText(value); updateView(storageKey, { text: value }); }} onFiles={addFiles} onUpload={() => input.current?.click()} menuTools={<><AgentPicker agents={agents} selected={agentSlug} disabled={busy} onSelect={value => { setAgentSlug(value); updateView(storageKey, { agentSlug: value }); }} />
           <DropdownMenu placement="below" button={{ label: t("试试一个任务"), icon: <Lightbulb size={16} />, isIconOnly: true, variant: "ghost", size: "sm", isDisabled: busy }}
             items={examples} />
         </>} sendButton={<DraftSendButton aria-label={t("发送消息")}
@@ -126,7 +135,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
 
           <div hidden><FileInput ref={input} label={t("添加附件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div>
           <PermissionMode mode={permissionMode} disabled={busy} onChange={mode => { setPermissionMode(mode); updateView(storageKey, { permissionMode: mode }); }} />
-          <Selector label={t("当前模型")} containerClassName="composer-model-picker" isLabelHidden variant="ghost" size="sm" isDisabled={busy || !deployments.length} value={model} onChange={setModel} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} />
+          <Selector label={t("当前模型")} containerClassName="composer-model-picker" isLabelHidden variant="ghost" size="sm" isDisabled={busy || !deployments.length} value={model} onChange={id => { setModel(id); updateView(storageKey, { draftModel: id }); }} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} />
 
         </>} />
       </div>

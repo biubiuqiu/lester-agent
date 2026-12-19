@@ -57,10 +57,13 @@ test("the progress disclosure follows its label and shares the reply text margin
   const stamp = Date.parse(api.messages.at(-1)!.created_at);
   const events = [
     { type: "RUN_STARTED", payload: {} },
-    { type: "TOOL_STARTED", payload: { tool: "bash", arguments: { command: "pwd", description: "查看工作目录" } } },
-    { type: "TOOL_COMPLETED", payload: { tool: "bash" } },
+    ...Array.from({ length: 32 }, (_, index) => [
+      { type: "TOOL_STARTED", payload: { tool: "bash", arguments: { command: "pwd", description: `查看工作目录 ${index + 1}` } } },
+      { type: "TOOL_COMPLETED", payload: { tool: "bash" } },
+    ]).flat(),
     { type: "RUN_COMPLETED", payload: {} },
-  ].map((event, i) => ({ ...event, id: i + 1, run_id: "fixture-run", conversation_id: conversationId, created_at: new Date(stamp - 3000 + i * 1000).toISOString() }));
+  ].map((event, i, all) => ({ ...event, id: i + 1, run_id: "fixture-run", conversation_id: conversationId,
+    created_at: new Date(stamp - 3000 + i * 3000 / (all.length - 1)).toISOString() }));
   await context.route(`**/api/v1/conversations/${conversationId}/events/history`, route => route.fulfill({ json: { events } }));
   await page.reload();
   const summary = page.locator(".tool-progress-note > summary");
@@ -73,6 +76,10 @@ test("the progress disclosure follows its label and shares the reply text margin
   await summary.focus();
   await summary.press("Enter");
   await expect(page.locator(".tool-progress-list")).toContainText("查看工作目录");
+  // Allow the resize observers and the next scroll frame to run.
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))));
+  await expect(summary).toBeInViewport();
+  await expect(page.locator(".tool-progress-list [aria-expanded]").first()).toBeInViewport();
   await summary.press("Enter");
   await expect(page.locator(".tool-progress-list")).toBeHidden();
 });

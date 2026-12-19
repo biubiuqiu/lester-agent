@@ -93,7 +93,11 @@ export default function Login() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!hydrated) return;
-    if ((mode === "register" || mode === "reset") && password !== confirmation) { setError("两次输入的密码不一致"); return; }
+    if ((mode === "register" || mode === "reset") && password !== confirmation) {
+      setError("两次输入的密码不一致");
+      event.currentTarget.querySelector<HTMLInputElement>('input[name="confirmation"]')?.select();
+      return;
+    }
     await act(async () => {
       if (mode === "forgot") {
         const result = await api<{ message: string }>("/api/v1/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }); setNotice(result.message); return;
@@ -126,15 +130,15 @@ export default function Login() {
         {passwordMode && <>
           <div className="login-password-control">
             <LoginInput id="login-password" htmlName="password" label={t(mode === "reset" ? "新密码" : "密码")}
-              type={showPassword ? "text" : "password"} value={password} onChange={setPassword}
+              type={showPassword ? "text" : "password"} value={password} onChange={value => { setPassword(value); if (error === "两次输入的密码不一致") setError(""); }}
               minLength={mode === "login" ? undefined : 10} maxLength={1024} isDisabled={disabled}
               autoComplete={mode === "login" ? "current-password" : "new-password"} aria-describedby={mode !== "login" ? "password-help" : undefined} />
             <ActionButton label={t(showPassword ? "隐藏密码" : "显示密码")} icon={showPassword ? <EyeOff /> : <Eye />}
-              isIconOnly variant="ghost" aria-pressed={showPassword} isDisabled={disabled} onClick={() => setShowPassword(value => !value)} />
+              type="button" isIconOnly variant="ghost" aria-pressed={showPassword} isDisabled={disabled} onClick={() => setShowPassword(value => !value)} />
           </div>
           {mode !== "login" && <small id="password-help" className="field-help"><T>{"至少 10 个字符，建议使用不重复的密码。"}</T></small>}
         </>}
-        {(mode === "register" || mode === "reset") && <LoginInput label={t("确认密码")} htmlName="confirmation" type={showPassword ? "text" : "password"} value={confirmation} onChange={setConfirmation} autoComplete="new-password" isDisabled={disabled} />}
+        {(mode === "register" || mode === "reset") && <LoginInput label={t("确认密码")} htmlName="confirmation" type={showPassword ? "text" : "password"} value={confirmation} onChange={value => { setConfirmation(value); if (error === "两次输入的密码不一致") setError(""); }} autoComplete="new-password" isDisabled={disabled} />}
         {error && <Banner status="error" title={t(error)} role="alert" />}
         {notice && <Banner status="success" title={t(notice)} role="status" />}
         <ActionButton label={busy ? t("处理中…") : { login: t("登录"), register: t("创建账号"), forgot: t("发送重设邮件"), reset: t("保存新密码"), verify: t("确认并验证邮箱") }[mode]} variant="primary" isDisabled={disabled || ((mode === "reset" || mode === "verify") && !token) || (mode === "register" && !options?.registration_enabled)} type="submit" />

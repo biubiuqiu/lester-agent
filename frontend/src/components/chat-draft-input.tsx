@@ -13,7 +13,7 @@ export function ChatDraftInput({ editorRef, autoFocus, maxLength, value, onChang
     const editor = root?.querySelector<HTMLDivElement>("[contenteditable]") ?? null;
     editable.current = editor;
     if (editorRef) editorRef.current = editor;
-    if (autoFocus) editor?.focus({ preventScroll: true });
+    if (autoFocus && !window.matchMedia("(pointer: coarse)").matches) editor?.focus({ preventScroll: true });
   }, [editorRef, autoFocus]);
   return <ChatComposerInput {...props} ref={attach} value={value} pasteAsToken={false}
     onChange={text => {

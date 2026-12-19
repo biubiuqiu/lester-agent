@@ -1,3 +1,4 @@
+/* Hallmark · app: Lester · theme: Graphite · scope: composition and navigation */
 /* Keep composition primary; materials live behind one quiet add control. */
 .workspace-shell .compose-actions { flex-wrap: nowrap; }
 .workspace-shell .compose-actions .composer-add { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; flex: 0 0 36px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
@@ -183,12 +184,16 @@
     gap: var(--lester-space-0-5);
   }
   .workspace-shell .astryx-chat-composer .compose-actions .composer-model-picker {
-    flex: 0 1 auto;
-    min-inline-size: min(72px, 100%);
-    max-inline-size: min(36%, 140px);
+    flex: 1 1 52px;
+    min-inline-size: min(52px, 100%);
+    max-inline-size: min(55%, 160px);
   }
   .workspace-shell .astryx-chat-composer .composer-model-picker [role="combobox"] {
     min-inline-size: 0; max-inline-size: 100%;
+  }
+  .workspace-shell .astryx-chat-composer .compose-actions :is(.composer-permission-trigger, .astryx-selector) {
+    padding-inline: var(--lester-space-1);
+    gap: var(--lester-space-1);
   }
   .composer-permission-trigger .permission-mode-label {
     display: block; max-width: 6.5em;
@@ -199,4 +204,49 @@
   .workspace-shell .astryx-chat-composer .compose-actions :is(.composer-permission-trigger, [role="combobox"]) {
     padding-inline: var(--lester-space-1);
   }
+}
+
+@media (max-width: 700px) {
+  .workspace-shell .session-toolbar [role="toolbar"] { flex-wrap: nowrap; }
+  .session-toolbar-leading .brand:has(.brand-mark) .brand-mark { display: none; }
+  .session-toolbar-actions .guide-launcher { padding: 0; inline-size: 40px; border: 0; }
+  .session-toolbar-actions .guide-button-label { display: none; }
+  .workspace-shell .session-toolbar .mobile-menu,
+  .workspace-shell .sidebar-top .mobile-close { min-width: 40px; min-height: 40px; }
+  .workspace-shell .sidebar-top .mobile-close { top: var(--lester-space-2); right: var(--lester-space-2); }
+  .mobile-menu-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 14;
+    background: color-mix(in srgb, var(--lester-color-text) 18%, transparent);
+    touch-action: none;
+  }
+  .workspace-shell .conversation-sidebar.mobile-open {
+    max-width: 340px;
+    right: 48px;
+    overscroll-behavior: contain;
+    box-shadow: none;
+  }
+}
+@media (max-width: 700px) and (prefers-reduced-motion: no-preference) {
+  .mobile-menu-scrim { animation: rail-dim 150ms ease-out; }
+  .conversation-sidebar.mobile-open { animation: rail-enter 180ms ease-out; }
+  @keyframes rail-dim { from { opacity: 0; } }
+  @keyframes rail-enter { from { opacity: 0; transform: translateX(-12px); } }
+}
+.workspace-shell :is(.mobile-menu, .mobile-close, .guide-launcher):active {
+  background: var(--lester-color-brand-soft);
+}
+
+/* The header keeps its height while the first model response is pending. */
+.session-first-output {
+  display: inline-block;
+  vertical-align: baseline;
+  margin-inline-start: var(--lester-space-1);
+  color: var(--lester-color-text-muted);
+}
+.session-first-output::after { content: "…"; }
+@media (prefers-reduced-motion: no-preference) {
+  .session-first-output { animation: session-wait 1.6s ease-in-out infinite; }
+  @keyframes session-wait { 50% { opacity: .4; } }
 }

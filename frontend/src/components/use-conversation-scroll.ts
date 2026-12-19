@@ -21,7 +21,18 @@ export function useConversationScroll(key: string, revision: string) {
     // upward scroll then releases Astryx's follow lock for subsequent updates.
     restoreTop.current = saved.following ? null : saved.top;
     let restoreFrame = 0;
-    const releaseRestore = () => { restoreTop.current = null; cancelAnimationFrame(restoreFrame); };
+    const releaseRestore = () => {
+      restoreTop.current = null;
+      cancelAnimationFrame(restoreFrame);
+      restoreFrame = 0;
+    };
+    // A disclosure grows the transcript just like a streamed reply. Keep
+    // the row the reader opened in place, including nested tool arguments.
+    const preserveDisclosure = (event: MouseEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest(".tool-progress-note :is(summary, [aria-expanded])")) return;
+      restoreTop.current = node.scrollTop;
+      following.current = false;
+    };
     const onScroll = () => {
       if (restoreTop.current !== null && node.scrollTop > restoreTop.current + 1) {
         if (!restoreFrame) restoreFrame = requestAnimationFrame(() => {
@@ -39,6 +50,7 @@ export function useConversationScroll(key: string, revision: string) {
     observer.observe(node);
     const gestures = ["wheel", "pointerdown", "touchstart", "keydown"] as const;
     gestures.forEach(name => node.addEventListener(name, releaseRestore, { capture: true, passive: true }));
+    node.addEventListener("click", preserveDisclosure, true);
     node.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("pagehide", save);
     return () => {
@@ -46,6 +58,7 @@ export function useConversationScroll(key: string, revision: string) {
       gestures.forEach(name => node.removeEventListener(name, releaseRestore, true));
       save();
       observer.disconnect();
+      node.removeEventListener("click", preserveDisclosure, true);
       node.removeEventListener("scroll", onScroll);
       window.removeEventListener("pagehide", save);
     };

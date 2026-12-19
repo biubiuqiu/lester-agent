@@ -11,7 +11,7 @@ Lester 是一个开源、可自部署的 AI Agent 工作区。常驻的个人助
 - **个人助理：** 独立的持续对话、[可编辑的私有记忆](docs/zh-CN/personal-assistant.md)、任务创建与续接，以及跨项目的未读回复。可直接手动新增记忆，也可在聊天中记住。
 - **按项目工作：** 最近会话、项目背景、消息队列、提问与明确的任务权限。
 - **直接查看成果：** 多标签文件、HTML/Markdown 预览、源码检查与静态站点发布。
-- **查看执行过程：** 在会话中展开工具调用，查看调用输入、已有输出及当前状态。
+- **查看执行过程：** 展开会话里的进度，查看工具名称、输入参数和状态。
 - **选择模型与能力：** 多服务商模型、自定义 Agent、@ 引用、Skill 和附件。
 - **离开页面也能安排工作：** 定时任务、入站 Webhook 与持久化任务记录。
 - **使用自己的部署：** 六语言 Web、iPhone/iPad 和 Android 客户端，以及支持 macOS/Windows 的[桌面本地任务](docs/zh-CN/desktop.md)。
@@ -20,11 +20,11 @@ Lester 是一个开源、可自部署的 AI Agent 工作区。常驻的个人助
 
 ## 操作演示
 
-[![Lester 任务工作区，左侧为会话与追问输入框，右侧为 HTML 成果预览](docs/media/workspace-preview.webp)](docs/zh-CN/walkthrough.md#当前界面)
+[![Lester 实录，从一周客流数据到可交互的 HTML 周报](docs/media/lester-walkthrough.gif)](docs/media/lester-walkthrough.mp4)
 
-Web 和桌面采用 Astryx Neutral 主题以及随附的 Figtree 字体。截图为当前界面，使用示例数据。
+在独立演示账号中把七天的示例客流交给 Lester，查看模型调用工具生成的网页，再打开预览和源码。录屏剪短了等待时间。
 
-[工具调用、个人助理和桌面端截图](docs/zh-CN/walkthrough.md#当前界面) · [早期 97 秒操作视频](docs/zh-CN/walkthrough.md#操作演示)
+[完整视频（MP4）](docs/media/lester-walkthrough.mp4) · [静态预览](docs/media/lester-walkthrough.png) · [操作步骤](docs/zh-CN/walkthrough.md#操作演示)
 
 ## 快速启动
 

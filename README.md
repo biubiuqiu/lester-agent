@@ -11,7 +11,7 @@ An open-source, self-hostable AI agent workspace. Talk to one enduring Lester: i
 - **A personal assistant:** a persistent dialogue with [editable private memory](docs/personal-assistant.md), task delegation and unread replies across your projects. Add memories directly without a model, or remember them in conversation.
 - **Work in projects:** recent conversations, project context, task queues, questions and explicit permissions.
 - **See the results:** file tabs, HTML/Markdown previews, source inspection and static-site publishing.
-- **Inspect what ran:** expand tool calls in the conversation to see inputs, available outputs and their status.
+- **Inspect what ran:** expand progress in the conversation to see tool names, inputs and status.
 - **Choose your tools:** multiple model providers, custom Agents, @ references, Skills and attachments.
 - **Work beyond one visit:** scheduled tasks, inbound webhooks and persistent task records.
 - **Use your own deployment:** Web in six languages, iPhone/iPad and Android clients, and [desktop local tasks](docs/desktop.md) for macOS/Windows.
@@ -20,11 +20,11 @@ Lester focuses on conversation-driven work. It does not provide a Workflow/DAG e
 
 ## Watch the walkthrough
 
-[![Lester task workspace with the conversation, follow-up composer and HTML preview](docs/media/workspace-preview.webp)](docs/walkthrough.md#current-interface)
+[![Lester turns seven daily visitor counts into an interactive HTML report](docs/media/lester-walkthrough.gif)](docs/media/lester-walkthrough.mp4)
 
-Web and desktop share the Astryx Neutral theme and its bundled Figtree font. The screenshots show the current interface with sample data.
+Watch Lester turn a week of sample foot traffic into a web page, then explore the preview and source. Recorded with a live model in a separate demo account. Waiting time is shortened.
 
-[Tool calls, personal assistant and desktop screenshots](docs/walkthrough.md#current-interface) · [Earlier 97-second walkthrough](docs/walkthrough.md#watch-the-walkthrough)
+[Full video (MP4)](docs/media/lester-walkthrough.mp4) · [Still preview](docs/media/lester-walkthrough.png) · [Walkthrough](docs/walkthrough.md#watch-the-walkthrough)
 
 ## Quick start
 

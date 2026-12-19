@@ -30,6 +30,7 @@
 .account-settings-nav nav [aria-current="page"] { background: var(--lester-color-surface); color: var(--lester-color-text); box-shadow: inset 0 0 0 1px var(--lester-color-border); }
 .account-settings-nav .language-control { margin: auto 0 0; }
 .account-settings-picker { display: none; }
+.account-settings-frame .account-settings-content[hidden] { display: none; }
 .account-settings-frame .account-settings-content {
   width: 100%; max-width: none; min-width: 0; min-height: 0; margin: 0;
   padding: var(--lester-space-6) clamp(16px, 3vw, 32px) 28px; overflow: auto;
@@ -83,4 +84,12 @@
 .account-settings-content .personal-model-list .astryx-collapsible-trigger {
   font-size: var(--lester-font-size-md); font-weight: var(--lester-font-weight-medium);
   min-height: var(--lester-control-field-height); color: var(--lester-color-text-muted);
+}
+.account-settings-frame :is(h1, h2) { text-wrap: balance; }
+.account-settings-frame :is(.account-settings-bar, .account-settings-nav) button:focus-visible {
+  outline: var(--lester-focus-width) solid var(--lester-color-focus);
+  outline-offset: 2px;
+}
+.account-settings-frame :is(.account-settings-bar, .account-settings-nav) button:active {
+  background: var(--lester-color-brand-soft);
 }

@@ -23,7 +23,7 @@
 | [设计规范与 Token](design-system.md) | 品牌、SVG 规则、共享 Token 与离线 HTML 规范页。 |
 | [桌面与本地任务](desktop.md) | macOS/Windows 设置、设备凭证、模型路由与恢复。 |
 | [移动客户端](mobile.md) | iPhone、iPad、Android 的安装入口与支持范围。 |
-| [操作演示](walkthrough.md) | 当前界面截图、早期视频和录制方法。 |
+| [操作演示](walkthrough.md) | 真实模型任务录屏、界面截图和录制方法。 |
 
 ## 推荐阅读顺序
 

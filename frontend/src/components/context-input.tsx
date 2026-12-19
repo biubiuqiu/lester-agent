@@ -92,8 +92,14 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
     return () => { clearTimeout(timer); controller.abort(); };
   }, [open, key, kind, query, conversationId]);
   useEffect(() => {
-    if (open) document.getElementById(`${listId}-${index}`)?.scrollIntoView({ block: "nearest" });
-  }, [open, index, key, result, listId]);
+    if (!open || kind === "menu") return;
+    const option = document.getElementById(`${listId}-${index}`);
+    const list = option?.closest<HTMLElement>('[role="listbox"]');
+    if (!option || !list) return;
+    const bounds = list.getBoundingClientRect(), item = option.getBoundingClientRect();
+    if (item.top < bounds.top) list.scrollTop -= bounds.top - item.top;
+    else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
+  }, [open, kind, index, key, result, listId]);
   useEffect(() => {
     if (!previewReference) return;
     const controller = new AbortController();
@@ -202,6 +208,13 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
           const label = action === "upload" ? t("上传文件") : t(kindLabels[action]);
           return <ContentButton key={action} type="button" aria-label={label} className="mention-action"
             data-active={i === index} onPointerEnter={() => setIndex(i)} onFocus={() => setIndex(i)}
+            onKeyDown={event => {
+              if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+                event.preventDefault();
+                const next = (i + (event.key === "ArrowDown" ? 1 : actions.length - 1)) % actions.length;
+                event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>(".mention-action")[next]?.focus();
+              } else if (event.key === "Escape") pickerKey(event);
+            }}
             onClick={() => activate(action)}>
             <Icon size={16} aria-hidden="true" /><span>{label}</span>
             {action !== "upload" && <ChevronRight size={14} aria-hidden="true" />}
@@ -214,6 +227,8 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
             <FormTextInput key={kind} size={18} autoFocus={focusSearch} label={t(kindLabels[kind])} isLabelHidden
               placeholder={kind === "conversation" ? t("搜索会话") : t("搜索名称或简介…")}
               value={query ?? ""} maxLength={80} onKeyDown={pickerKey}
+              role="combobox" aria-expanded={open} aria-controls={!loading && !error ? listId : undefined}
+              aria-activedescendant={!error && matches[index] ? `${listId}-${index}` : undefined}
               onChange={event => { setQuery(event.target.value); setIndex(0); setSelectionError(""); }} />}
         </header>
         {error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => { setSelectionError(""); setRetry(value => value + 1); }}>{t("重试")}</ContentButton></p> : loading ? <p role="status">{t("正在加载…")}</p> : <div id={listId} role="listbox" aria-label={t("引用对象")}>{matches.map((item, i) => <Item role="option" id={`${listId}-${i}`} key={referenceKey(item)} isSelected={i === index}

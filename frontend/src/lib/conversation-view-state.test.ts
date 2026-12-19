@@ -192,3 +192,13 @@ test("new chats use full access and keep the selected permission on draft restor
   values[draft] = JSON.stringify({ ...JSON.parse(values[draft]), agentSlug: "other" });
   assert.equal(readView(key).permissionMode, "standard");
 });
+
+test("a new draft restores the selected model only for the original project", () => {
+  clearViewState();
+  resumeViewState("u1.w1.");
+  const key = viewKey("u1", "w1", "new.project-a");
+  updateView(key, { draftModel: "chosen", text: "not sent" });
+  assert.equal(JSON.parse(values["lester.draft.v1." + key]).draftModel, "chosen");
+  assert.equal(readView(viewKey("u1", "w1", "new.project-b")).draftModel, "");
+  assert.equal(readView(key).draftModel, "chosen");
+});

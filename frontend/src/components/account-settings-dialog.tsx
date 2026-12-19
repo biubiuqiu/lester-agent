@@ -26,6 +26,13 @@ const Automations = dynamic(() => import("./automation-settings").then(m => m.Au
 export function AccountSettingsDialog({ onClose, returnTo }: { onClose: () => void; returnTo: string }) {
   const t = useT();
   const [section, setSection] = useState<SettingsSection>("profile");
+  // Keep unsaved form values in this dialog only. Other sections own live
+  // subscriptions or polling, so unmount them when the user leaves.
+  const [modelsVisited, setModelsVisited] = useState(false);
+  function select(id: SettingsSection) {
+    if (id === "models") setModelsVisited(true);
+    setSection(id);
+  }
   const panels = {
     profile: <Profile />, memory: <Memory />, models: <Models requestedReturn={returnTo} onReturn={onClose} />,
     connectors: <Connections returnTo={returnTo} />, sandbox: <Sandbox />, skills: <Skills />, automations: <Automations />,
@@ -40,14 +47,17 @@ export function AccountSettingsDialog({ onClose, returnTo }: { onClose: () => vo
         <ActionButton label={t("关闭")} isIconOnly icon={<X size={18} />} variant="ghost" type="button" onClick={onClose} />
       </header>
       <aside className="account-settings-nav">
-        <SettingsNavigation active={section} onSelect={setSection} />
+        <SettingsNavigation active={section} onSelect={select} />
         <div className="account-settings-picker"><Selector label={t("设置")} isLabelHidden value={section}
           options={settingsSections.map(({ id, label }) => ({ value: id, label: t(label) }))}
-          onChange={id => { const selected = settingsSections.find(item => item.id === id); if (selected) setSection(selected.id); }} /></div>
+          onChange={id => { const selected = settingsSections.find(item => item.id === id); if (selected) select(selected.id); }} /></div>
         <LanguageSelect compact />
       </aside>
-      <section className="settings-main account-settings-content" key={section}
-        aria-label={t(settingsSections.find(item => item.id === section)!.label)}>{panels[section]}</section>
+      {settingsSections.map(({ id, label }) => {
+        if (id !== section && id !== "profile" && !(id === "models" && modelsVisited)) return null;
+        return <section key={id} hidden={id !== section} className="settings-main account-settings-content"
+          aria-label={t(label)}>{panels[id]}</section>;
+      })}
     </div>
   </Dialog>, document.body);
 }

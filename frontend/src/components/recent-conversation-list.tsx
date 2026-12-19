@@ -19,11 +19,32 @@ export function RecentConversationList({ conversations, projects, currentId, unr
   }, [conversations, projectNames, query]);
   const formatter = useMemo(() => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }), [locale]);
   return <>
-    <FormTextInput className="recent-conversation-search" startIcon={<Search size={16} aria-hidden="true" />} label={t("搜索会话或项目")} isLabelHidden type="search" value={query} onChange={event => { setQuery(event.target.value); setLimit(20); }} placeholder={t("搜索会话或项目")} />
+    <FormTextInput className="recent-conversation-search" startIcon={<Search size={16} aria-hidden="true" />} label={t("搜索会话或项目")} isLabelHidden type="search" value={query}
+      onKeyDown={event => {
+        if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+        if (event.key === "Escape" && query) {
+          event.preventDefault(); event.stopPropagation(); setQuery(""); setLimit(20);
+        }
+        if (event.key === "Enter" && !event.repeat && query.trim() && items.length) {
+          event.preventDefault(); onOpen(items[0].id);
+        }
+        if (event.key === "ArrowDown" && items.length) {
+          event.preventDefault();
+          event.currentTarget.closest(".recent-conversations-dialog")?.querySelector<HTMLButtonElement>(".recent-conversation-row")?.focus();
+        }
+      }} onChange={event => { setQuery(event.target.value); setLimit(20); }} placeholder={t("搜索会话或项目")} />
     <div className="recent-conversation-scroll">
       <ul className="recent-conversation-list" aria-label={t("最近会话")}>
         {items.slice(0, limit).map(conversation => <li key={conversation.id}>
-          <ContentButton type="button" className="recent-conversation-row" aria-current={conversation.id === currentId ? "page" : undefined} onClick={() => onOpen(conversation.id)}>
+          <ContentButton type="button" className="recent-conversation-row" aria-current={conversation.id === currentId ? "page" : undefined} onClick={() => onOpen(conversation.id)}
+            onKeyDown={event => {
+              if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+              event.preventDefault();
+              const row = event.currentTarget.closest("li");
+              const sibling = event.key === "ArrowDown" ? row?.nextElementSibling : row?.previousElementSibling;
+              if (sibling) sibling.querySelector("button")?.focus();
+              else if (event.key === "ArrowUp") row?.closest(".recent-conversations-dialog")?.querySelector<HTMLInputElement>("input[type=search]")?.focus();
+            }}>
             <span className="recent-conversation-identity"><strong title={conversation.title}>{conversation.title}</strong><small title={projectNames.get(conversation.project_id)}>{projectNames.get(conversation.project_id) ?? t("项目不可用")}</small></span>
             <span className="recent-conversation-meta"><ConversationRunMark status={conversation.run_status} unread={unread[conversation.id]} /><time dateTime={conversation.updated_at}>{formatter.format(new Date(conversation.updated_at))}</time></span>
           </ContentButton>
