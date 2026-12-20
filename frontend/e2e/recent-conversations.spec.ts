@@ -150,3 +150,41 @@ test("the sidebar keeps project disclosure separate from navigation and search",
   await expect(page).toHaveURL(`/app/c/${conversationId}`);
   expect(history.api.mutations).toEqual([]);
 });
+
+test("project naming keeps the draft on a repeated click and restores keyboard focus on cancel", async ({ page, history }, info) => {
+  await page.goto("/app/new");
+  if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
+  const add = page.getByRole("button", { name: "新建项目", exact: true });
+  const field = page.getByRole("textbox", { name: "项目名称", exact: true });
+  await add.click();
+  await field.fill("还没保存");
+  await add.click();
+  await expect(field).toHaveValue("还没保存");
+  await expect(field).toBeFocused();
+  await field.press("Escape");
+  await expect(add).toBeFocused();
+  const actions = page.getByRole("button", { name: "项目 Lester 官网 的操作", exact: true });
+  await actions.press("Enter");
+  await page.getByRole("menuitem", { name: "重命名项目", exact: true }).click();
+  await expect(field).toHaveValue("Lester 官网");
+  await field.press("Escape");
+  await expect(actions).toBeFocused();
+  expect(history.api.mutations).toEqual([]);
+});
+
+test("an older conversation remains reachable with only five recent siblings in the rail", async ({ page, history }, info) => {
+  const active = history.items.find(item => item.id === conversationId)!;
+  active.project_id = "fixture-project";
+  active.updated_at = "2026-10-01T09:00:00Z";
+  await page.goto(`/app/c/${conversationId}`);
+  if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
+  const rail = page.locator(".rail-project-tree");
+  const current = rail.getByText("整理季度报告", { exact: true });
+  await expect(current).toBeVisible();
+  await expect(rail.getByText("历史记录 10", { exact: true })).toHaveCount(0);
+  await rail.getByRole("button", { name: "显示更多会话", exact: true }).click();
+  await expect(rail.getByText("历史记录 10", { exact: true })).toBeVisible();
+  await rail.getByRole("button", { name: "收起历史会话", exact: true }).click();
+  await expect(rail.getByText("历史记录 10", { exact: true })).toHaveCount(0);
+  await expect(current).toBeVisible();
+});

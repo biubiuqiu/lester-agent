@@ -1,3 +1,4 @@
+import { launchAssistant } from "./assistant-entry";
 import { test as base, expect, type Page, type BrowserContext } from "@playwright/test";
 import { WorkspaceApi } from "./workspace-api";
 import type { PersonalMemory, PersonalMemoryRevision, PersonalState } from "../src/lib/personal";
@@ -12,8 +13,7 @@ async function login(page: Page) {
   await page.getByLabel("邮箱", { exact: true }).fill("browser@example.test");
   await page.getByLabel("密码", { exact: true }).fill("fixture-password-123");
   await page.getByRole("button", { name: "登录", exact: true }).click();
-  await expect(page.locator(".personal-dock-launcher")).toBeVisible();
-  await page.locator(".personal-dock-launcher").click();
+  await launchAssistant(page);
   await page.getByRole("button", { name: "管理记忆", exact: true }).click();
   return page.getByRole("dialog", { name: "Lester 的记忆", exact: true });
 }
@@ -299,7 +299,7 @@ test("one memory editor keeps unknown save identity and authored draft across di
   expect(fixture.reads.filter(path => path === original)).toHaveLength(1);
   await expect(manager.getByRole("button", { name: "撤销这次记忆修改", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "返回工作区", exact: true }).click();
-  await page.locator(".personal-dock-launcher").click();
+  await launchAssistant(page);
   await page.getByRole("button", { name: "管理记忆", exact: true }).click();
   await expect(dialog.getByRole("textbox", { name: "记忆内容", exact: true })).toHaveValue("同一份尚待确认的草稿");
   await dialog.getByRole("button", { name: "保留当前记忆", exact: true }).click();

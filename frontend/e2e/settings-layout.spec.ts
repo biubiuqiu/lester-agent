@@ -55,3 +55,26 @@ test("skill loading and failed reads do not masquerade as an empty catalogue", a
     expect(api.unexpected).toEqual([]);
   } finally { release(); await context.close(); await api.close(); }
 });
+
+test("password mismatch returns to confirmation and clears on correction without submitting", async ({ page, context }) => {
+  const api = new WorkspaceApi(); await api.install(context);
+  await context.addCookies([{ name: "lester_access_token", value: "browser-test-access", url: "http://127.0.0.1:13020" }]);
+  await context.route("**/api/v1/me/identities", route => route.fulfill({ json: { identities: [] } }));
+  let writes = 0;
+  await context.route("**/api/v1/me/password", route => { writes++; return route.fulfill({ json: {} }); });
+  try {
+    await page.goto("/app/settings/profile");
+    const form = page.locator(".account-password-form");
+    await form.getByLabel("当前密码", { exact: true }).fill("fixture-current");
+    await form.getByLabel("新密码", { exact: true }).fill("fixture-replacement");
+    const confirmation = form.getByLabel("确认新密码", { exact: true });
+    await confirmation.fill("fixture-mismatch");
+    await form.getByRole("button", { name: "保存密码", exact: true }).click();
+    await expect(confirmation).toBeFocused();
+    await expect(form.getByRole("alert")).toContainText("两次输入的密码不一致");
+    await confirmation.fill("fixture-replacement");
+    await expect(form.getByRole("alert")).toHaveCount(0);
+    expect(writes).toBe(0);
+    expect(api.unexpected).toEqual([]);
+  } finally { await context.close(); await api.close(); }
+});

@@ -1,3 +1,4 @@
+import { launchAssistant } from "./assistant-entry";
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId } from "./workspace-api";
 
@@ -75,7 +76,7 @@ test("opening a long reply at a saved reading position does not mark its unseen 
 test("closing an obscuring modal acknowledges the newly exposed reply without another scroll", async ({ page, context, api }) => {
   await context.addInitScript(() => Object.defineProperty(document, "hidden", { configurable: true, value: true }));
   await page.goto(`/app/c/${conversationId}`);
-  await page.getByRole("button", { name: "打开个人助理", exact: true }).click();
+  await launchAssistant(page);
   await page.getByRole("button", { name: "管理记忆", exact: true }).click();
   await expect(page.getByRole("dialog", { name: "Lester 的记忆", exact: true })).toBeVisible();
   await page.evaluate(() => {

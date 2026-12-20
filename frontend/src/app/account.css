@@ -211,7 +211,7 @@
 .login-card > .auth-forgot { margin-top:var(--lester-space-4); }
 .login-card > .auth-resend { margin-top:var(--lester-space-3); font-size:var(--lester-font-size-xs); }
 .auth-config-error { color:var(--lester-color-danger); font-size:11px; line-height:1.7; }
-.login-card :is(input,button,a):focus-visible,.account-security :is(input,button):focus-visible,.avatar-upload-actions:focus-within { outline:3px solid var(--lester-color-focus); outline-offset:3px; }
+.login-card :is(input:where(:not(.astryx-text-input *)),button,a):focus-visible,.account-security :is(input:where(:not(.astryx-text-input *)),button):focus-visible,.avatar-upload-actions:focus-within { outline:3px solid var(--lester-color-focus); outline-offset:3px; }
 .profile-email-status { display:flex; align-items:center; justify-content:space-between; gap:var(--lester-space-3); margin-top:12px; font-size:var(--lester-font-size-xs); color:var(--muted); }
 .profile-email-status > span { display:flex; align-items:center; gap:var(--lester-space-1); }
 .avatar-upload-actions { display:flex; flex-wrap:wrap; align-items:center; gap:16px; margin-bottom:12px; border-radius:5px; }

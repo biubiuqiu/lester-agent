@@ -1,3 +1,4 @@
+import { launchAssistant } from "./assistant-entry";
 import { test as base, expect } from "@playwright/test";
 import { WorkspaceApi, conversationId } from "./workspace-api";
 import type { PersonalState } from "../src/lib/personal";
@@ -23,7 +24,15 @@ test("keyboard account navigation returns from settings to the original task and
   await page.keyboard.press("End"); await expect(page.locator(".user-menu-logout")).toBeFocused();
   await page.keyboard.press("Escape"); await expect(trigger).toBeFocused();
   await page.keyboard.press("ArrowUp"); await expect(page.locator(".user-menu-logout")).toBeFocused();
-  await page.getByRole("menuitem", { name: "模型", exact: true }).click();
+  await page.getByRole("menuitem", { name: "设置", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "设置", exact: true });
+  await expect(settings).toBeVisible();
+  await expect(page).toHaveURL(source);
+  await settings.getByRole("button", { name: "关闭", exact: true }).click();
+  await expect(settings).toBeHidden();
+  await expect(draft).toHaveText("调整之前的网页，暂未发送");
+  // A direct settings link uses the separate full-page return path.
+  await page.goto(`/app/settings/models?returnTo=${encodeURIComponent(source)}`);
   await expect(page).toHaveURL(`/app/settings/models?returnTo=${encodeURIComponent(source)}`);
   await page.locator(".settings-sidebar nav").getByRole("button", { name: "Skill 广场", exact: true }).click();
   await expect(page).toHaveURL(`/app/settings/skills?returnTo=${encodeURIComponent(source)}`);
@@ -38,14 +47,14 @@ test("reopening the assistant refreshes other-window changes and recovers a fail
   let fail = true, reads = 0;
   await context.route("**/api/v1/personal", route => { reads++; return route.fulfill(fail ? { status: 503, json: { error: "暂时无法读取助理对话" } } : { json: state }); });
   await page.goto("/app"); await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toBeVisible();
-  await page.locator(".personal-dock-launcher").click();
+  await launchAssistant(page);
   const panel = page.getByRole("dialog", { name: "个人助理", exact: true }), input = panel.getByRole("textbox", { name: "个人助理消息", exact: true });
   await expect(panel.getByRole("alert")).toContainText("暂时无法读取助理对话");
   await input.fill("留着下次发送的助理草稿");
   await panel.getByRole("button", { name: "收起个人助理", exact: true }).click();
   fail = false;
   state.turns.push({ id: "other-window-turn", seq: 1, content: "在另一个窗口安排工作", reply: "已经记下最新安排", status: "completed", changes: [], created_at: new Date().toISOString() });
-  await page.locator(".personal-dock-launcher").click();
+  await launchAssistant(page);
   await expect(panel.getByText("已经记下最新安排", { exact: true })).toBeVisible();
   await expect(panel.getByRole("alert")).toHaveCount(0);
   await expect(input).toHaveText("留着下次发送的助理草稿");
@@ -60,7 +69,7 @@ test("memory search has an empty result and short-screen editing keeps the whole
   await context.route("**/api/v1/personal/memories", route => route.fulfill({ json: { user_id: "22222222-2222-4222-8222-222222222222", workspace_id: "fixture-workspace", memories: state.memories, auto_memory: state.auto_memory } }));
   await page.setViewportSize({ width: 393, height: 360 });
   await page.goto("/app"); await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toBeVisible();
-  await page.locator(".personal-dock-launcher").click(); await page.getByRole("button", { name: "管理记忆", exact: true }).click();
+  await launchAssistant(page); await page.getByRole("button", { name: "管理记忆", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Lester 的记忆", exact: true }), search = dialog.getByRole("searchbox", { name: "搜索记忆", exact: true });
   await search.fill("不存在的关键词");
   await expect(dialog.getByRole("status")).toHaveText("没有匹配的记忆，试试其他关键词。");

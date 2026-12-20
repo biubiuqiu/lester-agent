@@ -6,7 +6,7 @@
 .login-card .primary-button { min-height: 46px; font-size: 14px; }
 .login-card .text-button { min-height: 44px; font-size: 13px; }
 .login-card .form-error { font-size: 13px; line-height: 1.6; }
-.login-card :is(button, input):focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: 3px; }
+.login-card :is(button, input:where(:not(.astryx-text-input *))):focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: 3px; }
 .model-setup-prompt, .model-ready { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-top: 18px; padding: 20px; border: 1px solid var(--lester-color-border-strong); border-radius: 14px; background: var(--lester-color-surface-subtle); }
 .model-setup-prompt strong, .model-ready strong { font-size: 15px; }
 .model-setup-prompt p, .model-ready p { margin: 6px 0 0; color: var(--lester-color-text-muted); font-size: 13px; line-height: 1.7; }

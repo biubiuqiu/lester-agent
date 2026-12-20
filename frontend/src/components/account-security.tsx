@@ -6,7 +6,7 @@ import { ActionButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
-import { FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { FormEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { LockKeyhole } from "lucide-react";
 import { api, AuthIdentity, AuthOptions, UserProfile } from "@/lib/api";
 import { nativeShellSnapshot, nativeShellServerSnapshot, subscribeNativeShell } from "@/lib/native-shell";
@@ -27,6 +27,10 @@ export function AccountSecurity({ profile, unsaved, onPasswordSet, onProviderAva
   const [current, setCurrent] = useState("");
   const [password, setPassword] = useState("");
   const [confirmation, setConfirmation] = useState("");
+  const confirmationInput = useRef<HTMLInputElement>(null);
+  const mismatchId = useId();
+  const [checkedPassword, setCheckedPassword] = useState(false);
+  const mismatch = checkedPassword && password !== confirmation;
   const initialURL = useRef<URL | null>(null);
 
   useEffect(() => {
@@ -52,7 +56,13 @@ export function AccountSecurity({ profile, unsaved, onPasswordSet, onProviderAva
   }
   async function changePassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (password !== confirmation) { setError("两次输入的密码不一致"); return; }
+    if (password !== confirmation) {
+      setCheckedPassword(true);
+      confirmationInput.current?.focus();
+      confirmationInput.current?.select();
+      return;
+    }
+    setCheckedPassword(false);
     await run("password", async () => {
       await api("/api/v1/me/password", { method: "PATCH", body: JSON.stringify({ current_password: current, password }) });
       setCurrent(""); setPassword(""); setConfirmation(""); onPasswordSet(); setNotice("密码已保存，其他设备的登录已退出。");
@@ -78,7 +88,11 @@ export function AccountSecurity({ profile, unsaved, onPasswordSet, onProviderAva
       <form className="account-password-form" onSubmit={changePassword}>
         {profile?.has_password !== false && <FormTextInput fieldClassName="field" label={t("当前密码")} value={current} onChange={event => setCurrent(event.target.value)} type="password" autoComplete="current-password" maxLength={1024} required disabled={Boolean(action) || !profile} />}
         <FormTextInput fieldClassName="field" label={t("新密码")} value={password} onChange={event => setPassword(event.target.value)} type="password" autoComplete="new-password" minLength={10} maxLength={1024} required disabled={Boolean(action) || !profile} />
-        <FormTextInput fieldClassName="field" label={t("确认新密码")} value={confirmation} onChange={event => setConfirmation(event.target.value)} type="password" autoComplete="new-password" required disabled={Boolean(action) || !profile} />
+        <FormTextInput ref={confirmationInput} fieldClassName="field" label={t("确认新密码")}
+          value={confirmation} onChange={event => setConfirmation(event.target.value)}
+          type="password" autoComplete="new-password" required disabled={Boolean(action) || !profile}
+          aria-invalid={mismatch || undefined} aria-describedby={mismatch ? mismatchId : undefined} />
+        {mismatch && <div id={mismatchId}><Banner status="error" role="alert" title={t("两次输入的密码不一致")} /></div>}
         <p className="profile-help"><T>{"至少 10 个字符。第三方登录账号设置密码后，也可以使用账号邮箱登录。"}</T></p>
         <ActionButton label={action === "password" ? t("保存中…") : t("保存密码")} variant="primary" isDisabled={Boolean(action) || !profile} type="submit" />
       </form>

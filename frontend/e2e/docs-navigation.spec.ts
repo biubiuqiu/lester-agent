@@ -154,3 +154,25 @@ test("without JavaScript a moved bookmark offers a readable link to its complete
     expect(observed.errors).toEqual([]);
   } finally { await context.close(); }
 });
+
+test("compact chapter navigation returns focus on Escape and reselecting the current chapter", async ({ page, context }) => {
+  const observed = await observePublicHelp(page);
+  await context.addCookies([{ name: "lester_locale", value: "zh-CN", url: origin }]);
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.goto("/docs/models");
+  const menu = page.locator(".site-docs-mobile-nav");
+  const toggle = menu.getByRole("button");
+  const chapter = menu.locator('a[aria-current="page"]');
+  await toggle.click();
+  await chapter.focus();
+  await chapter.press("Escape");
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+  await toggle.click();
+  await chapter.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toBeFocused();
+  await expect(page).toHaveURL(origin + "/docs/models");
+  expect(observed.apiCalls).toEqual([]);
+  expect(observed.errors).toEqual([]);
+});

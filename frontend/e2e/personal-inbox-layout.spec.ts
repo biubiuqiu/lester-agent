@@ -1,3 +1,4 @@
+import { launchAssistant } from "./assistant-entry";
 import { test as base, expect } from "@playwright/test";
 import { WorkspaceApi } from "./workspace-api";
 import type { PersonalState, PersonalTask, PersonalTurn } from "../src/lib/personal";
@@ -25,7 +26,7 @@ for (const viewport of [{ width: 390, height: 320 }, { width: 1280, height: 360 
       state.turns.push(turn); return route.fulfill({ json: turn });
     });
     await page.goto("/app");
-    await page.locator(".personal-dock-launcher").click();
+    await launchAssistant(page);
     const panel = page.getByRole("dialog", { name: "个人助理", exact: true });
     await panel.locator(".personal-inbox-toggle").click();
     const list = panel.locator(".personal-inbox-content");

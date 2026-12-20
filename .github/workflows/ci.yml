@@ -234,15 +234,54 @@ jobs:
         run: pnpm lint
       - name: Build production frontend
         run: pnpm build
+      - name: Package the production build for browser tests
+        run: tar -czf "$RUNNER_TEMP/standalone.tar.gz" .next/standalone .next/static
+      - uses: actions/upload-artifact@v6
+        with:
+          name: web-standalone
+          path: ${{ runner.temp }}/standalone.tar.gz
+          retention-days: 1
+          if-no-files-found: error
+
+  browser:
+    name: Browser tests (${{ matrix.shard }}/6)
+    needs: [changes, web]
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v5
+        with:
+          package_json_file: frontend/package.json
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "22"
+          cache: pnpm
+          cache-dependency-path: frontend/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - uses: actions/download-artifact@v7
+        with:
+          name: web-standalone
+          path: ${{ runner.temp }}
+      - name: Restore the tested production build
+        run: tar -xzf "$RUNNER_TEMP/standalone.tar.gz"
       - name: Install browser for regression tests
         run: pnpm exec playwright install --with-deps chromium
       - name: Test workspace and speech input flows
-        run: pnpm test:e2e --workers=2
+        run: pnpm test:e2e --workers=2 --shard=${{ matrix.shard }}/6
       - name: Upload browser failure evidence
         if: failure()
         uses: actions/upload-artifact@v6
         with:
-          name: browser-failures
+          name: browser-failures-${{ matrix.shard }}
           path: ${{ runner.temp }}/lester-browser-tests
           if-no-files-found: ignore
           retention-days: 7
@@ -492,7 +531,7 @@ jobs:
 
   checks:
     name: CI result
-    needs: [changes, gateway, go, web, ios, android, desktop, helm, sandbox-runtime, security-go, security-web]
+    needs: [changes, gateway, go, web, browser, ios, android, desktop, helm, sandbox-runtime, security-go, security-web]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -515,6 +554,8 @@ jobs:
               flag = selected.get(name.replace("-", "_"))
               if flag not in ("true", "false") or (flag == "true" and results[name]["result"] != "success"):
                   failed.append(name + " did not complete its selected check")
+          if selected.get("web") == "true" and results["browser"]["result"] != "success":
+              failed.append("browser did not complete all shards")
           for name, job in results.items():
               print(f"{name}: {job['result']}")
           if failed:

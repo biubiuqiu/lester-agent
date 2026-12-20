@@ -7,7 +7,7 @@ import { LanguageSelect } from "@/components/i18n";
 import { T, useT } from "@/components/i18n";
 
 
-import { FormEvent, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, Mail } from "lucide-react";
@@ -19,9 +19,6 @@ import { API, api, AuthOptions } from "@/lib/api";
 import { safeLoginReturn } from "@/lib/auth-client";
 
 type Mode = "login" | "register" | "forgot" | "reset" | "verify";
-const subscribeToHydration = () => () => {};
-const getClientSnapshot = () => true;
-const getServerSnapshot = () => false;
 
 // Keep HTML constraint validation and the hydration guard on the native control.
 function LoginInput({ minLength, maxLength, ...props }: TextInputProps & { minLength?: number; maxLength?: number }) {
@@ -39,8 +36,8 @@ function loginURL(initial: URL | null, requestedMode?: string | null) {
 
 export default function Login() {
   const t = useT();
-  // Native form controls must not accept edits before React can retain them.
-  const hydrated = useSyncExternalStore(subscribeToHydration, getClientSnapshot, getServerSnapshot);
+  // Keep server-rendered controls disabled until the URL has selected the form.
+  const [hydrated, setHydrated] = useState(false);
 
   const router = useRouter();
   const [mode, setMode] = useState<Mode>("login");
@@ -66,16 +63,23 @@ export default function Login() {
     const requestedMode = url.searchParams.get("mode");
     const authError = url.searchParams.get("auth_error");
     if (url.hash || authError) window.history.replaceState(null, "", loginURL(initialURL.current, requestedMode));
-    const applyURL = () => {
+    // A slow provider list must never leave the login form active on a reset link
+    // or change the selected mode after the user has returned to sign-in.
+    queueMicrotask(() => {
       if (!active) return;
       setReturnTo(safeLoginReturn(url.searchParams.get("returnTo")));
       if (requestedMode === "reset" || requestedMode === "verify") {
         setMode(requestedMode);
-        setToken(new URLSearchParams(url.hash.slice(1)).get("token") || "");
+        const linkToken = new URLSearchParams(url.hash.slice(1)).get("token") || "";
+        setToken(linkToken);
+        if (!linkToken) setError(requestedMode === "reset" ? "重设链接无效，请重新申请。" : "验证链接缺少令牌，请重新发送验证邮件。");
       }
       if (authError) setError(oauthErrors[authError] || oauthErrors.provider_error);
-    };
-    api<AuthOptions>("/api/v1/auth/options").then(value => { if (active) setOptions(value); applyURL(); }).catch(() => { if (active) setOptionsError(true); applyURL(); });
+      setHydrated(true);
+    });
+    api<AuthOptions>("/api/v1/auth/options").then(value => {
+      if (active) setOptions(value);
+    }).catch(() => { if (active) setOptionsError(true); });
     return () => { active = false; };
   }, []);
 
@@ -105,15 +109,15 @@ export default function Login() {
       if (mode === "verify") {
         if (!token) throw new Error("验证链接缺少令牌，请重新发送验证邮件。");
         await api("/api/v1/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) });
-        setMode("login"); setToken(""); window.history.replaceState(null, "", loginURL(initialURL.current)); setNotice("邮箱已验证，现在可以登录。"); return;
+        changeMode("login"); setNotice("邮箱已验证，现在可以登录。"); return;
       }
       if (mode === "reset") {
         if (!token) throw new Error("重设链接无效，请重新申请。");
         await api("/api/v1/auth/reset-password", { method: "POST", body: JSON.stringify({ token, password }) });
-        setMode("login"); setToken(""); setPassword(""); setConfirmation(""); window.history.replaceState(null, "", loginURL(initialURL.current)); setNotice("密码已重设，其他登录已退出。请用新密码登录。"); return;
+        changeMode("login"); setNotice("密码已重设，其他登录已退出。请用新密码登录。"); return;
       }
       const result = await api<{ verification_required?: boolean }>(`/api/v1/auth/${mode}`, { method: "POST", body: JSON.stringify({ email, password, displayName: name }) });
-      if (result?.verification_required) { setMode("login"); setPassword(""); setConfirmation(""); setNotice("验证邮件已发送，请验证邮箱后再登录。"); return; }
+      if (result?.verification_required) { changeMode("login"); setNotice("验证邮件已发送，请验证邮箱后再登录。"); return; }
       router.replace(safeLoginReturn(initialURL.current?.searchParams.get("returnTo") ?? null)); router.refresh();
     });
   }

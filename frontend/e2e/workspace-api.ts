@@ -140,6 +140,11 @@ export class WorkspaceApi {
       if (body.email !== user.email || body.password !== "fixture-password-123") return reply({ error: "邮箱或密码不正确" }, 401);
       return reply({}, 200, { "set-cookie": "lester_access_token=browser-test-access; HttpOnly; SameSite=Lax; Path=/" });
     }
+    // Public renewal has a distinct terminal response. "access_required"
+    // is only produced by the middleware guarding application routes.
+    if (path === "/api/v1/auth/refresh" && method === "POST") {
+      return reply({ code: "refresh_expired", error: "登录已过期，请重新登录" }, 401);
+    }
     if (!request.headers().cookie?.includes("lester_access_token=browser-test-access")) return reply({ code: "access_required", error: "需要登录" }, 401);
     if (path === "/api/v1/auth/session") return reply({ access_expires_at: new Date(Date.now() + 7200000).toISOString(), refresh_expires_at: new Date(Date.now() + 2592000000).toISOString() });
     if (path === "/api/v1/speech/capabilities" && method === "GET") return reply({ enabled: false, provider: "openai", revision: 0, max_audio_bytes: 10485760, max_duration_seconds: 120 });

@@ -97,7 +97,8 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
   const [workspace, setWorkspace] = useState(() => {
     const saved = readView(storageKey);
     const restored = mergeWorkspaceFiles(saved.workspaceTabs, tabs.map(file => file.path));
-    if (!restored.length && saved.workspacePanelOpen) return { tabs: [{ id: "files", kind: "files" } as WorkspaceTab], active: "files" };
+    // A user who closed the last tab chose an empty panel. Only seed legacy layouts.
+    if (!restored.length && saved.workspacePanelOpen && !saved.workspacePanelIntent) return { tabs: [{ id: "files", kind: "files" } as WorkspaceTab], active: "files" };
     return { tabs: restored, active: requestedPreview ? fileWorkspaceTabId(requestedPreview) : saved.activeWorkspaceTab };
   });
   const workspaceRef = useRef(workspace);

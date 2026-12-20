@@ -1,3 +1,4 @@
+import { launchAssistant } from "./assistant-entry";
 import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId } from "./workspace-api";
 
@@ -238,7 +239,7 @@ test("personal dictation stays in its own draft and minimizing cancels an unfini
   await context.route("**/api/v1/speech/transcriptions", route => { posts++; return route.fulfill({ json: { id: requestId(route.request().postData()!), status: "completed", text: "先讨论我的工作安排" } }); });
   await page.goto("/app/new");
   const task = page.getByRole("textbox", { name: "消息输入框", exact: true }); await task.fill("独立的工程任务草稿");
-  await page.locator(".personal-dock-launcher").click();
+  await launchAssistant(page);
   const panel = page.getByRole("dialog", { name: "个人助理", exact: true });
   const personal = panel.getByRole("textbox", { name: "个人助理消息", exact: true });
   await personal.fill("个人对话草稿");
@@ -251,7 +252,7 @@ test("personal dictation stays in its own draft and minimizing cancels an unfini
   await expect(panel.getByText("正在录音", { exact: true })).toBeVisible();
   await panel.getByRole("button", { name: "收起个人助理", exact: true }).click();
   await expect.poll(() => page.evaluate(() => (window as unknown as VoiceWindow).__voiceMedia.stopped)).toBe(2);
-  await page.locator(".personal-dock-launcher").click();
+  await launchAssistant(page);
   await expect(personal).toHaveText("个人对话草稿\n先讨论我的工作安排");
   expect(posts).toBe(1); expect(api.mutations).toEqual([]);
 });

@@ -11,12 +11,12 @@ import { issuesURL, repositoryURL } from "@/lib/site";
 import { ProductGlyph } from "../product-glyph";
 import { DocLegacyNavigation } from "./doc-legacy-navigation";
 
-function DocNavigation({ slug }: { slug: string }) {
+function DocNavigation({ slug, onReselect }: { slug: string; onReselect?: () => void }) {
   const t = useT();
 
   return <nav className="site-docs-nav" aria-label={t("文档章节")}>{siteDocGroups.map((group) => <div className="site-docs-nav-group" role="group" aria-label={t(group.title)} key={group.id}>
     <p className="site-docs-nav-label" aria-hidden="true">{t(group.title)}</p>
-    {siteDocNavigation.filter((doc) => doc.group === group.id).map((doc) => <Link href={docURL(doc.slug)} prefetch={false} key={doc.slug} aria-current={doc.slug === slug ? "page" : undefined}>{doc.glyph ? <ProductGlyph kind={doc.glyph} size={19} /> : <HelpCircle size={19} aria-hidden="true" />}<span>{t(doc.navTitle)}</span></Link>)}
+    {siteDocNavigation.filter((doc) => doc.group === group.id).map((doc) => <Link href={docURL(doc.slug)} prefetch={false} key={doc.slug} onNavigate={doc.slug === slug && onReselect ? event => { event.preventDefault(); onReselect(); } : undefined} aria-current={doc.slug === slug ? "page" : undefined}>{doc.glyph ? <ProductGlyph kind={doc.glyph} size={19} /> : <HelpCircle size={19} aria-hidden="true" />}<span>{t(doc.navTitle)}</span></Link>)}
   </div>)}</nav>;
 }
 
@@ -33,9 +33,17 @@ function MobileChapters({ doc }: { doc: SiteDoc }) {
     if (selected.top < bounds.top) nav.scrollTop -= bounds.top - selected.top;
     else if (selected.bottom > bounds.bottom) nav.scrollTop += selected.bottom - bounds.bottom;
   }, [open]);
-  return <div className="site-docs-mobile-nav">
+  function close() {
+    setOpen(false);
+    root.current?.querySelector<HTMLButtonElement>("button[aria-expanded]")?.focus();
+  }
+  return <div className="site-docs-mobile-nav" onKeyDown={event => {
+    if (!open || event.key !== "Escape" || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    event.preventDefault();
+    close();
+  }}>
     <Collapsible ref={root} trigger={`${t("浏览帮助文档 ·")}${t(doc.navTitle)}`} isOpen={open} onOpenChange={setOpen}>
-      <DocNavigation slug={doc.slug} />
+      <DocNavigation slug={doc.slug} onReselect={close} />
     </Collapsible>
     <noscript><DocNavigation slug={doc.slug} /></noscript>
   </div>;

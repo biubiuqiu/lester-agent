@@ -1,3 +1,4 @@
+import { launchAssistant } from "./assistant-entry";
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId } from "./workspace-api";
 import type { PersonalState, PersonalTask, PersonalTurn } from "../src/lib/personal";
@@ -16,7 +17,7 @@ async function login(page: Page) {
   await openAssistant(page);
 }
 async function openAssistant(page: Page) {
-  await page.locator(".personal-dock-launcher").click();
+  await launchAssistant(page);
   await expect(page.getByRole("textbox", { name: "个人助理消息", exact: true })).toBeVisible();
 }
 function empty(): PersonalState { return { turns: [], has_more: false, memories: [], tasks: [], inbox: { tasks: [], total: 0, next_cursor: "" }, auto_memory: true }; }
@@ -227,22 +228,19 @@ test("the independent dock preserves two drafts across tasks, settings and minim
   await expect.poll(() => historyReads).toBe(info.project.name === "mobile" ? 3 : 2);
   await page.keyboard.press("Escape");
   await expect(panel).not.toBeVisible();
-  await expect(page.locator(".personal-dock-launcher")).toBeFocused();
-  const launcher = await page.locator(".personal-dock-launcher").boundingBox(), composer = await page.locator(".compose-box").boundingBox();
-  expect(launcher!.y + launcher!.height).toBeLessThanOrEqual(composer!.y);
-  expect(launcher && composer && launcher.x < composer.x + composer.width && launcher.x + launcher.width > composer.x && launcher.y < composer.y + composer.height && launcher.y + launcher.height > composer.y).toBe(false);
-  if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
-  await page.locator(".user-menu-trigger").click();
-  await page.getByRole("menuitem", { name: "模型", exact: true }).click();
-  await expect(page).toHaveURL(/\/app\/settings\/models/);
-  const settingsEntry = await page.locator(".personal-dock-launcher").boundingBox();
-  if (info.project.name === "mobile") await expect(page.locator(".personal-launcher-slot .personal-dock-launcher")).toBeVisible();
-  else expect(page.viewportSize()!.height - settingsEntry!.y - settingsEntry!.height).toBeLessThanOrEqual(32);
+  if (info.project.name === "mobile") {
+    await expect(page.locator(".personal-dock-launcher")).toBeFocused();
+    const launcher = await page.locator(".personal-dock-launcher").boundingBox(), composer = await page.locator(".compose-box").boundingBox();
+    expect(launcher!.y + launcher!.height).toBeLessThanOrEqual(composer!.y);
+  } else {
+    await expect(page.locator(".personal-dock-launcher")).toHaveCount(0);
+  }
+  await page.goto(`/app/settings/models?returnTo=${encodeURIComponent(`/app/c/${conversationId}`)}`);
   await openAssistant(page);
   await expect(personalInput).toHaveText("未发送的助理草稿");
   await page.screenshot({ path: info.outputPath("02-dock-in-settings.png") });
   await panel.getByRole("button", { name: "收起个人助理", exact: true }).click();
-  await page.getByRole("link", { name: "返回工作区", exact: true }).first().click();
+  await page.getByRole("button", { name: "返回工作区", exact: true }).first().click();
   await expect(page).toHaveURL(new RegExp(`/app/c/${conversationId}$`));
   if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
   await page.getByRole("link", { name: "新任务", exact: true }).click();
@@ -439,7 +437,7 @@ test("assistant and full memory help render in six languages without translating
   for (const [locale, heading] of languages) {
     await context.addCookies([{ name: "lester_locale", value: locale, url: "http://127.0.0.1:13020" }]);
     await page.goto("/app");
-    await page.locator(".personal-dock-launcher").click();
+    await launchAssistant(page);
     await expect(page.getByText("保留用户原文：我喜欢极简设计", { exact: true })).toBeVisible();
     await page.locator(".personal-toolbar button").first().click();
     await expect(page.getByRole("heading", { name: heading, exact: true })).toBeVisible();

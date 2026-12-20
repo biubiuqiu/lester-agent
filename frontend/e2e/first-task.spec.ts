@@ -62,12 +62,12 @@ test("login, explicit first task, live file tabs and independent HTML preview", 
   await page.getByLabel("密码", { exact: true }).fill("fixture-password-123");
   await page.getByRole("button", { name: "登录", exact: true }).click();
   await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "打开个人助理", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "打开个人助理", exact: true })).toHaveCount(testInfo.project.name === "mobile" ? 1 : 0);
   await page.goto("/app/new");
   const composer = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await expect(composer).toBeVisible();
   expect((await context.cookies()).find(cookie => cookie.name === "lester_access_token")?.httpOnly).toBe(true);
-  await expect(page.getByRole("group", { name: "任务示例", exact: true })).toBeVisible();
+  await expect(page.getByRole("menuitem", { name: "制作一个网页", exact: true })).toBeHidden();
   await page.getByRole("button", { name: "试试一个任务", exact: true }).click();
   await page.getByRole("menuitem", { name: "制作一个网页", exact: true }).click();
   await expect(composer).not.toHaveText("");

@@ -16,6 +16,7 @@ export default defineConfig({
   outputDir: join(process.env.RUNNER_TEMP || tmpdir(), "lester-browser-tests"),
   use: {
     baseURL,
+    actionTimeout: 10_000,
     locale: "zh-CN",
     serviceWorkers: "block",
     screenshot: "only-on-failure",

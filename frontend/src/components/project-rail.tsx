@@ -10,7 +10,7 @@ import { ActionButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp, MoreHorizontal, Pin, Plus, Search } from "lucide-react";
 import { ProjectRulesEditor } from "./project-rules";
 import { api, type Conversation, type Project } from "@/lib/api";
@@ -55,6 +55,21 @@ export function ProjectRail({
   const [rulesProject, setRulesProject] = useState<Project | null>(null);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
+  const createButton = useRef<HTMLButtonElement>(null);
+  const projectName = useRef<HTMLInputElement>(null);
+  const projectTree = useRef<HTMLElement>(null);
+  function finishEditing() {
+    setEditing(null);
+    setError("");
+    requestAnimationFrame(() => {
+      // A delayed save must not pull focus away from a different control.
+      if (document.activeElement !== document.body) return;
+      const trigger = editing && projectTree.current?.querySelector<HTMLButtonElement>(
+        `[data-project-actions="${CSS.escape(editing)}"] button`,
+      );
+      (trigger || createButton.current)?.focus({ preventScroll: true });
+    });
+  }
   async function saveProject(id: string) {
     if (busy || !name.trim()) return;
     setBusy(id || "new");
@@ -76,7 +91,8 @@ export function ProjectRail({
         onProjects([...projects, project]);
         onNew(project.id);
       }
-      setEditing(null);
+      if (id) finishEditing();
+      else setEditing(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "保存失败");
     } finally {
@@ -140,7 +156,11 @@ export function ProjectRail({
             event.preventDefault(); onOpen(conversations[0].id);
           }
         }} onChange={e => { setSearchCollapsed({}); onSearch(e.target.value); }} placeholder={t("搜索会话或项目")} />
-      <div className="tree-section-heading"><span>{searching ? t("搜索结果") : t("项目")}</span><ActionButton label={t("新建项目")} variant="ghost" icon={<Plus size={15} />} isIconOnly className="rail-icon" isDisabled={!!busy} onClick={() => { setEditing(""); setName(""); setError(""); }} /></div>
+      <div className="tree-section-heading"><span>{searching ? t("搜索结果") : t("项目")}</span><ActionButton ref={createButton} label={t("新建项目")} variant="ghost" icon={<Plus size={15} />} isIconOnly className="rail-icon"
+        isDisabled={!!busy || Boolean(editing)} aria-expanded={editing === ""} onClick={() => {
+          if (editing === "") { projectName.current?.focus(); return; }
+          setEditing(""); setName(""); setError("");
+        }} /></div>
       {error ? (
         <p className="rail-error" role="alert">
           {t(error)}
@@ -150,8 +170,9 @@ export function ProjectRail({
         <form
           className="project-name-form"
           onKeyDown={event => {
-            if (event.key === "Escape" && !busy && !event.nativeEvent.isComposing) {
-              event.preventDefault(); setEditing(null); setError("");
+            if (event.key === "Escape" && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229) {
+              event.preventDefault();
+              if (!busy) finishEditing();
             }
           }}
           onSubmit={(e) => {
@@ -159,34 +180,36 @@ export function ProjectRail({
             void saveProject(editing);
           }}
         >
-          <FormTextInput label={editing ? t("重命名项目") : t("新建项目")} autoFocus
+          <FormTextInput ref={projectName} label={editing ? t("重命名项目") : t("新建项目")} autoFocus readOnly={!!busy}
               value={name}
               maxLength={80}
               aria-label={t("项目名称")}
               onChange={(e) => setName(e.target.value)} />
           <div>
             <ActionButton label={t("保存")} variant="ghost" isDisabled={!!busy || !name.trim()} type="submit" />
-            <ActionButton label={t("取消")} variant="ghost" type="button" isDisabled={!!busy} onClick={() => { setEditing(null); setError(""); }} />
+            <ActionButton label={t("取消")} variant="ghost" type="button" isDisabled={!!busy} onClick={finishEditing} />
           </div>
         </form>
       ) : null}
       <div className="project-tree-scroll">
         {searching && !conversations.length && !projects.some(matchesProject) ? <p className="tree-empty"><T>{"没有找到匹配的会话"}</T></p> : null}
-        <nav className="rail-project-tree" aria-label={t("项目与会话")}>
+        <nav ref={projectTree} className="rail-project-tree" aria-label={t("项目与会话")}>
           {sorted.map(project => {
             const items = conversations.filter(c => c.project_id === project.id).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at));
             if (searching && !items.length && !matchesProject(project)) return null;
             const opened = !(searching ? searchCollapsed : collapsed)[project.id];
             const currentIndex = items.findIndex(c => c.id === currentId);
-            const previewCount = Math.max(5, currentIndex + 1);
-            const limit = searching || showAll[project.id] ? items.length : previewCount;
+            // Opening an older conversation should not expand all the intervening rows.
+            const preview = items.slice(0, 5);
+            if (currentIndex >= preview.length) preview.push(items[currentIndex]);
+            const visible = searching || showAll[project.id] ? items : preview;
             return <SideNavItem key={project.id} label={project.name}
               icon={<ProjectIcon personal={project.is_default} open={opened} size={17} className="rail-folder" />}
               className="rail-project-link" {...{ title: project.name, "aria-label": project.name }}
               isSelected={projectPage && selectedProject === project.id}
               collapsible={{ isCollapsed: !opened, onCollapsedChange: value => (searching ? setSearchCollapsed : setCollapsed)(prev => ({ ...prev, [project.id]: value })) }}
               endContent={project.pinned ? <Pin size={12} aria-hidden /> : undefined}
-              actions={<span className="rail-row-actions">
+              actions={<span className="rail-row-actions" data-project-actions={project.id}>
                 <DropdownMenu
                   button={{ label: t("项目 {0} 的操作", [project.name]), variant: "ghost", size: "sm", isIconOnly: true, icon: <MoreHorizontal size={15} /> }}
                   hasChevron={false}
@@ -196,11 +219,14 @@ export function ProjectRail({
                     { type: "divider" },
                     { label: t("项目规则"), isDisabled: !!busy, onClick: () => setRulesProject(project) },
                     { label: project.pinned ? t("取消项目置顶") : t("置顶项目"), isDisabled: !!busy, onClick: () => void pinProject(project) },
-                    { label: t("重命名项目"), isDisabled: !!busy, onClick: () => { setEditing(project.id); setName(project.name); } },
+                    { label: t("重命名项目"), isDisabled: !!busy || editing !== null, onClick: () => {
+                      setError(""); setEditing(project.id); setName(project.name);
+                      requestAnimationFrame(() => projectName.current?.select());
+                    } },
                   ]}
                 />
               </span>}>
-              {items.slice(0, limit).map(c => <SideNavItem key={c.id} label={c.title} className="rail-conversation-link"
+              {visible.map(c => <SideNavItem key={c.id} label={c.title} className="rail-conversation-link"
                 {...{ title: c.title, "aria-label": c.title }} isSelected={c.id === currentId} onClick={() => onOpen(c.id)}
                 endContent={<>{c.pinned ? <Pin size={11} aria-hidden /> : null}<ConversationRunMark status={c.run_status} unread={unread[c.id]} /></>}
                 actions={<span className="rail-row-actions"><RailActions label={t("会话 {0} 的操作", [c.title])}>
@@ -208,7 +234,7 @@ export function ProjectRail({
                   <label><T>{"移动到项目"}</T><NativeSelect aria-label={t("移动会话 {0}", [c.title])} disabled={!!busy} value={c.project_id} onChange={e => void organize(c, { project_id: e.target.value })}>{sorted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</NativeSelect></label>
                 </RailActions></span>} />)}
               {!items.length && <SideNavItem label={t("开始第一个会话")} size="sm" onClick={() => onNew(project.id)} />}
-              {items.length > previewCount && !searching && <ActionButton
+              {items.length > preview.length && !searching && <ActionButton
                 className="rail-history-toggle" variant="ghost" size="sm" type="button"
                 label={showAll[project.id] ? t("收起历史会话") : t("显示更多会话")}
                 endContent={showAll[project.id] ? <ChevronUp size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
