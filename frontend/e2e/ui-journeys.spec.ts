@@ -1,4 +1,5 @@
 import { test, expect, type BrowserContext, type Page, type WebSocketRoute } from "@playwright/test";
+import { openWorkspaceFile } from "./workspace-actions";
 import { WorkspaceApi, conversationId } from "./workspace-api";
 
 const source = `/app/c/${conversationId}`, overview = "/app/p/fixture-project/overview";
@@ -14,7 +15,6 @@ async function fixture(context: BrowserContext, running = false) {
   });
   await api.install(context);
   await context.addCookies([{ name: "lester_access_token", value: "browser-test-access", url: "http://127.0.0.1:13020" }, { name: "lester_locale", value: "zh-CN", url: "http://127.0.0.1:13020" }]);
-  await context.route("**/api/v1/me/identities", route => route.fulfill({ json: { identities: [] } }));
   return api;
 }
 const result = (index = 0) => ({ id: `result-${index}`, conversation_id: conversationId, run_id: "fixture-run", title: `官网 ${index}`, summary: "固定样例，需人工验收。", entry_path: "index.html", kind: "html", content_sha256: "a".repeat(64), created_at: "2026-10-17T09:00:00Z", updated_at: "2026-10-17T09:00:00Z", conversation_title: "官网迭代任务", run_status: "completed" });
@@ -87,15 +87,23 @@ test("workspace bootstrap failures have a usable retry instead of a blank home",
   const api = await fixture(context); let fail = true;
   await context.route("**/api/v1/projects", route => route.fulfill(fail ? { status: 503, json: { error: "测试：项目服务暂时不可用" } } : { json: { projects: [{ id: "fixture-project", name: "个人项目", is_default: true, pinned: false, conversation_count: 1, created_at: "2026-10-17T09:00:00Z" }] } }));
   try {
-    await page.goto("/app/new"); await expect(page.locator(".workspace-error")).toContainText("测试：项目服务暂时不可用"); await expect(page.getByText("正在载入对话…", { exact: true })).toHaveCount(0);
-    const outcome = (resource: string) => page.evaluate(resource => {
-      const entries = performance.getEntriesByName(`lester.workspace.${resource}`, "measure") as PerformanceMeasure[];
-      return entries.length === 1 && entries[0].duration >= 0 ? entries[0].detail.outcome : null;
-    }, resource);
-    for (const resource of ["projects", "bootstrap"]) expect(await outcome(resource)).toBe("error");
-    fail = false; await page.locator(".workspace-error").getByRole("button", { name: "重试", exact: true }).click(); await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toBeVisible();
-    for (const resource of ["me", "conversations", "projects", "model-deployments", "bootstrap"]) {
-      expect(await outcome(resource)).toBe("ok");
+    await page.goto("/app/new"); await expect(page.locator(".workspace-error")).toContainText("测试：项目服务暂时不可用");
+    await expect(page.locator('.workspace-loading[role="status"]')).toHaveCount(0);
+    const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+    await expect(input).toBeHidden();
+    // Observe the completed HTTP reads, including their timing, across both attempts.
+    const outcomes = (resource: string) => page.evaluate(resource =>
+      (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
+        .filter(entry => new URL(entry.name).pathname === "/api/v1/" + resource)
+        .map(entry => entry.duration >= 0 ? entry.responseStatus : null), resource);
+    await expect.poll(() => outcomes("projects")).toEqual([503]);
+    fail = false;
+    await page.locator(".workspace-error").getByRole("button", { name: "重试", exact: true }).click();
+    await expect(input).toBeVisible();
+    await expect(page.locator(".workspace-error")).toHaveCount(0);
+    await expect.poll(() => outcomes("projects")).toEqual([503, 200]);
+    for (const resource of ["me", "conversations", "model-deployments"]) {
+      await expect.poll(() => outcomes(resource)).toEqual([200, 200]);
     }
     expect(api.mutations).toEqual([]); expect(api.unexpected).toEqual([]);
   } finally { await api.close(); }
@@ -176,8 +184,7 @@ test("terminal input, control keys, focus escape and reconnection work inside th
   });
   try {
     await page.goto(source); const draft = page.getByRole("textbox", { name: "消息输入框", exact: true }); await draft.fill("终端操作时保留的聊天草稿");
-    if (info.project.name === "mobile") await page.getByRole("button", { name: "成果", exact: true }).click();
-    else await page.locator(".workspace-panel-button").click();
+    await page.getByRole("button", { name: "打开工作区面板", exact: true }).click();
     const panel = page.locator(".computer-panel"); await panel.getByLabel("添加工作区标签", { exact: true }).first().click(); await panel.locator(".workspace-add-menu").getByRole("button", { name: "终端", exact: true }).click();
     await expect(panel.locator(".terminal-connection")).toHaveText("已连接");
     const terminal = panel.getByRole("textbox", { name: "交互式终端输入", exact: true }); await terminal.focus();
@@ -241,7 +248,7 @@ test("context list failure has a read-only retry and does not claim an empty lib
   } finally { await api.close(); }
 });
 
-test("closing a file cancels its pending auto-open without losing explicit reopen", async ({ page, context }, info) => {
+test("closing a file cancels its pending auto-open without losing explicit reopen", async ({ page, context }) => {
   const api = await fixture(context); let hold = false, waiting = false, release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   await context.route(`**/api/v1/conversations/${conversationId}/files?*`, async route => {
@@ -251,10 +258,9 @@ test("closing a file cancels its pending auto-open without losing explicit reope
   });
   try {
     await page.goto(source);
-    if (info.project.name === "mobile") await page.getByRole("button", { name: "成果", exact: true }).click();
-    else await page.locator(".workspace-panel-button").click();
-    const panel = page.locator(".computer-panel"); await panel.getByLabel("添加工作区标签", { exact: true }).first().click(); await panel.locator(".workspace-add-menu").getByRole("button", { name: "文件", exact: true }).click();
-    await panel.getByRole("treeitem", { name: /notes.txt/ }).click(); await expect(panel.locator(".file-source-scroll:visible")).toContainText("请人工验收");
+    await openWorkspaceFile(page, "notes.txt");
+    const panel = page.locator(".computer-panel");
+    await expect(panel.locator(".file-source-scroll:visible")).toContainText("请人工验收");
     await expect.poll(() => api.streamCount).toBeGreaterThan(0);
     hold = true; api.writeFile("notes.txt", "这个更新会触发一次延迟的目录同步。"); await expect.poll(() => waiting).toBe(true);
     await panel.getByRole("button", { name: "关闭 notes.txt", exact: true }).click(); await expect(panel.getByRole("tab", { name: "notes.txt", exact: true })).toHaveCount(0);

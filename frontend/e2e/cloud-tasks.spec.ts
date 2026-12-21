@@ -6,10 +6,8 @@ import { WorkspaceApi, conversationId, prompt } from "./workspace-api";
 const test=base.extend<{api:WorkspaceApi}>({api:async({context,page},runFixture)=>{const api=new WorkspaceApi(),errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await api.install(context);try{await runFixture(api);expect(api.unexpected).toEqual([]);expect(errors).toEqual([]);}finally{await context.close();await api.close();}}});
 async function start(page:Page,api:WorkspaceApi){
  await page.goto("/app/new");await page.getByLabel("邮箱",{exact:true}).fill("browser@example.test");await page.getByLabel("密码",{exact:true}).fill("fixture-password-123");await page.getByRole("button",{name:"登录",exact:true}).click();const input=page.getByRole("textbox",{name:"消息输入框",exact:true});await input.fill(prompt);await input.press("Enter");await expect(page).toHaveURL(`/app/c/${conversationId}`);await expect.poll(()=>api.streamCount).toBeGreaterThan(0);api.finish();await expect(page.getByRole("button",{name:"发送消息",exact:true})).toBeVisible();
- // Completion and verified file inventory arrive independently. Settle and
- // dismiss the generated preview before typing or opening another panel.
- await expect(page.locator(".workspace-tab-strip [role=tab]")).toHaveCount(2);
- await page.locator(".computer-panel .close-files-panel").click();
+ await expect(page.locator(".chat-message.assistant")).toBeVisible();
+ await expect(page.locator(".computer-panel[open]")).toHaveCount(0);
  return input;
 }
 const now="2026-10-15T10:00:00Z";
@@ -51,7 +49,7 @@ test("recent conversations and task status stay translated and fit the viewport 
   const t=translator(JSON.parse(readFileSync(join(process.cwd(),`src/lib/i18n/messages/${locale}.json`),"utf8")));
   await context.addCookies([{name:"lester_locale",value:locale,url:"http://127.0.0.1:13020"}]);await page.goto(`/app/c/${conversationId}`);
   await expect(page.getByRole("textbox",{name:t("消息输入框"),exact:true})).toBeVisible();
-  // Reload retains the dismissed panel as well as the verified file tabs.
+  // File inventory must not open a panel when the reader reloads.
   await expect(page.locator(".computer-panel")).toBeHidden();
   if(info.project.name==="mobile")await page.getByRole("button",{name:t("打开会话栏"),exact:true}).click();
   await page.getByRole("button",{name:t("最近会话"),exact:true}).click();

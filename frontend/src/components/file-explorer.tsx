@@ -35,6 +35,7 @@ import { useFileWorkspace, FileDownload } from "./file-workspace";
 import { readView, updateView } from "@/lib/conversation-view-state";
 import { usePreviewScroll } from "./use-preview-scroll";
 import { PublishFileButton } from "./artifact-manager";
+import { FileChanges } from "./file-changes";
 import { FileError } from "./file-error";
 import { MessageContent } from "./message-content";
 import { buildHTMLPreview } from "@/lib/html-preview";
@@ -66,7 +67,7 @@ const SourcePreview = dynamic(
 
 export function FileExplorer({ conversationId, view = "preview", filePath, active = true }: { conversationId: string; view?: "browser" | "preview"; filePath?: string; active?: boolean }) {
   const t = useT();
-  const { storageKey, directories, signature, selected: lastSelected, changes, files, loading, error, limited, open, markFileRead, panelOpen, refresh, loadDirectory, setExpanded, setReference, setPanelOpen, modes, fileRevisions, setPreviewMode: setWorkspacePreviewMode } = useFileWorkspace();
+  const { storageKey, directories, signature, running, selected: lastSelected, changes, files, loading, error, limited, open, markFileRead, panelOpen, refresh, loadDirectory, setExpanded, setReference, setPanelOpen, modes, fileRevisions, setPreviewMode: setWorkspacePreviewMode } = useFileWorkspace();
   const selected = view === "browser" ? null : filePath ? files.find(file => file.path === filePath) ?? Object.values(directories).flatMap(directory => directory.entries).find(file => !file.is_dir && file.path === filePath) ?? null : lastSelected;
   const [expanded, setTreeExpanded] = useState<Set<string>>(() => new Set(readView(storageKey).directories));
   const { triggerRef, triggerProps, toggle, isOpen: changesOpen, hide: hideChanges, render: renderChanges } = usePopover({
@@ -163,8 +164,11 @@ export function FileExplorer({ conversationId, view = "preview", filePath, activ
         <span className="file-sync-label" title={t("工具执行后同步；运行时每 5 秒、空闲时每 15 秒检查")}><T>{"自动同步"}</T></span>
         <ContentButton type="button" onClick={refresh} title={t("刷新文件")} aria-label={t("刷新文件")}><RefreshCw /></ContentButton>
       </header>
-      <div className="file-tree-scroll" role="tree" aria-label={t("文件")} ref={treeRef} onKeyDown={handleKeyDown} onFocus={handleFocus}>
-        {loading ? <div className="file-tree-status" role="status"><Spinner size="sm" shade="subtle" aria-hidden /><T>{"正在同步文件…"}</T></div> : <FileTreeItems directoryPath="" depth={0} directories={directories} expanded={expanded} selectedPath={lastSelected?.path || ""} onToggle={toggleDirectory} onSelect={selectFile} />}
+      <div className="file-tree-scroll">
+        <FileChanges key={conversationId} conversationId={conversationId} running={running} visible={active && panelOpen} onRestored={refresh} />
+        <div role="tree" aria-label={t("文件")} ref={treeRef} onKeyDown={handleKeyDown} onFocus={handleFocus}>
+          {loading ? <div className="file-tree-status" role="status"><Spinner size="sm" shade="subtle" aria-hidden /><T>{"正在同步文件…"}</T></div> : <FileTreeItems directoryPath="" depth={0} directories={directories} expanded={expanded} selectedPath={lastSelected?.path || ""} onToggle={toggleDirectory} onSelect={selectFile} />}
+        </div>
       </div>
     </section> : null}
     {error ? <FileError detail={t(error)} onRetry={refresh} /> : null}

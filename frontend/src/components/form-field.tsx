@@ -19,9 +19,9 @@ export function FormField({ label, children, className }: { label: string; child
 
 export function FormTextInput({
   label, fieldClassName, className, value, defaultValue, autoFocus, disabled, readOnly, name, type, size, autoCapitalize, autoCorrect, onChange, ...props
-}: InputProps & { label: string; fieldClassName?: string } & Pick<TextInputProps, "isLabelHidden" | "startIcon" | "hasClear" | "description">) {
+}: InputProps & { label: string; fieldClassName?: string } & Pick<TextInputProps, "isLabelHidden" | "startIcon" | "hasClear" | "description" | "status">) {
   const [localValue, setLocalValue] = useState(() => String(defaultValue ?? ""));
-  return <TextInput {...props} size={size && size < 24 ? "sm" : undefined} autoCapitalize={autoCapitalize as TextInputProps["autoCapitalize"]} hasAutoCorrect={autoCorrect ? autoCorrect === "on" : undefined} type={type as TextInputType} label={props["aria-label"] || label}
+  return <TextInput {...props} size={size && size < 24 ? "sm" : undefined} autoCapitalize={autoCapitalize as TextInputProps["autoCapitalize"]} hasAutoCorrect={autoCorrect ? autoCorrect === "on" : undefined} type={type as TextInputType} label={label} aria-label={props["aria-label"] || label || undefined}
     containerClassName={fieldClassName ?? className} htmlName={name} {...{ disabled }}
     isDisabled={disabled} isRequired={props.required} isReadOnly={readOnly} hasAutoFocus={autoFocus}
     value={value === undefined ? localValue : String(value)}
@@ -35,7 +35,7 @@ export function FormTextArea({
   label, fieldClassName, className, value, defaultValue, autoFocus, disabled, readOnly, name, maxLength, autoCapitalize, autoCorrect, spellCheck, onChange, ...props
 }: TextAreaProps & { label: string; fieldClassName?: string } & Pick<AstryxTextAreaProps, "isLabelHidden" | "description" | "status">) {
   const [localValue, setLocalValue] = useState(() => String(defaultValue ?? ""));
-  return <TextArea {...props} autoCapitalize={autoCapitalize as AstryxTextAreaProps["autoCapitalize"]} hasAutoCorrect={autoCorrect ? autoCorrect === "on" : undefined} hasSpellCheck={spellCheck == null ? undefined : spellCheck !== false && spellCheck !== "false"} label={props["aria-label"] || label}
+  return <TextArea {...props} autoCapitalize={autoCapitalize as AstryxTextAreaProps["autoCapitalize"]} hasAutoCorrect={autoCorrect ? autoCorrect === "on" : undefined} hasSpellCheck={spellCheck == null ? undefined : spellCheck !== false && spellCheck !== "false"} label={label} aria-label={props["aria-label"] || label || undefined}
     containerClassName={fieldClassName ?? className} htmlName={name} {...{ disabled }}
     isDisabled={disabled} isRequired={props.required} isReadOnly={readOnly} hasAutoFocus={autoFocus}
     htmlMaxLength={maxLength} value={value === undefined ? localValue : String(value)}

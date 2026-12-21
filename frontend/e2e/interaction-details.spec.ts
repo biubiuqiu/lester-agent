@@ -1,3 +1,4 @@
+import { openWorkspaceFile } from "./workspace-actions";
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId, prompt } from "./workspace-api";
 
@@ -125,6 +126,9 @@ test("response copying confirms real clipboard writes; quoting appends without s
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   await login(page); await start(page, api); api.finish();
   api.messages[1].content = "## 测试标题\n\n这段结论用于追问。\n\n```python\nprint('Lester')\n```";
+  await expect(page.locator(".reply-file")).toContainText("index.html");
+  await expect(page.locator(".computer-panel")).toBeHidden();
+  await page.locator(".reply-file").click();
   await expect(page.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
   await closePanel(page);
   const reply = page.locator(".chat-message.assistant");
@@ -165,9 +169,12 @@ test("response copying confirms real clipboard writes; quoting appends without s
 
 test("file updates preserve selection; reopening restores source reading position", async ({ page, api }, info) => {
   await login(page); await start(page, api); api.finish();
+  await expect(page.locator(".reply-file")).toContainText("index.html");
+  await expect(page.locator(".computer-panel")).toBeHidden();
+  await page.locator(".reply-file").click();
   await expect(page.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
   api.writeFile("notes.txt", Array.from({ length: 180 }, (_, i) => `说明 ${i + 1}`).join("\n"));
-  await page.getByRole("tab", { name: "notes.txt", exact: true }).click();
+  await openWorkspaceFile(page, "notes.txt");
   const source = page.locator(".file-source-scroll:visible [data-scroll-axis]");
   await expect(source).toContainText("说明 180");
   await source.evaluate(node => { node.scrollTop = 420; });
@@ -193,9 +200,12 @@ test("file updates preserve selection; reopening restores source reading positio
 
 test("source selection remains clickable inside modal previews and quotes the path and lines", async ({ page, api }, info) => {
   await login(page); await start(page, api); api.finish();
+  await expect(page.locator(".reply-file")).toContainText("index.html");
+  await expect(page.locator(".computer-panel")).toBeHidden();
+  await page.locator(".reply-file").click();
   await expect(page.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
   api.writeFile("notes.txt", "first line\nsecond line\nthird line");
-  await page.getByRole("tab", { name: "notes.txt", exact: true }).click();
+  await openWorkspaceFile(page, "notes.txt");
   await expect(page.locator(".file-source-scroll code")).toContainText("first line");
   if (info.project.name === "desktop") await page.getByRole("button", { name: "专注预览", exact: true }).click();
   await page.locator(".file-source-scroll code").evaluate(node => {

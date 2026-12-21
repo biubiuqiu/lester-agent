@@ -182,7 +182,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
   test(`${locale} speech administration stays localized and usable at 320px`, async ({ page, context }, info) => {
     const t = translator(locale === "zh-CN" ? {} : JSON.parse(readFileSync(join(process.cwd(), `src/lib/i18n/messages/${locale}.json`), "utf8")));
     await context.addCookies([{ name: "lester_locale", value: locale, url: origin }]);
-    await configure(context);
+    const writes = await configure(context);
     await page.setViewportSize({ width: 320, height: 760 });
     await page.goto("/admin/speech");
     await expect(page.locator("html")).toHaveAttribute("lang", locale);
@@ -195,12 +195,18 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
       await expect(service.getByRole("option", { name: t(label), exact: true })).toHaveCount(1);
     }
     await service.getByRole("option", { name: t("OpenAI 兼容接口"), exact: true }).click();
+    await expect(service).toBeHidden();
     await expect(page.locator(".speech-admin")).toContainText(t("模型和语言范围以服务商支持为准。"));
-    await expect(page.getByLabel(t("转写模型"), { exact: true })).toHaveValue("gpt-4o-transcribe");
-    await page.getByLabel(t("转写模型"), { exact: true }).fill("keep-model-name");
+    const model = page.getByLabel(t("转写模型"), { exact: true });
+    await expect(model).toHaveValue("gpt-4o-transcribe");
+    await model.click();
+    await model.fill("keep-model-name");
+    await expect(model).toHaveValue("keep-model-name");
     await page.getByRole("button", { name: t("保存"), exact: true }).click();
     await expect(page.getByRole("status")).toContainText(t("语音配置已保存；实际可用性需通过录音验证。"));
-    await expect(page.getByLabel(t("转写模型"), { exact: true })).toHaveValue("keep-model-name");
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({ model_id: "keep-model-name", provider: "openai" });
+    await expect(model).toHaveValue("keep-model-name");
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)).toBe(false);
     await expect(page.locator("nextjs-portal")).toHaveCount(0);
     await page.screenshot({ path: info.outputPath(`${locale}-speech-admin.png`) });

@@ -33,7 +33,7 @@ test("admin reads distinguish errors from empty data and retry cannot repeat a c
     release!(); hold = undefined;
     await expect(page.getByRole("button", { name: t("编辑 {0}", [self.display_name]), exact: true })).toBeVisible();
     await page.getByRole("button", { name: t("新增人员"), exact: true }).click();
-    const dialog = page.locator(".admin-dialog[open]");
+    const dialog = page.getByRole("dialog", { name: t("新增人员"), exact: true });
     await dialog.getByLabel(t("姓名"), { exact: true }).fill("Alex");
     await dialog.getByLabel(t("邮箱"), { exact: true }).fill("alex@example.test");
     await dialog.getByLabel(t("初始密码"), { exact: true }).fill("fixture-password-123");
@@ -45,8 +45,9 @@ test("admin reads distinguish errors from empty data and retry cannot repeat a c
     await expect(page.getByRole("button", { name: t("编辑 {0}", ["Alex"]), exact: true })).toBeVisible();
     expect(posts).toBe(1);
     await page.getByRole("button", { name: t("编辑 {0}", [self.display_name]), exact: true }).click();
-    await expect(dialog.getByRole("combobox", { name: t("角色"), exact: true })).toBeDisabled();
-    await expect(dialog.getByRole("checkbox", { name: t("停用此账号"), exact: true })).toBeDisabled();
+    const editor = page.getByRole("dialog", { name: t("编辑人员"), exact: true });
+    await expect(editor.getByRole("combobox", { name: t("角色"), exact: true })).toBeDisabled();
+    await expect(editor.getByRole("checkbox", { name: t("停用此账号"), exact: true })).toBeDisabled();
     await page.keyboard.press("Escape");
     await page.screenshot({ path: info.outputPath("admin-read-recovery-and-translated-save.png") });
     expect(api.mutations).toEqual([]);

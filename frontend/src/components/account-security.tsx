@@ -91,7 +91,7 @@ export function AccountSecurity({ profile, unsaved, onPasswordSet, onProviderAva
         <FormTextInput ref={confirmationInput} fieldClassName="field" label={t("确认新密码")}
           value={confirmation} onChange={event => setConfirmation(event.target.value)}
           type="password" autoComplete="new-password" required disabled={Boolean(action) || !profile}
-          aria-invalid={mismatch || undefined} aria-describedby={mismatch ? mismatchId : undefined} />
+          status={mismatch ? { type: "error" } : undefined} aria-describedby={mismatch ? mismatchId : undefined} />
         {mismatch && <div id={mismatchId}><Banner status="error" role="alert" title={t("两次输入的密码不一致")} /></div>}
         <p className="profile-help"><T>{"至少 10 个字符。第三方登录账号设置密码后，也可以使用账号邮箱登录。"}</T></p>
         <ActionButton label={action === "password" ? t("保存中…") : t("保存密码")} variant="primary" isDisabled={Boolean(action) || !profile} type="submit" />

@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { T, useT } from "@/components/i18n";
+import { T, useI18n, useT } from "@/components/i18n";
 import { ProductGlyph, type ProductGlyphKind } from "./product-glyph";
 import { ChevronRight, CircleX, Square } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -121,7 +121,7 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
 // Leave the disclosure mounted while text arrives. Only build potentially
 // large command inputs and intermediate Markdown when the reader opens it.
 function ToolProgress({ steps: history, duration, writing }: { steps: NarrativeItem[]; duration?: string; writing: boolean }) {
-  const t = useT();
+  const { t, hasMessage } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const last = history.findLast(item => item.kind === "tool")?.activity;
   const description = last?.events.find(event => event.type === "COMMAND_STARTED")?.payload.description
@@ -139,16 +139,24 @@ function ToolProgress({ steps: history, duration, writing }: { steps: NarrativeI
     const args = commandResult(input);
     const command = activity.events.find(event => event.type === "COMMAND_STARTED");
     const description = command?.payload.description ?? args?.description;
+    const inputDetail = <CodeBlock code={args ? JSON.stringify(args, null, 2) : String(input ?? "{}")} title={t("调用输入")} language="json" width="100%" maxHeight={280} size="sm" />;
+    if (activity.status === "unknown" || activity.status === "cancelled" || (activity.status === "running" && duration)) {
+      const unresolved = activity.status === "running" ? { ...activity, status: "unknown" as const } : activity;
+      steps.push(<UnsettledToolCall key={activity.id} activity={unresolved} inputDetail={inputDetail} />);
+      continue;
+    }
+    const reason = activity.events.find(event => event.type === "TOOL_FAILED")?.payload.error;
+    const knownError = typeof reason === "string" && hasMessage(reason) ? t(reason) : undefined;
     const call: ChatToolCallItem = {
       key: String(activity.id),
       name: activity.tool === "register_deliverable" ? t("整理交付文件") : activity.tool,
       stats: toolGlyph(activity.tool, args),
       target: activity.tool === "register_deliverable" && typeof args?.entry_path === "string"
         ? args.entry_path : typeof description === "string" && description.trim() ? description.trim() : undefined,
-      status: activity.status === "failed" ? "error" : activity.status === "running" && !duration ? "running" : "complete",
-      resultDetail: <CodeBlock code={args ? JSON.stringify(args, null, 2) : String(input ?? "{}")} title={t("调用输入")} language="json" width="100%" maxHeight={280} size="sm" />,
+      status: activity.status === "failed" ? "error" : activity.status === "running" ? "running" : "complete",
+      resultDetail: <>{knownError && <p className="tool-call-error">{knownError}</p>}{inputDetail}</>,
     };
-    steps.push(<ChatToolCalls key={activity.id} calls={[call]} />);
+    steps.push(<ChatToolCalls className={`tool-activity ${activity.status}`} key={activity.id} calls={[call]} />);
   }
   return <details className="tool-progress-note" onToggle={event => setExpanded(event.currentTarget.open)}>
     <summary data-active={!duration && !writing || undefined}>
@@ -202,15 +210,15 @@ function toolCall(activity: ToolActivity, t: ReturnType<typeof useT>): ChatToolC
   };
 }
 
-function UnsettledToolCall({ activity }: { activity: ToolActivity }) {
+function UnsettledToolCall({ activity, inputDetail }: { activity: ToolActivity; inputDetail?: React.ReactElement }) {
   const t = useT();
-  const details = activityDetails(activity, t);
+  const details = inputDetail ? [] : activityDetails(activity, t);
   const label = activityLabel(activity, t);
   const badge = <Badge label={t(activity.status === "cancelled" ? "已停止" : "待确认")} variant={activity.status === "cancelled" ? "neutral" : "warning"} />;
   const className = `tool-activity ${activity.status}`;
-  if (!details.length) return <ChatSystemMessage className={className}>{label} {badge}</ChatSystemMessage>;
+  if (!inputDetail && !details.length) return <ChatSystemMessage className={className}>{label} {badge}</ChatSystemMessage>;
   return <Collapsible className={className} trigger={<span className="tool-activity-label">{label} {badge}</span>} defaultIsOpen={false}>
-    <ToolDetails details={details} />
+    {inputDetail ?? <ToolDetails details={details} />}
   </Collapsible>;
 }
 

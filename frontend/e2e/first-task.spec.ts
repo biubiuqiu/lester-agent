@@ -1,3 +1,4 @@
+import { openWorkspaceFile } from "./workspace-actions";
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId, prompt } from "./workspace-api";
 
@@ -82,6 +83,10 @@ test("login, explicit first task, live file tabs and independent HTML preview", 
   expect(taskMutations[1].body).toEqual({ content: prompt, permission_mode: "full", context_ids: [], attachment_ids: [], submission_id: expect.stringMatching(/^[0-9a-f-]{36}$/) });
   await expect.poll(() => api.streamCount).toBeGreaterThan(0);
   api.finish();
+  await expect(page.locator(".reply-file")).toContainText("index.html");
+  await expect(page.locator(".computer-panel")).toBeHidden();
+  await openWorkspaceFile(page, "notes.txt");
+  await openWorkspaceFile(page, "index.html");
   const tabs = page.getByRole("tablist", { name: "工作区标签" });
   await expect(tabs.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
   await expect(tabs.getByRole("tab", { name: "notes.txt", exact: true })).toBeVisible();

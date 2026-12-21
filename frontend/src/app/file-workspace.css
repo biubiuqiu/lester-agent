@@ -5,6 +5,9 @@
 .file-tree-pane, .file-tree-pane.has-preview { flex: 0 1 auto; height: auto; min-height: 0; max-height: min(28vh, 250px); background: var(--workspace-surface, var(--lester-color-surface-subtle)); }
 .file-tree-pane.collapsed { flex: 0 0 auto; height: auto; }
 .file-tree-scroll { padding: 0 8px 8px; }
+.file-tree-scroll .file-changes { margin-block: 0 var(--spacing-1); }
+.file-tree-scroll .file-changes .astryx-collapsible-trigger { margin: 0; border: none; background: transparent; text-align: start; }
+.file-tree-scroll .file-change-panes { grid-template-columns: minmax(0, 1fr); }
 .file-tree-row { height: 34px; border-radius: 6px; padding-right: 8px; }
 .file-tree-name { font-size: 13px; }
 .file-tree-row small { color: var(--lester-color-text-muted); font-size: 11px; }

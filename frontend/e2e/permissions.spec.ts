@@ -1,4 +1,3 @@
-import { openConversationRecords } from "./conversation-controls";
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId } from "./workspace-api";
 const prefix = `/api/v1/conversations/${conversationId}/permissions`;
@@ -22,19 +21,26 @@ test("permission approval attaches above the input, confirms a lost receipt once
  await context.route(`**${prefix}`,r=>r.fulfill({json:{permissions:[permission]}}));
  await context.route(`**${prefix}/${id}/respond`,r=>{responses++;expect(r.request().postDataJSON()).toEqual({request_digest:permission.request_digest,decision:"once"});return r.fulfill({status:503,json:{error:"sample lost receipt"}});});
  await context.route(`**${prefix}/${id}`,r=>r.fulfill({json:{...permission,status:"approved",decision:"once"}}));
- await signIn(page);const input=await send(page);await expect(page.getByRole("button",{name:"允许一次",exact:true})).toBeVisible();await expect.poll(()=>api.streamCount).toBeGreaterThan(0);api.permissionEvent("PERMISSION_REQUESTED",{permission_id:id,tool:"write"});await expect(page.getByText("需要你的确认",{exact:true})).toBeVisible();await input.fill("审批时保留的补充草稿");
+ await signIn(page);
+ await page.getByRole("button", { name: "权限设置", exact: true }).click();
+ await page.getByRole("menuitem", { name: /默认权限/ }).click();
+ const input=await send(page);await expect(page.getByRole("button",{name:"允许一次",exact:true})).toBeVisible();await expect.poll(()=>api.streamCount).toBeGreaterThan(0);api.permissionEvent("PERMISSION_REQUESTED",{permission_id:id,tool:"write"});await expect(page.locator(".permission-card header")).toContainText("修改文件");await input.fill("审批时保留的补充草稿");
  await expect(page.locator(".composer-dock .permission-card")).toContainText("index.html");await expect(page.locator(".thread .permission-card")).toHaveCount(0);
  await expect.poll(async()=>{const b=await input.boundingBox();return b&&b.y+b.height<=page.viewportSize()!.height;}).toBe(true);
  await page.screenshot({path:info.outputPath("permission-approval.png")});
  await page.getByRole("button",{name:"允许一次",exact:true}).click();await expect(page.locator(".permission-card")).toHaveCount(0);await expect(input).toHaveText("审批时保留的补充草稿");expect(responses).toBe(1);
- await openConversationRecords(page); await page.locator(".permission-history > button").click();await expect(page.locator(".permission-history")).toContainText("已允许");
+ await expect(page.locator(".permission-history, .conversation-records")).toHaveCount(0);
+ await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
  api.finish();await expect(input).toHaveText("审批时保留的补充草稿");
 });
 test("command approval offers no task-wide grant, and rejection never sends the composer draft",async({context,page,api},info)=>{
  let denied=false;
  await context.route(`**${prefix}`,r=>r.fulfill({json:{permissions:[{...permission,tool:"bash",allow_run:false,summary:{command:"rm temporary.txt"},status:denied?"rejected":"pending",...(denied?{decision:"reject"}:{})}]}}));
  await context.route(`**${prefix}/${id}/respond`,r=>{expect(r.request().postDataJSON().decision).toBe("reject");denied=true;return r.fulfill({json:{...permission,tool:"bash",status:"rejected",decision:"reject",allow_run:false,summary:{command:"rm temporary.txt"}}});});
- await signIn(page);const input=await send(page);await input.fill("未发送的草稿");await expect(page.locator(".permission-card")).toContainText("rm temporary.txt");await expect(page.getByRole("button",{name:"本次任务允许此类操作",exact:true})).toHaveCount(0);
+ await signIn(page);
+ await page.getByRole("button", { name: "权限设置", exact: true }).click();
+ await page.getByRole("menuitem", { name: /默认权限/ }).click();
+ const input=await send(page);await input.fill("未发送的草稿");await expect(page.locator(".permission-card")).toContainText("rm temporary.txt");await expect(page.getByRole("button",{name:"本次任务允许此类操作",exact:true})).toHaveCount(0);
  await page.screenshot({path:info.outputPath("permission-command.png")});await page.getByRole("button",{name:"拒绝",exact:true}).click();await expect(page.locator(".permission-card")).toHaveCount(0);await expect(input).toHaveText("未发送的草稿");expect(api.mutations.filter(item=>item.path.endsWith("/messages"))).toHaveLength(1);
 });
 
@@ -45,7 +51,10 @@ test("queued tasks show their captured permissions after the selector changes",a
   if(route.request().method()==="GET")return route.fulfill({json:{inputs:accepted?[accepted]:[]}});
   const request=route.request().postDataJSON();expect(request.permission_mode).toBe("full");accepted={id:request.id,after_run_id:request.run_id,kind:"next",status:"queued",revision:1,content:request.content,request,accepted_order:1};return route.fulfill({status:202,json:accepted});
  });
- await signIn(page);const input=await send(page);await page.getByRole("button",{name:"权限设置",exact:true}).click();await page.getByRole("menu",{name:"权限设置",exact:true}).getByRole("menuitem",{name:/完全访问权限/}).click();
+ await signIn(page);
+ await page.getByRole("button", { name: "权限设置", exact: true }).click();
+ await page.getByRole("menuitem", { name: /默认权限/ }).click();
+ const input=await send(page);await page.getByRole("button",{name:"权限设置",exact:true}).click();await page.getByRole("menu",{name:"权限设置",exact:true}).getByRole("menuitem",{name:/完全访问权限/}).click();
  await input.fill("接下来的任务");await input.press("Enter");await expect(page.locator(".composer-queue-item")).toHaveCount(1);
  await page.getByRole("button",{name:"权限设置",exact:true}).click();await page.getByRole("menu",{name:"权限设置",exact:true}).getByRole("menuitem",{name:/自动审批/}).click();
  await page.locator(".queue-message > button").click();await expect(page.locator(".queue-permission")).toContainText("完全访问权限");expect(api.mutations.filter(item=>item.path.endsWith("/messages"))).toHaveLength(1);

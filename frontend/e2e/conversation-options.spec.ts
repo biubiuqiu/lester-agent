@@ -1,3 +1,4 @@
+import { openWorkspaceFile } from "./workspace-actions";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "@playwright/test";
@@ -7,11 +8,12 @@ import { WorkspaceApi, conversationId, prompt } from "./workspace-api";
 for (const locale of ["zh-CN", "fr"] as const) {
   test.describe(locale, () => {
     test.use({ locale });
-    test("conversation options float without moving the header or preview", async ({ page, context }, info) => {
+    test("model options fit without moving the header and explicit previews preserve drafts", async ({ page, context }, info) => {
       const t = translator(locale === "zh-CN" ? {} : JSON.parse(readFileSync(join(process.cwd(), `src/lib/i18n/messages/${locale}.json`), "utf8")));
       const api = new WorkspaceApi();
       api.modelName = "deepseek-v4-flash-vision-exp-long-provider-name";
       await api.install(context);
+      await context.addCookies([{ name: "lester_locale", value: locale, url: "http://127.0.0.1:13020" }]);
       const errors: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
       try {
@@ -28,83 +30,49 @@ for (const locale of ["zh-CN", "fr"] as const) {
         await expect(page.getByRole("button", { name: t("停止生成"), exact: true })).toBeVisible();
         await expect.poll(() => api.streamCount).toBeGreaterThan(0);
         api.finish();
+        await expect(page.locator(".chat-message.assistant")).toBeVisible();
         const panel = page.locator(".computer-panel");
-        await expect(panel.locator('iframe[title="index.html preview"]')).toBeVisible();
         const compact = info.project.name === "mobile";
-        if (compact) {
-          await panel.getByRole("button", { name: t("返回对话"), exact: true }).click();
-          await page.setViewportSize({ width: 320, height: 839 });
-        } else await page.setViewportSize({ width: 1100, height: 960 });
+        await page.setViewportSize(compact ? { width: 320, height: 839 } : { width: 1100, height: 960 });
         await composer.fill("保留正在写的草稿");
+        const mutations = api.mutations.length;
+        const header = page.locator(".session-toolbar");
+        const workspace = header.locator(".workspace-panel-button");
+        await expect(workspace).toHaveAttribute("aria-expanded", "false");
+        await expect(workspace).toHaveAccessibleName(t("打开工作区面板"));
+        await expect(panel).toBeHidden();
+        const trigger = page.locator(".composer-model-picker [role=combobox]");
+        await expect(trigger).toBeEnabled();
         await page.locator(".workspace-shell").evaluate(async element => {
           await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {})));
         });
-        const header = page.locator(".session-toolbar");
         const before = (await header.boundingBox())!;
-        await expect(header.getByText(/^Lester ·/)).toBeVisible();
-        if (!compact) {
-          await expect(header.getByRole("button", { name: t("打开工作区面板"), exact: true })).toBeVisible();
-          await expect(header.getByRole("button", { name: t("成果"), exact: true })).toHaveCount(0);
-          await expect(header.getByRole("button", { name: t("文件"), exact: true })).toHaveCount(0);
-        }
-        const previewBefore = compact ? null : await panel.boundingBox();
-        const trigger = page.getByRole("button", { name: t("更多会话选项"), exact: true });
-        const popup = page.getByRole("dialog", { name: t("更多会话选项"), exact: true });
+        await trigger.click();
+        const popup = page.getByRole("listbox");
+        await expect(popup.getByRole("option", { name: api.modelName })).toBeVisible();
+        await expect(trigger).toHaveAttribute("aria-expanded", "true");
+        await expect.poll(() => popup.evaluate(element => {
+          const rect = element.getBoundingClientRect();
+          return rect.left >= 0 && rect.right <= innerWidth + 1 && rect.top >= 0 && rect.bottom <= innerHeight + 1;
+        })).toBe(true);
+        expect(await header.boundingBox()).toEqual(before);
+        await page.screenshot({ path: info.outputPath("options-open.png") });
+        await page.keyboard.press("Escape");
+        await expect(popup).toBeHidden();
+        await expect(trigger).toBeFocused();
         await trigger.click();
         await expect(popup).toBeVisible();
-        await popup.evaluate(async element => { await Promise.all(element.getAnimations().map(animation => animation.finished.catch(() => {}))); });
-        await expect(trigger).toHaveAttribute("aria-expanded", "true");
-        const select = popup.getByRole("combobox", { name: t("切换模型"), exact: true });
-        await expect(select).toBeFocused();
-        const bounds = (await popup.boundingBox())!;
-        expect(bounds.x).toBeGreaterThanOrEqual(7);
-        expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize()!.width - 7);
-        const anchor = (await trigger.boundingBox())!;
-        expect(bounds.y).toBeGreaterThanOrEqual(anchor.y + anchor.height - 2);
-        // Session tools must be visible without scrolling through project/help
-        // links, including long translations on narrow screens.
-        for (const label of ["会话回顾", "上下文概览", "显示执行过程"]) {
-          const action = popup.getByRole("button", { name: t(label), exact: true });
-          await expect(action).toBeVisible();
-          const actionBounds = (await action.boundingBox())!;
-          expect(actionBounds.y).toBeGreaterThanOrEqual(bounds.y);
-          expect(actionBounds.y + actionBounds.height).toBeLessThanOrEqual(bounds.y + bounds.height);
-        }
-        const after = (await header.boundingBox())!;
-        expect(after).toEqual(before);
-        if (previewBefore) expect(await panel.boundingBox()).toEqual(previewBefore);
-        expect(await popup.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-        await expect(popup.getByRole("link", { name: t("项目工作台"), exact: true })).toHaveAttribute("href", "/app/p/fixture-project/overview");
-        await expect(popup.getByRole("link", { name: t("管理已发布站点"), exact: true })).toBeVisible();
-        for (const link of await popup.getByRole("link").all()) expect(await link.evaluate(element => getComputedStyle(element).textDecorationLine)).toBe("none");
-        await page.screenshot({ path: info.outputPath("options-open.png") });
-        await select.press("Escape");
-        await expect(popup).toHaveCount(0);
-        await expect(trigger).toBeFocused();
-        await trigger.click();
         await composer.click();
-        await expect(popup).toHaveCount(0);
+        await expect(popup).toBeHidden();
         await expect(composer).toHaveText("保留正在写的草稿");
-        await trigger.click();
-        await popup.getByRole("combobox", { name: t("切换模型"), exact: true }).selectOption("fixture-model");
-        await expect(popup).toHaveCount(0);
-        await expect.poll(() => api.mutations.filter(item => item.path === `/api/v1/conversations/${conversationId}`).length).toBe(1);
-        await trigger.click();
-        await popup.getByRole("button", { name: t("新手引导"), exact: true }).click();
-        await expect(popup).toHaveCount(0);
-        await expect(page.locator(".guide-dialog")).toBeVisible();
-        await page.getByRole("button", { name: t("关闭新手引导"), exact: true }).click();
-        await expect(trigger).toBeFocused();
-        await trigger.click();
-        await popup.getByRole("button", { name: t("查看会话文件"), exact: true }).click();
-        await expect(popup).toHaveCount(0);
-        await expect(panel).toBeVisible();
-        await expect(panel.getByRole("tab", { name: t("文件"), exact: true })).toHaveAttribute("aria-selected", "true");
-        await expect(panel.getByRole("tabpanel", { name: t("文件"), exact: true })).toBeVisible();
-        await expect(panel.getByRole("treeitem", { name: /^index\.html\b/ })).toBeVisible();
-        await panel.getByRole("tab", { name: "index.html", exact: true }).click();
-        await expect(panel.getByRole("tab", { name: "index.html", exact: true })).toHaveAttribute("aria-selected", "true");
-        await expect(panel.locator('iframe[title="index.html preview"]')).toBeVisible();
+        await openWorkspaceFile(page, "index.html");
+        const frame = panel.locator('iframe[title="index.html preview"]');
+        await expect(frame).toBeVisible();
+        await expect(frame).toHaveAttribute("sandbox", "allow-scripts");
+        await panel.locator(".close-files-panel").click();
+        await expect(workspace).toHaveAttribute("aria-expanded", "false");
+        await expect(composer).toHaveText("保留正在写的草稿");
+        expect(api.mutations).toHaveLength(mutations);
         expect(api.unexpected).toEqual([]);
         expect(errors).toEqual([]);
         expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

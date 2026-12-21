@@ -133,12 +133,18 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"]) {
     await context.route(`**/api/v1/conversations/${conversationId}/events/history`, route => route.fulfill({ json: { events } }));
     await page.setViewportSize({ width: 320, height: 760 });
     await page.goto(`/app/c/${conversationId}`);
-    const failures = page.locator(".conversation-stream .tool-activity.failed");
-    await expect(failures).toHaveCount(workflowErrors.length);
+    const progress = page.locator(".conversation-stream .tool-progress-note");
+    await expect(progress).not.toHaveAttribute("open");
+    await progress.locator("summary").click();
+    const calls = progress.locator(".tool-progress-list .tool-activity.failed");
+    await expect(calls).toHaveCount(workflowErrors.length);
     for (let index = 0; index < workflowErrors.length; index++) {
-      const failure = failures.nth(index);
-      await failure.getByRole("button").click();
-      await expect(failure.locator(".astryx-code-block")).toContainText(dictionary[workflowErrors[index]]);
+      const call = calls.nth(index);
+      const details = call.locator("[aria-expanded]").first();
+      await expect(details).toHaveAttribute("aria-expanded", "false");
+      await details.click();
+      await expect(call.locator(".tool-call-error")).toHaveText(dictionary[workflowErrors[index]]);
+      await expect(call.locator(".astryx-code-block")).toContainText("{}");
     }
     await expect(page.locator(".chat-message.user")).toContainText(`保留原文：${workflowErrors[0]}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

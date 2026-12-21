@@ -342,8 +342,8 @@ test("native created-Agent configuration stays reachable and keeps unsaved edits
   else await page.locator(".session-toolbar").getByRole("button", { name: "智能体", exact: true }).click();
   await expect(tabs(page).getByRole("tab", { name: "智能体", exact: true })).toHaveAttribute("aria-selected", "true");
   await expect(panel(page).locator(".designer-agent-panel")).toBeVisible();
-  await expect(panel(page).getByRole("textbox", { name: "名称", exact: true })).toHaveValue("原生端配置回归");
-  const prompt = panel(page).getByRole("textbox", { name: "系统提示词", exact: true }); await expect(prompt).toHaveValue("这是已保存的 Agent 提示词。");
+  await expect(panel(page).locator(".designer-agent-panel").getByRole("textbox", { name: /^名称/ })).toHaveValue("原生端配置回归");
+  const prompt = panel(page).locator(".designer-prompt").getByRole("textbox", { name: /^系统提示词/ }); await expect(prompt).toHaveValue("这是已保存的 Agent 提示词。");
   await prompt.fill("切换标签期间保留尚未保存的配置。");
   await add(page, "文件"); await add(page, "智能体");
   await expect(tabs(page).getByRole("tab", { name: "智能体", exact: true })).toHaveCount(1);

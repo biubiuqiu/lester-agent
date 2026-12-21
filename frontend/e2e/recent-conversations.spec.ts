@@ -94,6 +94,10 @@ test("project renames and conversation moves immediately update recent project l
   let panel = await openRecent(page, false);
   await expect(panel.dialog.getByRole("button", { name: /整理季度报告/ }).locator("small")).toHaveText("Lester 产品设计");
   await page.keyboard.press("Escape");
+  await expect(panel.dialog).toBeHidden();
+  if (info.project.name === "desktop") {
+    await page.locator(".rail-project-tree").getByText("整理季度报告", { exact: true }).hover();
+  }
   await page.getByRole("button", { name: "会话 整理季度报告 的操作", exact: true }).click();
   await page.getByRole("combobox", { name: "移动会话 整理季度报告", exact: true }).selectOption("fixture-project");
   panel = await openRecent(page, false);

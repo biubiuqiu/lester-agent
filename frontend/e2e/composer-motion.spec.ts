@@ -10,6 +10,13 @@ const test = base.extend<{ api: WorkspaceApi }>({
   },
 });
 
+async function checkComposerFocus(page: Page) {
+  const composer = page.locator(".session-chat").getByRole("textbox", { name: "消息输入框", exact: true });
+  await expect(composer).toBeEditable();
+  if (test.info().project.use.hasTouch) await expect(composer).not.toBeFocused();
+  else await expect(composer).toBeFocused();
+}
+
 async function home(page: Page) {
   await page.goto("/app/new");
   await page.getByLabel("邮箱", { exact: true }).fill("browser@example.test");
@@ -56,7 +63,7 @@ test("reduced motion skips travel and snapshots while preserving the first task"
     expect(await page.locator(".new-chat-composer .compose-box").evaluate(element => element.getAnimations().length)).toBe(0);
     release();
     await expect(page).toHaveURL(`/app/c/${conversationId}`);
-    await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toBeFocused();
+    await checkComposerFocus(page);
     await expect(page.locator(".composer-motion-ghost")).toHaveCount(0);
     expect(await page.locator(".session-chat .astryx-chat-composer").evaluate(element => element.getAnimations().length)).toBe(0);
     expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
@@ -71,7 +78,7 @@ test("an unavailable animation engine cannot misreport or repeat a confirmed sen
   await page.getByRole("textbox", { name: "消息输入框", exact: true }).press("Enter");
   await expect(page).toHaveURL(`/app/c/${conversationId}`);
   await expect(page.locator(".session-chat")).toContainText(prompt);
-  await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toBeFocused();
+  await checkComposerFocus(page);
   await expect(page.locator(".composer-motion-ghost")).toHaveCount(0);
   await expect(page.locator(".compose-error")).toHaveCount(0);
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);

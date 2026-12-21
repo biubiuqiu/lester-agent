@@ -1,3 +1,4 @@
+import { openWorkspaceFile } from "./workspace-actions";
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId, prompt } from "./workspace-api";
 
@@ -29,13 +30,7 @@ async function finish(page: Page, api: WorkspaceApi) {
   api.finish();
   await expect(page.getByRole("button", { name: "停止生成", exact: true })).toHaveCount(0);
   await expect(page.locator(".chat-message.assistant")).toBeVisible();
-  // File inventory is a separate asynchronous receipt from run completion.
-  // Wait for the actual auto-open before closing it, so a late mobile modal
-  // cannot cover the next model-menu interaction.
-  await expect(page.locator(".workspace-tab-strip [role=tab]")).toHaveCount(2);
-  const close = page.locator(".computer-panel .close-files-panel");
-  await expect(close).toBeVisible();
-  await close.click();
+  await expect(page.locator(".computer-panel[open]")).toHaveCount(0);
 }
 
 test("accepted send survives a failed refresh without restoring its draft or losing Stop", async ({ page, context, api }, info) => {
@@ -82,7 +77,7 @@ test("a confirmed stop keeps stopping when the subsequent read fails", async ({ 
   await page.getByRole("button", { name: "停止生成", exact: true }).click();
   await expect(page.locator(".workspace-error")).toContainText("停止请求已受理");
   await expect(page.getByRole("button", { name: "正在停止任务", exact: true })).toBeDisabled();
-  await expect(page.getByRole("toolbar", { name: "会话", exact: true })).toContainText("正在停止");
+  await expect(page.locator(".composer-status")).toHaveText("正在安全停止当前任务…");
   expect(stops).toBe(1);
   await page.screenshot({ path: info.outputPath("accepted-stop-sync-error.png") });
   await page.getByRole("button", { name: "重新同步状态", exact: true }).click();
@@ -97,11 +92,9 @@ test("model changes serialize, stay disabled during a run and preserve drafts on
     { id: "other-model", name: "另一个模型", is_default: false, enabled: true },
   ] } }));
   await start(page, api);
-  await page.getByRole("button", { name: "更多会话选项", exact: true }).click();
-  let select = page.getByRole("combobox", { name: "切换模型", exact: true });
+  const select = page.locator(".composer-model-picker [role=combobox]");
   await expect(select).toBeDisabled();
-  await expect(page.locator(".conversation-options-popover")).toContainText("当前任务结束后可切换模型");
-  await page.getByRole("button", { name: "更多会话选项", exact: true }).press("Escape");
+  await expect(select).toContainText("模拟模型");
   await finish(page, api);
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill("保留模型切换期间的草稿");
@@ -113,28 +106,24 @@ test("model changes serialize, stay disabled during a run and preserve drafts on
     if (patches === 1) { await pending; return route.fallback(); }
     return route.fulfill({ status: 503, json: { error: "fixture model save failed" } });
   });
-  await page.getByRole("button", { name: "更多会话选项", exact: true }).click();
-  select = page.getByRole("combobox", { name: "切换模型", exact: true });
-  await select.selectOption("other-model");
-  await expect.poll(() => patches).toBe(1);
-  await page.getByRole("button", { name: "更多会话选项", exact: true }).click();
-  select = page.getByRole("combobox", { name: "切换模型", exact: true });
-  await expect(select).toBeDisabled();
-  await expect(page.getByRole("button", { name: "发送消息", exact: true })).toBeDisabled();
-  // A stale change callback cannot bypass the pending guard or create an out-of-order save.
-  await select.evaluate((node: HTMLSelectElement) => { node.value = "fixture-model"; node.dispatchEvent(new Event("change", { bubbles: true })); });
-  expect(patches).toBe(1);
-  release();
-  await page.getByRole("button", { name: "更多会话选项", exact: true }).click();
-  select = page.getByRole("combobox", { name: "切换模型", exact: true });
+  await select.click();
+  await page.getByRole("option", { name: "另一个模型", exact: true }).click();
+  try {
+    await expect.poll(() => patches).toBe(1);
+    await expect(select).toBeDisabled();
+    await expect(page.getByRole("button", { name: "发送消息", exact: true })).toBeDisabled();
+    await select.dispatchEvent("click");
+    await expect(page.getByRole("option", { name: "模拟模型", exact: true })).toHaveCount(0);
+    expect(patches).toBe(1);
+  } finally { release(); }
   await expect(select).toBeEnabled();
-  await expect(select).toHaveValue("other-model");
+  await expect(select).toContainText("另一个模型");
   expect(api.conversation?.model_deployment_id).toBe("other-model");
-  await select.selectOption("fixture-model");
-  await expect(page.locator(".workspace-error")).toHaveText("fixture model save failed");
+  await select.click();
+  await page.getByRole("option", { name: "模拟模型", exact: true }).click();
+  await expect(page.locator(".workspace-error")).toContainText("fixture model save failed");
   await expect(input).toHaveText("保留模型切换期间的草稿");
-  await page.getByRole("button", { name: "更多会话选项", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "切换模型", exact: true })).toHaveValue("other-model");
+  await expect(select).toContainText("另一个模型");
   expect(patches).toBe(2);
 });
 
@@ -216,8 +205,12 @@ test("file completion events replay after a disconnected conversation stream", a
     api.writeFile("replay.html", "<!doctype html><h1>事件回放产物</h1>");
     release();
     await expect.poll(() => api.streamCount).toBeGreaterThan(0);
+    await expect(page.locator(".chat-message.assistant")).toBeVisible();
+    await expect(page.locator(".computer-panel[open]")).toHaveCount(0);
+    await openWorkspaceFile(page, "replay.html");
     const tabs = page.getByRole("tablist", { name: "工作区标签", exact: true });
     await expect(tabs.getByRole("tab", { name: "replay.html", exact: true })).toBeVisible();
+    await page.locator(".computer-panel .close-files-panel").click();
     await expect(page.getByRole("button", { name: "停止生成", exact: true })).toHaveCount(0);
     await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("事件回放期间保留的草稿");
     await page.screenshot({ path: info.outputPath("replayed-files.png") });

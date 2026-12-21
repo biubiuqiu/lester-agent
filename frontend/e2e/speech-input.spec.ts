@@ -1,3 +1,4 @@
+import { openSettings, selectModels, closeSettings } from "./settings-actions";
 import { launchAssistant } from "./assistant-entry";
 import { test as base, expect, type BrowserContext, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId } from "./workspace-api";
@@ -146,18 +147,19 @@ test("cancel and backgrounding stop microphone tracks without uploading or disca
   expect(posts).toBe(0); expect(api.mutations).toEqual([]);
 });
 
-test("navigation rejects a late microphone permission result and retains the original task draft", async ({ page, context, api }) => {
+test("opening model settings rejects a late microphone permission result and retains the original task draft", async ({ page, context, api }) => {
   await media(context, "hold"); await capabilities(context);
   await page.goto("/app/new");
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill("不应丢失的任务草稿");
   await page.getByRole("button", { name: "语音输入", exact: true }).click();
   await expect(page.getByText("正在请求麦克风…", { exact: true })).toBeVisible();
-  await accountMenu(page); await page.getByRole("menuitem", { name: "模型", exact: true }).click();
-  await expect(page).toHaveURL(/\/app\/settings\/models/);
+  await openSettings(page);
+  await selectModels(page, "模型");
+  await expect(page).toHaveURL("/app/new");
   await page.evaluate(() => (window as unknown as VoiceWindow).__voiceMedia.release());
   await expect.poll(() => page.evaluate(() => (window as unknown as VoiceWindow).__voiceMedia.stopped)).toBe(1);
-  await page.getByRole("link", { name: "返回工作区", exact: true }).first().click();
+  await closeSettings(page, "关闭");
   await expect(input).toHaveText("不应丢失的任务草稿");
   expect(api.mutations).toEqual([]);
 });

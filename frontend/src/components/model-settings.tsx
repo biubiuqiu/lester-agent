@@ -296,7 +296,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
         <form key={`deployment-${deploymentRevision}`} className="model-setup-form" onSubmit={addDeployment} hidden={loading || (!admin && step !== "model")} aria-label={t("添加模型")} aria-busy={busy === "deployment"}>
           <Card padding={5}><FormLayout>
             <Heading level={2}><T>{"添加模型"}</T></Heading>
-            <Selector label={t("连接")} htmlName="connection" isRequired presentation="adaptive"
+            <Selector label={t("连接")} aria-label={t("连接")} htmlName="connection" isRequired presentation="adaptive"
               placeholder={t("选择连接")} value={selectedConnection?.id} onChange={setSelectedConnectionID}
               isDisabled={busy !== "" || loading || !connections.length} hasSearch={connections.length > 6}
               options={connections.map(item => ({ value: item.id, label: item.name }))} />

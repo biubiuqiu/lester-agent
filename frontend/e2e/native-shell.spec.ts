@@ -49,11 +49,14 @@ test("native phone and tablet keep task, results and drafts with desktop tools r
   expect(snapshot.payload.conversations).toEqual(expect.arrayContaining([expect.objectContaining({ id: conversationId, project_name: "个人项目" })]));
   const allPayloads = JSON.stringify(nativeMessages);
   expect(allPayloads).not.toContain("fixture-password"); expect(allPayloads).not.toContain("lester_access_token"); expect(allPayloads).not.toContain("fixture-assistant");
+  await expect(page.locator(".reply-file")).toContainText("index.html");
+  await expect(page.locator(".computer-panel")).toBeHidden();
+  await page.locator(".reply-file").click();
   await expect(page.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
   if (info.project.name === "mobile") {
     await page.getByRole("button", { name: "返回对话", exact: true }).click();
-    await page.getByRole("button", { name: "成果", exact: true }).click();
-    await page.getByRole("button", { name: "预览成果 index.html", exact: true }).click();
+    await expect(page.locator(".computer-panel")).toBeHidden();
+    await page.locator(".reply-file").click();
   }
   await expect(page.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
   await expect(page.frameLocator('iframe[title="index.html preview"]').getByRole("heading", { name: "浏览器回归产物" })).toBeVisible();

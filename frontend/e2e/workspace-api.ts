@@ -154,6 +154,7 @@ export class WorkspaceApi {
     if (path === "/api/v1/personal/unread" && method === "GET") return reply({ tasks: [], total: 0, next_cursor: "" });
     if (path === "/api/v1/tasks") return reply({ tasks: [], next_cursor: "", attention_count: 0, observed_at: new Date().toISOString() });
     if (path === "/api/v1/me") return reply(user);
+    if (path === "/api/v1/me/identities" && method === "GET") return reply({ identities: [] });
     if (path === "/api/v1/me/guides") return reply({ guides: ["welcome", "models", "projects", "files", "agents", "contexts", "computer", "skills", "profile", "publishing"].map(topic => ({ topic, step: 0, status: "completed" })) });
     if (/^\/api\/v1\/me\/guides\/(welcome|models|projects|files|agents|contexts|computer|skills|profile|publishing)$/.test(path) && method === "PATCH") {
       const body = request.postDataJSON(); this.mutations.push({ path: rawPath, body }); return reply({ topic: path.split("/").at(-1), ...body });

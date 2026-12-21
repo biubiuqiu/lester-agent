@@ -1,4 +1,3 @@
-import { openConversationRecords } from "./conversation-controls";
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId, prompt } from "./workspace-api";
 import type { RunInput, RunInputRequest } from "../src/lib/run-input";
@@ -51,7 +50,9 @@ test("typing preserves running drafts; adjustment is explicit and receipt loss n
   await page.getByRole("button", { name: "补充当前任务", exact: true }).click();
   await expect(input).toHaveText("");
   expect(posts).toBe(1); expect(reads).toBe(1);
-  await expect(input).toBeFocused();
+  await expect(input).toBeEditable();
+  if (info.project.use.hasTouch) await expect(input).not.toBeFocused();
+  else await expect(input).toBeFocused();
   await expect(page.getByRole("button", { name: "补充当前任务", exact: true })).toHaveCount(0);
   await expect(page.locator(".composer-queue")).toContainText("等待加入当前任务");
   await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
@@ -210,8 +211,10 @@ test("queued messages attach to the composer immediately, survive scrolling, and
   await queue.locator("article").first().getByRole("button", { name: "取消", exact: true }).click();
   await expect(queue.locator("article")).toHaveCount(1); await expect(input).toHaveText("还没发出的草稿");
   expect(cancelled).toBe(1);
-  await openConversationRecords(page); await page.locator(".run-input-receipts > button").click();
-  await expect(page.locator(".queue-history")).toContainText("已取消");
+  await expect(queue).not.toContainText("第一个排队任务");
+  await expect(queue).toContainText("第二个排队任务");
+  await expect(page.getByRole("button", { name: "执行详情", exact: true })).toHaveCount(0);
+  expect(accepted).toHaveLength(2);
   await attached();
   expect(consoleErrors).toEqual([]);
 });

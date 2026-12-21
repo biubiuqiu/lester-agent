@@ -4,7 +4,6 @@ import { WorkspaceApi } from "./workspace-api";
 test("settings navigation remains compact and reachable on narrow screens", async ({ page, context }, info) => {
   const api = new WorkspaceApi(); await api.install(context);
   await context.addCookies([{ name: "lester_access_token", value: "browser-test-access", url: "http://127.0.0.1:13020" }]);
-  await context.route("**/api/v1/me/identities", route => route.fulfill({ json: { identities: [] } }));
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
   try {
     if (info.project.name === "mobile") await page.setViewportSize({ width: 320, height: 740 });
@@ -59,7 +58,6 @@ test("skill loading and failed reads do not masquerade as an empty catalogue", a
 test("password mismatch returns to confirmation and clears on correction without submitting", async ({ page, context }) => {
   const api = new WorkspaceApi(); await api.install(context);
   await context.addCookies([{ name: "lester_access_token", value: "browser-test-access", url: "http://127.0.0.1:13020" }]);
-  await context.route("**/api/v1/me/identities", route => route.fulfill({ json: { identities: [] } }));
   let writes = 0;
   await context.route("**/api/v1/me/password", route => { writes++; return route.fulfill({ json: {} }); });
   try {

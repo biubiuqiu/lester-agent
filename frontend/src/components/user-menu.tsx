@@ -13,6 +13,7 @@ import { useRouter } from "next/navigation";
 import { api, UserProfile } from "@/lib/api";
 import { UserAvatar } from "./user-avatar";
 import { clearViewState } from "@/lib/conversation-view-state";
+import { useSpeech } from "./speech-provider";
 import { useGuide } from "./user-guide";
 import { workspaceReturnPath } from "@/lib/workspace-return";
 
@@ -28,6 +29,7 @@ export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; 
   const t = useT();
 
   const router = useRouter();
+  const speech = useSpeech();
   const guide = useGuide();
   const menu = useRef<HTMLDivElement>(null);
   const [settingsReturn, setSettingsReturn] = useState<string | null>(null);
@@ -69,7 +71,11 @@ export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; 
       </ContentButton>}>
       {guide && <DropdownMenuItem label={t("新手引导")} icon={<ProductGlyph kind="onboarding" size={19} />} onClick={guide.open} />}
       {user?.role === "admin" && <DropdownMenuItem label={t("管理后台")} icon={<ShieldCheck size={19} />} onClick={() => navigate("/admin/users")} />}
-      <DropdownMenuItem label={t("设置")} icon={<Settings size={19} />} onClick={() => setSettingsReturn(workspaceReturnPath(window.location.pathname + window.location.search))} />
+      <DropdownMenuItem label={t("设置")} icon={<Settings size={19} />} onClick={() => {
+        // A modal can cover the microphone controls without changing the route.
+        if (speech?.view.phase === "permission" || speech?.view.phase === "recording") speech.cancel();
+        setSettingsReturn(workspaceReturnPath(window.location.pathname + window.location.search));
+      }} />
       {menuItems.map(item => <DropdownMenuItem key={item.path} label={t(item.label)} icon={<ProductGlyph kind={item.kind} size={19} />}
         onClick={() => navigate(item.path)} />)}
       <DropdownMenuDivider />
@@ -79,7 +85,10 @@ export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; 
     {settingsReturn && <SettingsDialog returnTo={settingsReturn} onClose={() => {
       setSettingsReturn(null);
       onSettingsClose?.();
-      requestAnimationFrame(() => menu.current?.querySelector<HTMLButtonElement>(".user-menu-trigger")?.focus({ preventScroll: true }));
+      requestAnimationFrame(() => {
+        const trigger = menu.current?.querySelector<HTMLButtonElement>(".user-menu-trigger");
+        if (trigger?.getClientRects().length && !trigger.closest("[inert]") && !window.matchMedia("(max-width: 700px)").matches) trigger.focus({ preventScroll: true });
+      });
     }} />}
   </div>;
 }

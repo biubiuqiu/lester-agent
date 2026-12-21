@@ -41,7 +41,7 @@ export function ModelEditor({ item, connections, onClose, onSaved }: { item: Con
     <FormLayout>
       <FormTextInput label={t("名称")} name="name" required maxLength={120} defaultValue={item.name} autoFocus />
       {deployment && <>
-        <Selector label={t("连接")} htmlName="connection" isRequired presentation="adaptive"
+        <Selector label={t("连接")} aria-label={t("连接")} htmlName="connection" isRequired presentation="adaptive"
           value={connectionId} onChange={setConnectionId} isDisabled={busy}
           options={connections.map(item => ({ value: item.id, label: item.name }))} />
         <FormTextInput label="Model ID" name="model" required maxLength={240} defaultValue={deployment.model_id} />

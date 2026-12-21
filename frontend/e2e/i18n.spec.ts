@@ -1,3 +1,5 @@
+import { openWorkspaceFile } from "./workspace-actions";
+import { openSettings, selectModels, closeSettings } from "./settings-actions";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test, expect } from "@playwright/test";
@@ -61,19 +63,15 @@ test("manual switch persists through navigation and reload without losing a draf
     await page.getByRole("button", { name: "登录", exact: true }).click();
     await page.getByRole("textbox", { name: "消息输入框", exact: true }).fill(prompt);
     await page.locator('.new-chat-composer input[type="file"]').setInputFiles({ name: "材料.txt", mimeType: "text/plain", buffer: Buffer.from("用户文件保持原样") });
-    // Open the account menu and choose from the SVG language menu.
-    if (!await page.locator(".user-menu-trigger").isVisible()) await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
-    await page.locator(".user-menu-trigger").click();
-    await page.locator(".user-account-header .language-trigger").click();
+    await openSettings(page);
+    await page.locator(".account-settings-dialog .language-trigger").click();
     await page.getByRole("menuitemradio", { name: "Français", exact: true }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+    await selectModels(page, "Modèles");
+    await expect(page.locator(".account-settings-dialog .language-trigger")).toHaveAccessibleName(/Français/);
+    await closeSettings(page, "Fermer");
+    await expect(page).toHaveURL("/app/new");
     const composer = page.getByRole("textbox", { name: "Saisie du message", exact: true });
-    await expect(composer).toHaveText(prompt);
-    await expect(page.locator(".pending-attachments")).toContainText("材料.txt");
-    await page.getByRole("menuitem", { name: "Modèles", exact: true }).click();
-    await expect(page).toHaveURL(/settings\/models/);
-    await expect(page.locator(".settings-sidebar .language-trigger")).toContainText("Français");
-    await page.goBack();
     await page.screenshot({ path: testInfo.outputPath("fr-workspace.png") });
     await expect(composer).toHaveText(prompt);
     await expect(page.locator(".pending-attachments")).toContainText("材料.txt");
@@ -119,6 +117,7 @@ test("English auth and guides stay translated while task content stays as author
     await expect(page).toHaveURL(`/app/c/${conversationId}`);
     await expect.poll(() => api.streamCount).toBeGreaterThan(0);
     api.finish();
+    await openWorkspaceFile(page, "index.html");
     const tabs = page.getByRole("tablist", { name: "Workspace tabs", exact: true });
     await expect(tabs.getByRole("tab", { name: "index.html", exact: true })).toBeVisible();
     await expect(page.frameLocator('iframe[title="index.html preview"]').getByRole("heading", { name: "浏览器回归产物" })).toBeVisible();

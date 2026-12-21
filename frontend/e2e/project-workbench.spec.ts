@@ -44,7 +44,7 @@ test("project results preserve project and conversation drafts, preview real sou
     await page.getByRole("combobox", { name: "成果类型", exact: true }).selectOption(""); await expect(page.locator(".project-result-card")).toHaveCount(2);
     const projectSearch = page.getByRole("textbox", { name: "搜索项目成果", exact: true }); await projectSearch.fill("不存在的成果"); await expect(page.getByRole("heading", { name: "没有匹配的成果", exact: true })).toBeVisible(); await projectSearch.fill(""); await expect(page.locator(".project-result-card")).toHaveCount(2);
     await page.locator(".project-workbench").getByRole("link", { name: "新任务", exact: true }).click(); await expect(input).toHaveText("保留项目中新任务的草稿");
-    await page.getByRole("link", { name: "打开项目 个人项目", exact: true }).click();
+    await openProject(page, info.project.name === "mobile");
     await page.getByRole("button", { name: "预览项目成果 新版官网", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/app/c/${conversationId}\\?preview=index.html$`));
     await expect(page.locator('iframe[title="index.html preview"]')).toBeVisible();

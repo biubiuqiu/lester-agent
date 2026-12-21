@@ -1,3 +1,4 @@
+import { openSettings, selectModels, closeSettings } from "./settings-actions";
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId, prompt } from "./workspace-api";
 
@@ -181,13 +182,14 @@ test("language switching and model navigation preserve typed reference drafts", 
   await login(page);
   await page.getByRole("textbox", { name: "消息输入框", exact: true }).fill("保留我的请求");
   await choose(page, "产品 讨论"); await choose(page, "Conversation Reader");
-  if (!await page.locator(".user-menu-trigger").isVisible()) await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
-  await page.locator(".user-menu-trigger").click();
-  await page.locator(".user-account-header .language-trigger").click();
+  await openSettings(page);
+  await page.locator(".account-settings-dialog .language-trigger").click();
   await page.getByRole("menuitemradio", { name: "Français", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Modèles", exact: true }).click();
-  await expect(page).toHaveURL(/settings\/models/);
-  await page.goBack(); await page.reload();
+  await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+  await selectModels(page, "Modèles");
+  await expect(page.locator(".account-settings-dialog .language-trigger")).toHaveAccessibleName(/Français/);
+  await closeSettings(page, "Fermer");
+  await expect(page).toHaveURL("/app/new"); await page.reload();
   await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   await expect(page.getByRole("textbox", { name: "Saisie du message", exact: true })).toHaveText("保留我的请求");
   await expect(page.locator(".context-references > span")).toHaveCount(2);

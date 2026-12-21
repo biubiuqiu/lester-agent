@@ -1,4 +1,3 @@
-import { openConversationRecords } from "./conversation-controls";
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId } from "./workspace-api";
 
@@ -13,7 +12,8 @@ const test = base.extend<{ api: WorkspaceApi }>({ api: async ({ context, page },
 } });
 async function start(page: Page, api: WorkspaceApi, auto = false) {
   await page.goto("/app/new"); await page.getByLabel("邮箱", { exact: true }).fill("browser@example.test"); await page.getByLabel("密码", { exact: true }).fill("fixture-password-123"); await page.getByRole("button", { name: "登录", exact: true }).click();
-  if (auto) { await page.getByRole("button", { name: "权限设置", exact: true }).click(); await page.getByRole("menu", { name: "权限设置", exact: true }).getByRole("menuitem", { name: /自动审批/ }).click(); }
+  await page.getByRole("button", { name: "权限设置", exact: true }).click();
+  await page.getByRole("menu", { name: "权限设置", exact: true }).getByRole("menuitem", { name: auto ? /自动审批/ : /默认权限/ }).click();
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true }); await input.fill("运行测试并检查结果"); await input.press("Enter");
   await expect(page).toHaveURL(`/app/c/${conversationId}`); await expect.poll(() => api.streamCount).toBeGreaterThan(0);
   await expect(page.getByRole("button", { name: "权限设置", exact: true })).toBeEnabled();
@@ -47,15 +47,18 @@ test("the command card grants full access for the active run and synchronizes it
   await page.screenshot({ path: info.outputPath("full-access-from-approval.png") });
 });
 
-for (const decision of ["allow", "deny"] as const) test(`independent AI ${decision} updates approval history without a user click`, async ({ page, context, api }, info) => {
-  let reviewing = true;
-  await context.route(`**${permissions}`, route => route.fulfill({ json: { permissions: [{ ...command, status: reviewing ? "reviewing" : decision === "allow" ? "approved" : "rejected", decision_source: "llm", review_decision: reviewing ? undefined : decision, review_reason: reviewing ? "" : "Fixture review of the exact command.", decision: reviewing ? undefined : decision === "allow" ? "once" : "reject" }] } }));
+for (const decision of ["allow", "deny"] as const) test(`independent AI ${decision} does not solicit a second decision or cover the draft`, async ({ page, context, api }, info) => {
+  let reviewing = true, reads = 0;
+  await context.route(`**${permissions}`, route => { reads++; return route.fulfill({ json: { permissions: [{ ...command, status: reviewing ? "reviewing" : decision === "allow" ? "approved" : "rejected", decision_source: "llm", review_decision: reviewing ? undefined : decision, review_reason: reviewing ? "" : "Fixture review of the exact command.", decision: reviewing ? undefined : decision === "allow" ? "once" : "reject" }] } }); });
   const input = await start(page, api, true); await input.fill("审查过程中继续写草稿");
-  await expect(page.locator(".permission-reviewing")).toContainText("AI 正在审批命令");
+  await expect.poll(() => reads).toBeGreaterThan(0);
+  await expect(page.locator(".permission-reviewing")).toHaveCount(0);
+  const before = reads;
   await expect(page.getByRole("button", { name: "允许一次", exact: true })).toHaveCount(0); await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
   reviewing = false; api.permissionEvent("PERMISSION_REVIEW_COMPLETED", { permission_id: command.id, decision });
-  await expect(page.locator(".permission-reviewing")).toHaveCount(0); await openConversationRecords(page); await page.locator(".permission-history > button").click();
-  await expect(page.locator(".permission-history")).toContainText("AI 审批"); await expect(page.locator(".permission-history")).toContainText(decision === "allow" ? "已允许" : "已拒绝"); await expect(input).toHaveText("审查过程中继续写草稿");
+  await expect.poll(() => reads).toBeGreaterThan(before);
+  await expect(page.locator(".permission-reviewing, .permission-card, .permission-history")).toHaveCount(0);
+  await expect(input).toHaveText("审查过程中继续写草稿");
   expect(api.mutations.filter(item => item.path.endsWith("/respond"))).toHaveLength(0);
   await page.screenshot({ path: info.outputPath(`ai-${decision}.png`) });
 });

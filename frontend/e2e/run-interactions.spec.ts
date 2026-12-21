@@ -1,4 +1,3 @@
-import { openConversationRecords } from "./conversation-controls";
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId, prompt } from "./workspace-api";
 
@@ -42,11 +41,11 @@ test("Agent-selected Plan requires explicit review, exact approval survives stal
   await expect(page.locator(".composer-motion-ghost")).toHaveCount(0);
   await page.screenshot({ path: info.outputPath("pending-plan-review.png") });
   await page.getByRole("button", { name: "批准并执行", exact: true }).click();
-  await expect(page.locator(".interaction-receipt>button")).toHaveText("计划已批准 · 先审阅再修改");
+  await expect(page.locator(".plan-card")).toHaveCount(0);
   await expect(page.getByText("Plan · 仅查看与规划", { exact: true })).toHaveCount(0);
   const afterApprove = lists;
   await expect.poll(() => lists).toBeGreaterThan(afterApprove);
-  await expect(page.locator(".interaction-receipt>button")).toHaveText("计划已批准 · 先审阅再修改");
+  await expect(page.locator(".plan-card")).toHaveCount(0);
   await expect(input).toHaveText("批准过程中保留的追问");
   expect(approvals).toBe(1);
   await page.screenshot({ path: info.outputPath("approved-plan-receipt.png") });
@@ -68,9 +67,8 @@ test("a lost question response confirms by scoped receipt and never resubmits", 
   await page.getByRole("textbox", { name: "补充回答", exact: true }).fill("保留极简风格");
   await page.screenshot({ path: info.outputPath("pending-question-review.png") });
   await page.getByRole("button", { name: "提交回答", exact: true }).click();
-  await expect(page.locator(".interaction-receipt>button")).toHaveText("已回答");
-  await openConversationRecords(page); await page.locator(".interaction-receipt>button").click();
-  await expect(page.locator(".interaction-content")).toContainText("保留极简风格");
+  await expect(page.locator(".question-card")).toHaveCount(0);
+  await expect(page.locator(".interaction-history, .conversation-records")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "批准并执行", exact: true })).toHaveCount(0);
   await expect(input).toHaveText("回答时保留的草稿");
   expect(responses).toBe(1); expect(inspected).toBe(1);
@@ -90,7 +88,7 @@ test("plan revisions require explicit feedback and keep execution read-only", as
   await page.locator(".plan-feedback > button").click();
   await page.getByRole("textbox", { name: "调整意见", exact: true }).fill("先保留旧文件，只生成新文件");
   await page.getByRole("button", { name: "提交调整", exact: true }).click();
-  await expect(page.locator(".interaction-receipt>button")).toHaveText("请调整计划 · 先审阅再修改");
+  await expect(page.locator(".plan-card")).toHaveCount(0);
   await expect(page.getByText("Plan · 仅查看与规划", { exact: true })).toBeVisible();
   await expect(input).toHaveText("保留聊天草稿");
   expect(responded).toBe(1);
@@ -108,9 +106,9 @@ test("pending answers survive refresh, then cancellation removes all decision co
   cancelled = true;
   api.failRun("fixture owner interrupted");
   await expect(page.getByRole("button", { name: "提交回答", exact: true })).toHaveCount(0);
-  await expect(page.locator(".interaction-receipt>button")).toHaveText("已取消");
-  await openConversationRecords(page); await page.locator(".interaction-receipt>button").click();
-  await expect(page.locator(".interaction-content")).toContainText("此请求已撤销，旧回答或批准不会启动任务。");
+  await expect(page.locator(".run-failure-mark")).toBeVisible();
+  await expect(page.locator(".question-card, .plan-card, .interaction-history")).toHaveCount(0);
+  expect(api.mutations.filter(item => item.path.endsWith("/respond"))).toEqual([]);
 });
 
 test("Agent re-entering Plan after an approved scope stays visibly read-only", async ({page,context,api})=>{
@@ -153,7 +151,7 @@ test("questions dock above the composer, keep multi-select notes across reload a
    const longDraft="保留我的长草稿，回答问题时仍然可以查看和停止。".repeat(50);await input.fill(longDraft);await expect.poll(()=>input.evaluate(element=>element.scrollHeight>element.clientHeight)).toBe(true);await expect.poll(withinViewport).toBe(true);await expect(input).toHaveText(longDraft);
    await input.fill("回答问题期间保留的聊天草稿");await page.screenshot({path:info.outputPath("question-short-viewport.png")});
   }
-  await dock.getByRole("button",{name:"提交回答",exact:true}).click();await expect(page.locator(".interaction-receipt>button")).toHaveText("已回答");expect(responses).toBe(1);
+  await dock.getByRole("button",{name:"提交回答",exact:true}).click();await expect(page.locator(".question-card")).toHaveCount(0);expect(responses).toBe(1);
  expect(body).toEqual({request_digest:digest,answers:{format:{option_id:"html",text:""},features:{option_id:"",option_ids:["queue","files"],text:"保留额外要求\n不要丢掉我的文字"},note:{text:"先解释清楚，等待我的下一步指令。"}}});
  await expect(input).toHaveText("回答问题期间保留的聊天草稿");await expect(page.getByText("Plan · 仅查看与规划",{exact:true})).toBeVisible();await expect(page.getByRole("button",{name:"批准并执行",exact:true})).toHaveCount(0);await expect(dock.locator(".question-card")).toHaveCount(0);
 });

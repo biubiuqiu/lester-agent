@@ -278,10 +278,22 @@ test("assistant replies preserve task focus when minimized or open beside it", a
     await panel.getByRole("button", { name: "收起个人助理", exact: true }).click();
     const task = page.getByRole("textbox", { name: "消息输入框", exact: true });
     await task.fill("我仍在写任务"); release();
-    await expect(page.getByLabel("有更新", { exact: true })).toBeVisible();
+    // Check arrival and focus at the original width before revealing the narrow launcher.
+    await expect(page.locator("#personal-assistant-panel").getByText("我在这里，随时接着聊。", { exact: true })).toHaveCount(1);
     await expect(task).toBeFocused(); await expect(task).toHaveText("我仍在写任务");
     await expect(panel).not.toBeVisible();
+    const viewport = page.viewportSize()!;
+    if (info.project.name === "desktop") {
+      await expect(page.locator(".personal-dock-launcher")).toHaveCount(0);
+      await page.setViewportSize({ width: 960, height: viewport.height });
+    }
+    await expect(page.getByLabel("有更新", { exact: true })).toBeVisible();
     await openAssistant(page);
+    await expect(page.getByLabel("有更新", { exact: true })).toHaveCount(0);
+    if (info.project.name === "desktop") {
+      await page.setViewportSize(viewport);
+      await expect.poll(() => panel.evaluate(element => element.matches(":modal"))).toBe(false);
+    }
     await expect(panel.getByText("我在这里，随时接着聊。", { exact: true })).toBeVisible();
     expect(posts).toBe(1);
     if (info.project.name === "desktop") {

@@ -1,3 +1,4 @@
+import { openWorkspaceFile } from "./workspace-actions";
 import { test, expect, type BrowserContext } from "@playwright/test";
 import { WorkspaceApi, conversationId } from "./workspace-api";
 import type { FileEntry } from "../src/lib/api";
@@ -29,7 +30,7 @@ async function fixture(context: BrowserContext, running = true) {
   return { api, reads };
 }
 
-test("command bookkeeping leaves the panel closed and actual outputs still open and refresh", async ({ page, context }, info) => {
+test("command bookkeeping leaves the panel closed and only requested outputs open and refresh", async ({ page, context }, info) => {
   const { api, reads } = await fixture(context), errors: string[] = [];
   page.on("pageerror", error => errors.push(error.message));
   try {
@@ -52,17 +53,23 @@ test("command bookkeeping leaves the panel closed and actual outputs still open 
     api.writeFile(".lester/tasks/t3/state.json", '{"status":"running"}');
     api.writeFile("state.json", '{"user_document":true}');
     const panel = page.locator(".computer-panel"), tabs = panel.getByRole("tablist", { name: "工作区标签", exact: true });
+    await expect(panel).toBeHidden();
+    await openWorkspaceFile(page, "state.json");
+    const fileTabs = tabs.locator('[role="tab"][id^="workspace-tab-file%3A"]');
     await expect(tabs.getByRole("tab", { name: "state.json", exact: true })).toBeVisible();
-    await expect(tabs.getByRole("tab")).toHaveCount(1);
+    await expect(fileTabs).toHaveCount(1);
     await expect(panel.locator(".file-source-scroll:visible")).toContainText('"user_document":true');
     api.writeFile("index.html", "<!doctype html><html><body><h1>实际输出</h1></body></html>");
-    await expect(tabs.getByRole("tab")).toHaveCount(2);
-    await tabs.getByRole("tab", { name: "index.html", exact: true }).click();
+    await expect(panel.locator('[data-tree-id="index.html"]')).toBeAttached();
+    await expect(tabs.getByRole("tab", { name: "state.json", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(fileTabs).toHaveCount(1);
+    await openWorkspaceFile(page, "index.html");
+    await expect(fileTabs).toHaveCount(2);
     await expect(panel.locator('iframe[title="index.html preview"]')).toBeVisible();
     api.writeFile("state.json", '{"user_document":"updated"}');
     await tabs.getByRole("tab", { name: "state.json", exact: true }).click();
     await expect(panel.locator(".file-source-scroll:visible")).toContainText('"user_document":"updated"');
-    await expect(tabs.getByRole("tab")).toHaveCount(2);
+    await expect(fileTabs).toHaveCount(2);
     expect(reads.some(path => path.split("/").includes(".lester"))).toBe(false);
     await page.screenshot({ path: info.outputPath("only-actual-output-tabs.png") });
     expect(errors).toEqual([]); expect(api.unexpected).toEqual([]); expect(api.mutations).toEqual([]);
@@ -82,8 +89,7 @@ test("reopening a conversation clears stale runtime tabs and watches while keepi
     await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("保留我的输入");
     await expect.poll(() => reads.length).toBeGreaterThan(0);
     await expect(page.locator(".computer-panel")).toBeHidden();
-    if (info.project.name === "mobile") await page.getByRole("button", { name: "成果", exact: true }).click();
-    else await page.locator(".workspace-panel-button").click();
+    await page.locator(".workspace-panel-button").click();
     const panel = page.locator(".computer-panel");
     await panel.getByLabel("添加工作区标签", { exact: true }).first().click();
     await panel.locator(".workspace-add-menu").getByRole("button", { name: "文件", exact: true }).click();

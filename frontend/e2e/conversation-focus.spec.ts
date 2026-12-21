@@ -1,3 +1,4 @@
+import { openWorkspaceFile } from "./workspace-actions";
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId, prompt } from "./workspace-api";
 
@@ -31,6 +32,7 @@ test("completed conversations keep the answer and output primary, without execut
   api.finish();
   api.messages.at(-1)!.content = "已整理需求评审文档。\n\n- 目标：覆盖核心业务目标与衡量指标。\n- 功能范围：区分当前版本和后续迭代。\n- 验收标准：整理可核对的验收用例。\n\n文档已保存，请预览并确认业务细节。";
   for (let i = 0; i < 11; i++) api.writeFile(`support-${i}.txt`, "这是浏览器测试资料，不是真实模型输出。");
+  await expect(page.locator(".chat-message.assistant")).toContainText("文档已保存");
   await expect(page.locator(".delivery-receipt, .conversation-options-button")).toHaveCount(0);
   await expect(page.locator(".computer-panel[open]")).toHaveCount(0);
   await expect(page.locator(".workspace-tab-strip [role=tab]")).toHaveCount(0);
@@ -58,14 +60,11 @@ test("completed conversations keep the answer and output primary, without execut
   const bounds = await page.locator(".composer-dock").boundingBox();
   expect(bounds!.x).toBeGreaterThanOrEqual(0); expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(width + 1);
   api.writeFile("review.md", "# 第二份成果");
-  const receipt = page.getByRole("region", { name: "任务成果", exact: true });
-  await expect(receipt.getByRole("button")).toHaveCount(1);
-  await receipt.getByRole("button", { name: "查看会话成果", exact: true }).click();
-  const results = page.getByRole("region", { name: "会话成果", exact: true });
-  await expect(results.getByRole("article")).toHaveCount(2);
-  await expect(results.getByRole("button", { name: "预览成果 review.md", exact: true })).toBeVisible();
-  await expect(results.getByText("待验收", { exact: true })).toHaveCount(0);
-  await page.screenshot({ path: info.outputPath("compact-results.png"), fullPage: false });
+  await openWorkspaceFile(page, "review.md");
+  await expect(page.locator(".computer-panel .file-markdown")).toContainText("第二份成果");
+  await page.screenshot({ path: info.outputPath("review-preview.png"), fullPage: false });
+  await page.locator(".computer-panel .close-files-panel").click();
+  await expect(input).toHaveText("保留尚未发送的反馈");
   expect(api.mutations).toHaveLength(mutations);
 });
 

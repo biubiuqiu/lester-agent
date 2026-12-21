@@ -49,7 +49,7 @@ The runtime imposes no global model output-token cap. OpenAI-compatible provider
 
 ## Development checks
 
-Backend (Go 1.26.10):
+Backend (Go 1.26.12):
 
 ```bash
 cd backend

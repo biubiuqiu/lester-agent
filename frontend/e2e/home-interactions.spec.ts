@@ -63,7 +63,11 @@ test("new-task entry, example disclosure and focus feedback preserve explicit su
     expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
     await examples.click();
     await webExample.click();
-    await expect(composer).toHaveText("帮我制作一个产品介绍网页，先和我确认目标用户、内容和视觉风格。");
+    await expect(composer).toHaveText([
+      "保留我的输入草稿",
+      "帮我整理产品需求，生成一份包含目标、功能范围和验收标准的评审文档。",
+      "帮我制作一个产品介绍网页，先和我确认目标用户、内容和视觉风格。",
+    ].join("\n\n"));
     await page.locator('.new-chat-composer input[type="file"]').setInputFiles({ name: "材料.txt", mimeType: "text/plain", buffer: Buffer.from("示例材料") });
     await expect(page.locator(".pending-attachments")).toContainText("材料.txt");
     await composer.fill("");

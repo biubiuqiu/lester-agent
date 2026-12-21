@@ -207,6 +207,12 @@
     display: block; max-width: 6.5em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
+  /* A long translated permission label may wrap the toolbar. Keep enough
+     of the model name visible to tell which model is selected. */
+  .workspace-shell .new-chat-composer .astryx-chat-composer .compose-actions .composer-model-picker,
+  .workspace-shell .new-chat-composer .astryx-chat-composer .composer-model-picker [role="combobox"] {
+    min-inline-size: 90px;
+  }
 }
 @media (max-width: 365px) {
   .workspace-shell .astryx-chat-composer .compose-actions :is(.composer-permission-trigger, [role="combobox"]) {

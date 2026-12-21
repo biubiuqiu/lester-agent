@@ -19,23 +19,25 @@ test("app tool progress names search and read accurately without cluttering the 
  await page.goto(`/app/c/${conversationId}`);
  const input = page.getByRole("textbox",{name:"消息输入框",exact:true}); await input.fill("保留我的追问草稿");
  await expect(page.locator(".conversation-stream")).toContainText("交付日期是 10 月 30 日");
- const group = page.locator(".conversation-stream .astryx-chat-tool-calls");
- const toggle = group.locator(":scope > [role=button]");
- await expect(toggle).toBeVisible();
- await expect(toggle).toHaveAttribute("aria-expanded", "false");
- await toggle.press("Enter");
- await expect(toggle).toContainText("工具操作 · 3");
- await expect(group.getByText("已完成：查看应用连接", { exact: true })).toBeVisible();
- const search = group.getByRole("button", { name: /已完成：搜索应用/ });
- await search.press("Space");
- await expect(group.locator(".astryx-code-block").filter({ hasText: "gmail · search · newer_than:7d" })).toBeVisible();
- await expect(group).toContainText("仅返回了部分资料。"); await expect(group).not.toContainText("命令输出已截断");
- await expect(page.locator(".conversation-records .astryx-chat-tool-calls")).toHaveCount(0);
+ const group = page.locator(".conversation-stream .tool-progress-note");
+ await expect(group).toBeVisible();
+ await expect(group).toHaveJSProperty("open", false);
+ await group.locator("summary").press("Enter");
+ const calls = group.locator(".tool-progress-list [role=button][aria-expanded]");
+ await expect(calls).toHaveCount(3);
+ await expect(calls.first()).toContainText("list_app_connections");
+ const reads = calls.filter({ hasText: "read_app" });
+ await expect(reads).toHaveCount(2);
+ await reads.first().press("Space");
+ await expect(group.locator(".astryx-code-block").filter({ hasText: "newer_than:7d" })).toContainText("search");
+ await reads.last().press("Space");
+ await expect(group.locator(".astryx-code-block").filter({ hasText: "mail1" })).toContainText("read");
+ await expect(group).not.toContainText("Delivery date:");
  await expect(input).toHaveText("保留我的追问草稿"); expect(api.mutations).toEqual([]);
  await page.screenshot({path:info.outputPath("app-tool-progress.png"),fullPage:true});
 });
 
-test("a live tool expands inline and receives streaming output without losing its selection or draft", async ({ page, api }, info) => {
+test("a live tool expands inline and keeps streaming output private without losing its selection or draft", async ({ page, api }, info) => {
  await page.goto("/app/new");
  const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
  await input.fill("检查项目说明");
@@ -44,13 +46,16 @@ test("a live tool expands inline and receives streaming output without losing it
  await expect.poll(() => api.streamCount).toBeGreaterThan(0);
  await input.fill("问题解决后再发送这条补充");
  api.toolEvent("TOOL_STARTED", { tool: "bash", tool_call_id: "fixture-tool", arguments: '{"command":"printf fixture"}' });
- const call = page.locator(".conversation-stream .astryx-chat-tool-calls");
- await expect(call).toHaveClass(/running/);
- const toggle = call.getByRole("button", { name: /正在：运行命令/ });
+ const call = page.locator(".conversation-stream .tool-progress-note");
+ const summary = call.locator("summary");
+ await expect(summary).toHaveAttribute("data-active", "true");
+ await expect(summary).toContainText("正在：运行命令");
+ await summary.press("Enter");
+ const toggle = call.locator(".tool-progress-list [role=button][aria-expanded]").filter({ hasText: "bash" });
  await toggle.press("Enter");
  await expect(call.locator(".astryx-code-block")).toContainText("printf fixture");
  api.toolEvent("COMMAND_OUTPUT", { tool_call_id: "fixture-tool", stdout: "fixture output\n", stderr: "" });
- await expect(call.locator(".astryx-code-block").filter({ hasText: "fixture output" })).toBeVisible();
+ await expect(call).not.toContainText("fixture output");
  await expect(toggle).toBeFocused();
  const composer = page.locator(".session-chat .astryx-chat-composer");
  const supplement = (await composer.getByRole("button", { name: "补充当前任务", exact: true }).boundingBox())!;
@@ -67,8 +72,10 @@ test("a live tool expands inline and receives streaming output without losing it
  }
  await page.screenshot({ path: info.outputPath("tool-running-inline.png") });
  api.toolEvent("TOOL_COMPLETED", { tool: "bash", tool_call_id: "fixture-tool", result: { stdout: "fixture output\n", exit_code: 0 } });
- await expect(call.getByRole("button", { name: /已完成：运行命令/ })).toBeFocused();
- await expect(call.locator(".astryx-code-block").filter({ hasText: "fixture output" })).toHaveCount(1);
+ await expect(summary).toContainText("已完成：运行命令");
+ await expect(toggle).toBeFocused();
+ await expect(call.locator(".astryx-code-block")).toContainText("printf fixture");
+ await expect(call).not.toContainText("fixture output");
  await expect(input).toHaveText("问题解决后再发送这条补充");
  if (info.project.name === "mobile") {
    await page.setViewportSize({ width: 320, height: page.viewportSize()!.height });

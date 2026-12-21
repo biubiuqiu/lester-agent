@@ -1,8 +1,6 @@
 import { test as base, expect, type Page } from "@playwright/test";
 import { WorkspaceApi, conversationId, prompt } from "./workspace-api";
 
-const taskId = "33333333-3333-4333-8333-333333333333";
-const prefix = `/api/v1/conversations/${conversationId}/tasks`;
 const test = base.extend<{ api: WorkspaceApi }>({
   api: async ({ context, page }, runFixture) => {
     const api = new WorkspaceApi(), errors: string[] = [];
@@ -24,69 +22,78 @@ async function start(page: Page, api: WorkspaceApi) {
   await expect.poll(() => api.streamCount).toBeGreaterThan(0);
   api.finish();
   await expect(page.getByRole("button", { name: "停止生成", exact: true })).toHaveCount(0);
-  // Completion also delivers files. Let the actual preview settle, then return
-  // from the mobile modal before interacting with commands in the transcript.
-  await expect(page.locator('iframe[title="index.html preview"]')).toBeVisible();
-  const returnToChat = page.getByRole("button", { name: "返回对话", exact: true });
-  if (await returnToChat.isVisible()) await returnToChat.click();
+  await expect(page.locator(".chat-message.assistant")).toBeVisible();
+  await input.fill("保留我的检查说明");
+  return input;
 }
 
-test("background logs survive Agent completion, paginate and stop without stale state regression", async ({ page, context, api }, info) => {
-  const initial = { task_id: taskId, run_id: "fixture-run", status: "running", description: "后台检查", shell: "bash", revision: 1 };
-  let lists = 0, stops = 0;
-  const offsets: number[] = [];
-  await context.route(`**${prefix}**`, async route => {
-    const url = new URL(route.request().url());
-    if (url.pathname === prefix) { lists++; return route.fulfill({ json: { tasks: [initial] } }); }
-    if (url.pathname === `${prefix}/${taskId}/stop`) { stops++; return route.fulfill({ json: { ...initial, status: "cancelled", exit_code: 130, cleanup_confirmed: true, revision: 2 } }); }
-    if (url.pathname === `${prefix}/${taskId}`) {
-      const offset = Number(url.searchParams.get("offset") || 0); offsets.push(offset);
-      const text = offset === 0 ? "第一页：检查中🙂" : "第二页：更多输出";
-      return route.fulfill({ json: { ...initial, page: { data: Buffer.from(text).toString("base64"), offset, next_offset: offset === 0 ? 30 : 60, has_more: offset === 0 } } });
-    }
-    return route.fallback();
+async function openTasks(page: Page, mobile: boolean) {
+  if (mobile) await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
+  await page.getByRole("button", { name: "最近会话", exact: true }).click();
+  await page.getByRole("button", { name: "查看任务状态", exact: true }).click();
+  return page.getByRole("dialog", { name: "任务状态", exact: true });
+}
+
+const now = new Date().toISOString();
+const task = {
+  run_id: "fixture-run", conversation_id: conversationId, title: "后台检查", project: "个人项目",
+  agent: "Lester", state: "completed", started_at: now, completed_at: now, last_activity_at: now,
+  background_commands: 1, unknown_commands: 0, queued: 0, deliverables: 0,
+};
+
+// The task feed is read-only. Command control and raw logs are not chat actions.
+test("background commands survive run completion and paging without exposing controls or logs", async ({ page, context, api }, info) => {
+  const cursors: string[] = [];
+  await context.route("**/api/v1/tasks?*", route => {
+    expect(route.request().method()).toBe("GET");
+    const cursor = new URL(route.request().url()).searchParams.get("cursor");
+    if (cursor) cursors.push(cursor);
+    const tasks = cursor ? [task, { ...task, run_id: "second-run", conversation_id: "second-conversation", title: "第二项检查", background_commands: 2 }] : [task];
+    return route.fulfill({ json: { tasks, next_cursor: cursor ? "" : "next-check", attention_count: 0, observed_at: now } });
   });
-  await start(page, api);
-  await page.getByRole("button", { name: "查看后台命令", exact: true }).click();
-  const task = page.locator(".command-task-row").filter({ hasText: "后台检查" });
-  await task.getByRole("button", { name: "查看日志", exact: true }).click();
-  await expect(task.getByLabel("命令输出日志", { exact: true }).locator("code")).toHaveText("第一页：检查中🙂");
-  await task.getByRole("button", { name: "下一页日志", exact: true }).click();
-  await expect(task.getByLabel("命令输出日志", { exact: true }).locator("code")).toHaveText("第二页：更多输出");
-  expect(offsets).toEqual([0, 30]);
-  await task.getByRole("button", { name: "停止命令", exact: true }).click();
-  await expect(task).toContainText("已停止");
-  await expect(task.getByRole("button", { name: "停止命令", exact: true })).toHaveCount(0);
-  await expect(task.getByLabel("命令输出日志", { exact: true }).locator("code")).toHaveText("第二页：更多输出");
-  const afterStop = lists;
-  await expect.poll(() => lists).toBeGreaterThan(afterStop);
-  await expect(task).toContainText("已停止");
-  expect(stops).toBe(1);
-  const returnToChat = page.getByRole("button", { name: "返回对话", exact: true });
-  if (await returnToChat.isVisible()) await returnToChat.click();
-  await expect(task.getByLabel("命令输出日志", { exact: true })).toBeVisible();
-  await page.screenshot({ path: info.outputPath("command-task-stopped-log.png") });
+  const input = await start(page, api);
+  const before = api.mutations.length;
+  await expect(page.locator(".command-tasks, .background-command-notice")).toHaveCount(0);
+  const dialog = await openTasks(page, info.project.name === "mobile");
+  const first = dialog.locator(".cloud-task-card").filter({ hasText: "后台检查" });
+  await expect(first).toContainText("已完成");
+  await expect(first).toContainText("1 个会话后台命令运行中");
+  await dialog.getByRole("button", { name: "加载更多" }).click();
+  await expect(dialog.locator(".cloud-task-card")).toHaveCount(2);
+  await expect(dialog).toContainText("2 个会话后台命令运行中");
+  await expect(first).toContainText("1 个会话后台命令运行中");
+  expect(cursors).toEqual(["next-check"]);
+  await expect(dialog.getByRole("button", { name: /停止命令|查看日志/ })).toHaveCount(0);
+  await expect(dialog.getByLabel("命令输出日志")).toHaveCount(0);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(input).toHaveText("保留我的检查说明");
+  expect(api.mutations).toHaveLength(before);
 });
 
-test("a lost stop receipt remains unknown until a scoped inspect confirms the result", async ({ page, context, api }) => {
-  const initial = { task_id: taskId, run_id: "fixture-run", status: "running", description: "结果待确认的命令", revision: 1 };
-  let stopped = false, stops = 0;
-  await context.route(`**${prefix}**`, route => {
-    const url = new URL(route.request().url());
-    if (url.pathname === prefix) return route.fulfill({ json: { tasks: [initial] } });
-    if (url.pathname.endsWith("/stop")) { stopped = true; stops++; return route.fulfill({ status: 503, json: { error: "fixture response lost" } }); }
-    if (url.pathname === `${prefix}/${taskId}`) return route.fulfill({ json: { ...initial, status: stopped ? "cancelled" : "running", cleanup_confirmed: stopped, revision: stopped ? 2 : 1, page: { data: Buffer.from("已保留局部输出").toString("base64"), offset: 0, next_offset: 24, has_more: false } } });
-    return route.fallback();
+test("a failed refresh preserves the unknown command count until a fresh response confirms it", async ({ page, context, api }, info) => {
+  let state: "unknown" | "failed" | "confirmed" = "unknown";
+  await context.route("**/api/v1/tasks?*", route => {
+    expect(route.request().method()).toBe("GET");
+    if (state === "failed") return route.fulfill({ status: 503, json: { error: "fixture unavailable" } });
+    const tasks = [{ ...task, background_commands: 0, unknown_commands: state === "unknown" ? 1 : 0 }];
+    return route.fulfill({ json: { tasks, next_cursor: "", attention_count: tasks[0].unknown_commands, observed_at: now } });
   });
-  await start(page, api);
-  await page.getByRole("button", { name: "查看后台命令", exact: true }).click();
-  const task = page.locator(".command-task-row");
-  await task.getByRole("button", { name: "停止命令", exact: true }).click();
-  await expect(task.getByRole("alert")).toHaveText("停止结果未确认，请检查任务状态。");
-  await expect(task).toContainText("命令状态尚未确认");
-  expect(stops).toBe(1);
-  await task.getByRole("button", { name: "查看日志", exact: true }).click();
-  await expect(task).toContainText("已停止");
-  await expect(task.getByLabel("命令输出日志", { exact: true }).locator("code")).toHaveText("已保留局部输出");
-  expect(stops).toBe(1);
+  const input = await start(page, api);
+  const before = api.mutations.length;
+  const dialog = await openTasks(page, info.project.name === "mobile");
+  const card = dialog.locator(".cloud-task-card");
+  await expect(card).toContainText("1 个后台命令状态待确认");
+  state = "failed";
+  await dialog.getByRole("button", { name: "刷新任务" }).click();
+  await expect(dialog.getByRole("alert")).toContainText("任务列表暂不可用");
+  await expect(card).toContainText("1 个后台命令状态待确认");
+  state = "confirmed";
+  await dialog.getByRole("button", { name: "重试" }).click();
+  await expect(card).not.toContainText("后台命令状态待确认");
+  await expect(card).toContainText("后台检查");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  await dialog.getByRole("button", { name: "关闭会话面板" }).click();
+  await expect(input).toHaveText("保留我的检查说明");
+  expect(api.mutations).toHaveLength(before);
 });

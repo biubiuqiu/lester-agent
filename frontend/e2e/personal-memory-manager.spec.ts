@@ -17,6 +17,24 @@ async function login(page: Page) {
   await page.getByRole("button", { name: "管理记忆", exact: true }).click();
   return page.getByRole("dialog", { name: "Lester 的记忆", exact: true });
 }
+async function openMemorySettings(page: Page) {
+  const sidebar = page.getByRole("button", { name: "打开会话栏", exact: true });
+  if (await sidebar.isVisible()) await sidebar.click();
+  await page.locator(".user-menu-trigger").click();
+  await page.getByRole("menuitem", { name: "设置", exact: true }).click();
+  const settings = page.getByRole("dialog", { name: "设置", exact: true });
+  await expect(settings).toBeVisible();
+  const picker = settings.getByRole("combobox", { name: "设置", exact: true });
+  if (await picker.isVisible()) {
+    await picker.click();
+    await page.getByRole("option", { name: "记忆", exact: true }).click();
+  } else {
+    await settings.getByRole("button", { name: "记忆", exact: true }).click();
+  }
+  await expect(settings.locator(".personal-memory-page")).toBeVisible();
+  return settings;
+}
+
 async function installMemory(context: BrowserContext, initial: PersonalMemory[] = []) {
   const state: PersonalState = { turns: [], memories: initial, tasks: [], auto_memory: true, has_more: false, inbox: { tasks: [], total: 0, next_cursor: "" } };
   const all = new Map(initial.map(item => [item.id, item]));
@@ -287,10 +305,8 @@ test("one memory editor keeps unknown save identity and authored draft across di
   const original = fixture.writes[0].path;
   await dialog.getByRole("button", { name: "关闭记忆", exact: true }).click();
   await page.locator(".personal-dock").getByRole("button", { name: "收起个人助理", exact: true }).click();
-  if (page.viewportSize()!.width < 700) await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
-  await page.locator(".user-menu-trigger").click();
-  await page.getByRole("menuitem", { name: "记忆", exact: true }).click();
-  const manager = page.locator(".personal-memory-page");
+  const settings = await openMemorySettings(page);
+  const manager = settings.locator(".personal-memory-page");
   await expect(manager.getByRole("textbox", { name: "记忆主题", exact: true })).toHaveValue("切换入口保留");
   await expect(manager.getByRole("textbox", { name: "记忆内容", exact: true })).toHaveValue("同一份尚待确认的草稿");
   await expect(manager.getByRole("button", { name: "保存", exact: true })).toBeDisabled();
@@ -298,7 +314,10 @@ test("one memory editor keeps unknown save identity and authored draft across di
   await manager.getByRole("button", { name: "检查状态", exact: true }).click();
   expect(fixture.reads.filter(path => path === original)).toHaveLength(1);
   await expect(manager.getByRole("button", { name: "撤销这次记忆修改", exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "返回工作区", exact: true }).click();
+  await settings.getByRole("button", { name: "关闭", exact: true }).click();
+  await expect(settings).toBeHidden();
+  const closeSidebar = page.locator(".conversation-sidebar .mobile-close");
+  if (await closeSidebar.isVisible()) await closeSidebar.click();
   await launchAssistant(page);
   await page.getByRole("button", { name: "管理记忆", exact: true }).click();
   await expect(dialog.getByRole("textbox", { name: "记忆内容", exact: true })).toHaveValue("同一份尚待确认的草稿");
@@ -395,11 +414,10 @@ test("arriving history preserves editing focus and the same draft survives navig
     await expect(content).toBeFocused();
     await dialog.getByRole("button", { name: "关闭记忆", exact: true }).click();
     await page.locator(".personal-dock").getByRole("button", { name: "收起个人助理", exact: true }).click();
-    if (page.viewportSize()!.width < 700) await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
-    await page.locator(".user-menu-trigger").click(); await page.getByRole("menuitem", { name: "记忆", exact: true }).click();
-    const manager = page.locator(".personal-memory-page");
+    const settings = await openMemorySettings(page);
+    const manager = page.locator(".account-settings-content .personal-memory-page");
     await expect(manager.locator("textarea")).toHaveValue("历史到达时继续写作，切换语言也保留原文");
-    await page.locator(".settings-sidebar .language-trigger").click();
+    await settings.locator(".language-trigger").click();
     await page.getByRole("menuitemradio", { name: "English", exact: true }).click();
     await expect(manager.getByRole("heading", { name: "Lester’s memory", exact: true })).toBeVisible();
     await expect(manager.locator("textarea")).toHaveValue("历史到达时继续写作，切换语言也保留原文");

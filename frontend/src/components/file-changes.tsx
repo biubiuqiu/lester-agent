@@ -8,24 +8,35 @@ import { api, ApiError } from "@/lib/api";
 import { fileDiff } from "@/lib/file-diff";
 import { randomId } from "@/lib/random-id";
 import { useT } from "./i18n";
-import { ConversationRecord } from "./conversation-presentation";
 type Change = { id: string; run_id: string; path: string; operation: string; status: string; before_exists: boolean; before_sha256: string; after_sha256: string; retained: boolean; rollback_status: string; before_content?: string; after_content?: string };
 type Rollback = { id: string; file_change_id: string; status: string };
-export function FileChanges({ conversationId, active, revision }: { conversationId: string; active: boolean; revision: number }) {
+export function FileChanges({ conversationId, running, visible, onRestored }: {
+  conversationId: string; running: boolean; visible: boolean; onRestored: () => void;
+}) {
   const t = useT();
   const [changes, setChanges] = useState<Change[]>([]), [error, setError] = useState("");
   const refresh = useRef<() => void>(() => {});
   useEffect(() => {
+    if (!visible) return;
     let alive = true, pending = false;
     const load = async () => { if (pending) return; pending = true; try { const value = await api<{ changes: Change[] }>(`/api/v1/conversations/${conversationId}/file-changes`); if (alive) { setChanges(value.changes || []); setError(""); } } catch { if (alive) setError("文件审阅加载失败，请重试。"); } finally { pending = false; } };
     refresh.current = () => { void load(); }; void load();
-    const visible = () => { if (!document.hidden) void load(); };
-    const timer = active ? window.setInterval(visible, 5000) : undefined;
-    document.addEventListener("visibilitychange", visible);
-    return () => { alive = false; if (timer) clearInterval(timer); document.removeEventListener("visibilitychange", visible); };
-  }, [conversationId, active, revision]);
+    const reloadVisible = () => { if (!document.hidden) void load(); };
+    const timer = running ? window.setInterval(reloadVisible, 5000) : undefined;
+    document.addEventListener("visibilitychange", reloadVisible);
+    return () => { alive = false; if (timer) clearInterval(timer); document.removeEventListener("visibilitychange", reloadVisible); };
+  }, [conversationId, running, visible]);
   if (!changes.length && !error) return null;
-  return <>{error ? <p className="conversation-records-error" role="alert">{t(error)}<ContentButton type="button" onClick={() => refresh.current()}>{t("重试")}</ContentButton></p> : null}{changes.length ? <ConversationRecord slot="changes"><Collapsible className="file-changes" defaultIsOpen={false} chevronPosition="start" trigger={`${t("文件修改审阅")} · ${changes.length}`}><p>{t("记录 Agent 写入和编辑工具的实际文件变化；不包含命令或外部操作的撤销。")}</p>{changes.map(change => <ChangeCard key={change.id} change={change} conversationId={conversationId} active={active} onRefresh={() => refresh.current()} />)}</Collapsible></ConversationRecord> : null}</>;
+  return <>
+    {error ? <p className="conversation-records-error" role="alert">
+      {t(error)}<ContentButton type="button" onClick={() => refresh.current()}>{t("重试")}</ContentButton>
+    </p> : null}
+    {changes.length ? <Collapsible className="file-changes" defaultIsOpen={false} chevronPosition="start" trigger={`${t("文件修改审阅")} · ${changes.length}`}>
+      <p>{t("记录 Agent 写入和编辑工具的实际文件变化；不包含命令或外部操作的撤销。")}</p>
+      {changes.map(change => <ChangeCard key={change.id} change={change} conversationId={conversationId} active={running}
+        onRefresh={() => { refresh.current(); onRestored(); }} />)}
+    </Collapsible> : null}
+  </>;
 }
 function ChangeCard({ change, conversationId, active, onRefresh }: { change: Change; conversationId: string; active: boolean; onRefresh: () => void }) {
   const t = useT();
