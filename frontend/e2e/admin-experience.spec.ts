@@ -79,6 +79,8 @@ test("model save notices follow language changes without resetting the next mode
   await expect(connectionForm).toBeVisible();
   await page.getByRole("button", { name: /Next step|Go to step 2: Add model/ }).press("Enter");
   await expect(model).toHaveValue("keep-my-model-id");
+  if (info.project.use.hasTouch) await expect(model).not.toBeFocused();
+  else await expect(model).toBeFocused();
   await page.locator(".language-trigger").click(); await page.getByRole("menuitemradio", { name: /Français/ }).click();
   await expect(page.getByRole("status")).toHaveText(french("连接已保存。接下来添加你要使用的模型。"));
   await expect(model).toHaveValue("keep-my-model-id");

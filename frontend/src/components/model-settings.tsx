@@ -70,7 +70,14 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
 
   function showSetup(next: "connection" | "model") {
     setStep(next);
-    requestAnimationFrame(() => (next === "connection" ? connectionInput.current : modelInput.current)?.focus());
+    // Focusing an editor on touch screens can scroll the viewport long after
+    // the step switches, dismissing a menu the user has just opened.
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    const origin = document.activeElement;
+    requestAnimationFrame(() => {
+      if (document.activeElement !== origin && document.activeElement !== document.body) return;
+      (next === "connection" ? connectionInput.current : modelInput.current)?.focus();
+    });
   }
   function showList() {
     setStep("list");
@@ -134,9 +141,8 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
       setAdvancedOpen(cloudProviders.includes(provider));
       setConnections(previous => [...previous, saved]);
       setSelectedConnectionID(saved.id);
-      setStep("model");
+      showSetup("model");
       setMessage("连接已保存。接下来添加你要使用的模型。");
-      requestAnimationFrame(() => modelInput.current?.focus());
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "模型连接保存失败");
     } finally {
