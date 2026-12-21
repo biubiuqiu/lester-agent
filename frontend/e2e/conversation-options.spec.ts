@@ -49,7 +49,11 @@ for (const locale of ["zh-CN", "fr"] as const) {
         const before = (await header.boundingBox())!;
         await trigger.click();
         const popup = page.getByRole("listbox");
-        await expect(popup.getByRole("option", { name: api.modelName })).toBeVisible();
+        const model = popup.getByRole("option", { name: api.modelName });
+        await expect(model).toBeVisible();
+        await expect.poll(() => model.locator(".model-option-name").evaluate(node =>
+          node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1
+        )).toBe(true);
         await expect(trigger).toHaveAttribute("aria-expanded", "true");
         await expect.poll(() => popup.evaluate(element => {
           const rect = element.getBoundingClientRect();

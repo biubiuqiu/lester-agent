@@ -37,6 +37,7 @@ test("automations create explicit schedules, preserve edits and expose real trig
 test("webhook secrets are shown once, rotate explicitly and remain usable in all languages",async({context,page},info)=>{
  test.slow();
  const api=new WorkspaceApi(),errors:string[]=[];page.on("pageerror",e=>errors.push(e.message));await api.install(context);await context.addCookies([{name:"lester_access_token",value:"browser-test-access",url:"http://127.0.0.1:13020"},{name:"lester_locale",value:"zh-CN",url:"http://127.0.0.1:13020"}]);
+ api.modelName = "deepseek-v4-flash-vision-exp-long-provider-name";
  let item:Automation|null=null,rotations=0,saves=0;
  await context.route("**/api/v1/automations",route=>route.fulfill({json:{automations:item?[item]:[]}}));
  await context.route(/\/api\/v1\/automations\/[^/?]+$/,route=>{const data=route.request().postDataJSON();saves++;item={...data,id:new URL(route.request().url()).pathname.split("/").at(-1)!,created_by:"fixture-user",revision:1,created_at:new Date().toISOString(),next_run_at:null};return route.fulfill({json:{automation:item,secret:"lwh_illustrative-secret-shown-once"}});});
@@ -46,13 +47,15 @@ test("webhook secrets are shown once, rotate explicitly and remain usable in all
   await expect(page.getByRole("listbox")).toBeHidden();
   await expect(dialog.getByRole("combobox",{name:"触发方式",exact:true})).toContainText("Webhook 触发");
   const task = dialog.getByRole("textbox",{name:"任务内容",exact:true});
+  const form = dialog.locator("form");
+  await expect.poll(() => form.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await task.click();
   await task.fill("分析收到的 issue，给出修复建议。");
   await expect(task).toHaveValue("分析收到的 issue，给出修复建议。");
   await dialog.getByRole("button",{name:"保存",exact:true}).click();await expect(dialog).toContainText("lwh_illustrative-secret-shown-once");await expect(dialog).toContainText("X-Lester-Event-ID");expect(saves).toBe(1);await page.screenshot({path:info.outputPath("automation-webhook.png")});await dialog.getByRole("button",{name:"完成",exact:true}).click();
   await page.getByRole("button",{name:"更多操作：Issue 分析",exact:true}).click();await page.getByRole("menuitem",{name:"编辑",exact:true}).click();dialog=page.getByRole("dialog",{name:"编辑自动任务",exact:true});await expect(dialog).not.toContainText("lwh_illustrative-secret-shown-once");await dialog.getByText("连接说明",{exact:true}).click();await dialog.getByRole("button",{name:"重置密钥",exact:true}).click();expect(rotations).toBe(0);await dialog.getByRole("button",{name:"确认重置密钥",exact:true}).click();await expect(dialog).toContainText("lwh_illustrative-rotated-secret");expect(rotations).toBe(1);await dialog.getByRole("button",{name:"完成",exact:true}).click();
   if(info.project.name==="mobile")await page.setViewportSize({width:320,height:740});
-  for(const locale of ["en","ja","ko","fr","es"]){const t=translator(JSON.parse(readFileSync(join(process.cwd(),`src/lib/i18n/messages/${locale}.json`),"utf8")));await context.addCookies([{name:"lester_locale",value:locale,url:"http://127.0.0.1:13020"}]);await page.reload();await expect(page.getByRole("heading",{name:t("自动任务"),exact:true})).toBeVisible();await page.getByRole("button",{name:t("更多操作：{0}",["Issue 分析"]),exact:true}).click();await page.getByRole("menuitem",{name:t("编辑"),exact:true}).click();const editor=page.getByRole("dialog",{name:t("编辑自动任务"),exact:true});await expect(editor.getByLabel(t("名称"),{exact:true})).toHaveValue("Issue 分析");await expect(editor).not.toContainText("lwh_illustrative");await expect.poll(()=>editor.evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);if(locale==="fr")await page.screenshot({path:info.outputPath("automation-french.png")});await page.keyboard.press("Escape");}
+  for(const locale of ["en","ja","ko","fr","es"]){const t=translator(JSON.parse(readFileSync(join(process.cwd(),`src/lib/i18n/messages/${locale}.json`),"utf8")));await context.addCookies([{name:"lester_locale",value:locale,url:"http://127.0.0.1:13020"}]);await page.reload();await expect(page.getByRole("heading",{name:t("自动任务"),exact:true})).toBeVisible();await page.getByRole("button",{name:t("更多操作：{0}",["Issue 分析"]),exact:true}).click();await page.getByRole("menuitem",{name:t("编辑"),exact:true}).click();const editor=page.getByRole("dialog",{name:t("编辑自动任务"),exact:true});await expect(editor.getByLabel(t("名称"),{exact:true})).toHaveValue("Issue 分析");await expect(editor).not.toContainText("lwh_illustrative");await expect.poll(()=>editor.locator("form").evaluate(e=>e.scrollWidth<=e.clientWidth+1)).toBe(true);if(locale==="fr")await page.screenshot({path:info.outputPath("automation-french.png")});await page.keyboard.press("Escape");}
   expect(rotations).toBe(1);expect(saves).toBe(1);expect(api.unexpected).toEqual([]);expect(errors).toEqual([]);
  }finally{await api.close();}
 });

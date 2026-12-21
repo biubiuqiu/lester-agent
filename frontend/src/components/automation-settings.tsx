@@ -12,7 +12,7 @@ import { TimeInput, type ISOTimeString } from "@astryxdesign/core/TimeInput";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
-import { FormTextInput, FormTextArea } from "@/components/form-field";
+import { FormTextInput, FormTextArea, renderModelOption } from "@/components/form-field";
 import { ActionButton, ContentButton } from "@/components/action-button";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
@@ -133,7 +133,7 @@ function AutomationEditor({item,projects,models,agents,onSaved,onClose}:{item:Au
      <Selector label={t("项目")} presentation="adaptive" value={config.project_id} onChange={value => change("project_id", value)}
       isDisabled={pending} isRequired hasSearch={projects.length > 6} options={projects.map(project => ({ value: project.id, label: project.name }))} /></div>
     <FormTextArea label={t("任务内容")} required rows={4} maxLength={16000} value={config.prompt} onChange={event=>change("prompt",event.target.value)} />
-    <Selector label={t("模型")} presentation="adaptive" value={config.model_deployment_id} onChange={value => change("model_deployment_id", value)}
+    <Selector label={t("模型")} presentation="adaptive" renderOption={renderModelOption} value={config.model_deployment_id} onChange={value => change("model_deployment_id", value)}
       isDisabled={pending} isRequired placeholder={t("选择模型")} hasSearch={models.length > 6} options={models.map(model => ({ value: model.id, label: model.name }))} />
     {!models.length?<p><Link href="/app/settings/models">{t("先配置一个可用模型")}</Link></p>:null}
     {config.kind==="schedule"?<><Selector label={t("重复")} presentation="adaptive" value={cadence} onChange={setCadence}

@@ -8,6 +8,7 @@ import { T, useT } from "@/components/i18n";
 import { ContextInput, useContextReferences } from "./context-input";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { renderModelOption } from "./form-field";
 import { Selector } from "@astryxdesign/core/Selector";
 import { ArrowRight, Check, Lightbulb } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -135,7 +136,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
 
           <div hidden><FileInput ref={input} label={t("添加附件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div>
           <PermissionMode mode={permissionMode} disabled={busy} onChange={mode => { setPermissionMode(mode); updateView(storageKey, { permissionMode: mode }); }} />
-          <Selector label={t("当前模型")} containerClassName="composer-model-picker" presentation="adaptive" isLabelHidden variant="ghost" size="sm" isDisabled={busy || !deployments.length} value={model} onChange={id => { setModel(id); updateView(storageKey, { draftModel: id }); }} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} />
+          <Selector label={t("当前模型")} containerClassName="composer-model-picker" presentation="adaptive" renderOption={renderModelOption} isLabelHidden variant="ghost" size="sm" isDisabled={busy || !deployments.length} value={model} onChange={id => { setModel(id); updateView(storageKey, { draftModel: id }); }} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} />
 
         </>} />
       </div>

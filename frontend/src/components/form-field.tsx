@@ -1,6 +1,7 @@
 "use client";
 
 import { cloneElement, useId, useState, type ComponentPropsWithRef, type ReactElement } from "react";
+import type { SelectorOptionData } from "@astryxdesign/core/Selector";
 import { Field } from "@astryxdesign/core/Field";
 import { TextInput, type TextInputType, type TextInputProps } from "@astryxdesign/core/TextInput";
 import { TextArea, type TextAreaProps as AstryxTextAreaProps } from "@astryxdesign/core/TextArea";
@@ -9,6 +10,12 @@ import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
 type Control = ReactElement<{ id?: string; disabled?: boolean }>;
 type InputProps = ComponentPropsWithRef<"input">;
 type TextAreaProps = ComponentPropsWithRef<"textarea">;
+// Keep the selected value on a single line. The menu needs the full name
+// to distinguish deployments with a shared prefix.
+export function renderModelOption({ label, value }: SelectorOptionData) {
+  return <span className="model-option-name">{label ?? value}</span>;
+}
+
 export function FormField({ label, children, className }: { label: string; children: Control; className?: string }) {
   const generatedId = useId();
   const id = children.props.id ?? generatedId;

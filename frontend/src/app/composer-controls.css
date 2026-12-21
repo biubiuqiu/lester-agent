@@ -71,6 +71,7 @@
   margin-block-start: var(--lester-space-1);
 }
 .workspace-shell .astryx-chat-composer .compose-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--spacing-1); min-width: 0; }
+.model-option-name { min-inline-size: 0; white-space: normal; overflow-wrap: anywhere; line-height: 1.5; }
 .composer-model-picker { min-width: 0; max-width: min(100%, 220px); }
 .composer-model-picker .astryx-selector { min-width: 0; max-width: 100%; }
 .astryx-chat-composer :is(.composer-permission-trigger, .composer-model-picker [role="combobox"]) {
