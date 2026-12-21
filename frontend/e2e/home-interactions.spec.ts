@@ -52,6 +52,13 @@ test("new-task entry, example disclosure and focus feedback preserve explicit su
     const examples = page.getByRole("button", { name: "试试一个任务", exact: true });
     const webExample = page.getByRole("menuitem", { name: "制作一个网页", exact: true });
     await expect(webExample).toHaveCount(0);
+    if (info.project.name === "mobile") {
+      const model = page.getByRole("combobox", { name: "当前模型", exact: true });
+      const mode = page.getByRole("button", { name: "权限设置", exact: true });
+      const controls = await Promise.all([model.boundingBox(), mode.boundingBox()]);
+      const centers = controls.map(box => box!.y + box!.height / 2);
+      expect(Math.abs(centers[0] - centers[1])).toBeLessThan(3);
+    }
     await composer.fill("保留我的输入草稿");
     await examples.click();
     await page.keyboard.press("Escape");

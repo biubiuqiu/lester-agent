@@ -62,7 +62,11 @@ for (const locale of ["zh-CN", "fr"] as const) {
         await expect(trigger).toBeFocused();
         await trigger.click();
         await expect(popup).toBeVisible();
-        await composer.click();
+        if (compact) {
+          // The mobile model sheet intentionally covers the composer.
+          await expect(trigger).toHaveAttribute("aria-haspopup", "dialog");
+          await page.touchscreen.tap(12, 12);
+        } else await composer.click();
         await expect(popup).toBeHidden();
         await expect(composer).toHaveText("保留正在写的草稿");
         await openWorkspaceFile(page, "index.html");

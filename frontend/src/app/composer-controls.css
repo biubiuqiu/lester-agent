@@ -187,6 +187,11 @@
 
 /* Keep the permission state visible and let the model name take the remaining width. */
 @media (max-width: 480px) {
+  /* Use the free space before the send button before wrapping a control. */
+  .workspace-shell .astryx-chat-composer div:has(> .compose-actions) {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
   .workspace-shell .astryx-chat-composer .compose-actions {
     width: 100%;
     gap: var(--lester-space-0-5);
@@ -207,11 +212,10 @@
     display: block; max-width: 6.5em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
-  /* A long translated permission label may wrap the toolbar. Keep enough
-     of the model name visible to tell which model is selected. */
-  .workspace-shell .new-chat-composer .astryx-chat-composer .compose-actions .composer-model-picker,
-  .workspace-shell .new-chat-composer .astryx-chat-composer .composer-model-picker [role="combobox"] {
-    min-inline-size: 90px;
+  /* Leave room for the selector chevron and a readable model name.
+     Let very narrow screens wrap instead of hiding the permission state. */
+  .workspace-shell .new-chat-composer .astryx-chat-composer .compose-actions .composer-model-picker {
+    min-inline-size: min(118px, 100%);
   }
 }
 @media (max-width: 365px) {

@@ -109,6 +109,7 @@ test("model changes serialize, stay disabled during a run and preserve drafts on
   await select.click();
   await page.getByRole("option", { name: "另一个模型", exact: true }).click();
   try {
+    await expect(page.getByRole("listbox")).toBeHidden();
     await expect.poll(() => patches).toBe(1);
     await expect(select).toBeDisabled();
     await expect(page.getByRole("button", { name: "发送消息", exact: true })).toBeDisabled();

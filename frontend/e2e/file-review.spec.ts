@@ -14,7 +14,8 @@ async function start(page: Page, api: WorkspaceApi) {
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true }); await input.fill(prompt); await input.press("Enter"); await expect(page).toHaveURL(`/app/c/${conversationId}`); await expect.poll(() => api.streamCount).toBeGreaterThan(0); return input;
 }
 async function openReview(page: Page) {
-  await page.locator(".workspace-panel-button").click();
+  const toggle = page.locator(".workspace-panel-button");
+  if (await toggle.getAttribute("aria-expanded") !== "true") await toggle.click();
   const files = page.locator(".workspace-file-browser");
   await files.getByRole("button", { name: /文件修改审阅/ }).click();
   await files.getByRole("button", { name: /note\.txt/ }).click();
@@ -39,6 +40,104 @@ test("actual review is lazy, exports original records and restores only after co
   await page.getByRole("button", { name: "确认恢复", exact: true }).click(); await expect(page.getByText("已恢复修改前的文件内容", { exact: true })).toBeVisible(); await page.locator(".close-files-panel").click();
   await expect(input).toHaveText("审阅时保留的草稿"); expect(writes).toBe(1); expect(inspected).toBe(1);
 });
+test("file recovery requires fresh confirmation after leaving and a new attempt after a verified conflict", async ({ context, page, api }) => {
+  let status = "none";
+  const ids: string[] = [];
+  await context.route(`**${prefix}`, route => route.fulfill({ json: { changes: [{ ...change, rollback_status: status, before_content: undefined, after_content: undefined }] } }));
+  await context.route(`**${prefix}/${changeId}`, route => route.fulfill({ json: { ...change, rollback_status: status } }));
+  await context.route(`**${prefix}/${changeId}/rollback`, route => {
+    const { id } = route.request().postDataJSON();
+    ids.push(id);
+    status = ids.length === 1 ? "conflict" : "completed";
+    return route.fulfill({ json: { id, file_change_id: changeId, status } });
+  });
+  await start(page, api);
+  api.finish();
+  await expect(page.locator(".reply-file")).toContainText("index.html");
+  await openReview(page);
+  const card = page.locator(".file-change-card");
+  const restore = card.getByRole("button", { name: "撤回此文件修改", exact: true });
+  const confirm = card.getByRole("button", { name: "确认恢复", exact: true });
+  const file = card.getByRole("button", { name: /note\.txt/ });
+  await restore.click();
+  await expect(confirm).toBeVisible();
+  await file.click();
+  await file.click();
+  await expect(restore).toBeEnabled();
+  await expect(confirm).toHaveCount(0);
+  await restore.click();
+  await expect(confirm).toBeVisible();
+  await page.locator(".close-files-panel").click();
+  await expect(page.locator(".computer-panel")).toBeHidden();
+  await page.locator(".workspace-panel-button").click();
+  await expect(restore).toBeEnabled();
+  await expect(confirm).toHaveCount(0);
+  expect(ids).toHaveLength(0);
+
+  await restore.click();
+  await confirm.click();
+  const conflict = card.getByText("文件已再次修改，未执行恢复。", { exact: true });
+  await expect(conflict).toBeVisible();
+  await file.click();
+  await file.click();
+  await expect(restore).toBeEnabled();
+  await expect(conflict).toBeVisible();
+  await restore.click();
+  expect(ids).toHaveLength(1);
+  await confirm.click();
+  await expect(card.getByText("已恢复修改前的文件内容", { exact: true })).toBeVisible();
+  await expect(conflict).toHaveCount(0);
+  await expect(restore).toHaveCount(0);
+  expect(ids).toHaveLength(2);
+  expect(ids[1]).not.toBe(ids[0]);
+});
+
+test("lost file recovery receipts remain read-only across reload until the original request is verified", async ({ context, page, api }) => {
+  const writes: string[] = [], checks: string[] = [];
+  let completed = false;
+  await context.route(`**${prefix}`, route => route.fulfill({ json: { changes: [{ ...change, rollback_status: completed ? "completed" : "none", before_content: undefined, after_content: undefined }] } }));
+  await context.route(`**${prefix}/${changeId}`, route => route.fulfill({ json: { ...change, rollback_status: completed ? "completed" : "none" } }));
+  await context.route(`**${prefix}/${changeId}/rollback`, route => {
+    writes.push(route.request().postDataJSON().id);
+    return route.fulfill({ status: 503, json: { error: "lost response" } });
+  });
+  await context.route(`**${prefix}/${changeId}/rollback/*`, route => {
+    checks.push(route.request().url().split("/").at(-1)!);
+    if (checks.length === 1) return route.fulfill({ status: 503, json: { error: "receipt unavailable" } });
+    if (checks.length === 2) return route.fulfill({ json: { id: "unrelated", file_change_id: changeId, status: "completed" } });
+    completed = checks.length === 4;
+    return route.fulfill({ json: { id: writes[0], file_change_id: changeId, status: completed ? "completed" : "unknown" } });
+  });
+  await start(page, api);
+  api.finish();
+  await expect(page.locator(".reply-file")).toContainText("index.html");
+  await openReview(page);
+  const card = page.locator(".file-change-card");
+  const restore = card.getByRole("button", { name: "撤回此文件修改", exact: true });
+  const check = card.getByRole("button", { name: "检查状态", exact: true });
+  await restore.click();
+  await card.getByRole("button", { name: "确认恢复", exact: true }).click();
+  await expect(card.getByRole("alert")).toContainText("恢复结果未确认");
+  await expect(restore).toHaveCount(0);
+  expect(writes).toHaveLength(1);
+  expect(checks).toEqual(writes);
+
+  await page.reload();
+  await expect(page.locator("#workspace-tab-files")).toHaveAttribute("aria-selected", "true");
+  await openReview(page);
+  await expect(card.locator(".file-diff")).toBeVisible();
+  for (const count of [2, 3, 4]) {
+    await expect(restore).toHaveCount(0);
+    await expect(card.getByRole("alert")).toContainText("恢复结果未确认");
+    await check.click();
+    await expect.poll(() => checks.length).toBe(count);
+  }
+  await expect(card.getByText("已恢复修改前的文件内容", { exact: true })).toBeVisible();
+  await expect(restore).toHaveCount(0);
+  expect(writes).toHaveLength(1);
+  expect(checks).toEqual(Array(4).fill(writes[0]));
+});
+
 test("unconfirmed writes never display intended bytes and an open review follows confirmation", async ({ context, page, api }) => {
   let confirmed = false;
   await context.route(`**${prefix}`, route => route.fulfill({ json: { changes: [{ ...change, status: confirmed ? "confirmed" : "unknown" }] } }));

@@ -12,7 +12,7 @@ import { neutralTheme } from "@astryxdesign/theme-neutral/built";
 import { InternationalizationProvider } from "@astryxdesign/core/i18n";
 import { LanguageFlag } from "./language-flag";
 
-type I18nValue = { hasMessage: (key: string) => boolean; locale: Locale; t: ReturnType<typeof translator>; changeLanguage: (locale: Locale) => Promise<void>; pending: boolean; error: boolean };
+type I18nValue = { locale: Locale; t: ReturnType<typeof translator>; changeLanguage: (locale: Locale) => Promise<void>; pending: boolean; error: boolean };
 const I18nContext = createContext<I18nValue | null>(null);
 
 export function I18nProvider({ locale: initialLocale, messages: initialMessages, astryxMessages, children }: { locale: Locale; messages: Messages; astryxMessages: Record<string, string>; children: ReactNode }) {
@@ -46,7 +46,7 @@ export function I18nProvider({ locale: initialLocale, messages: initialMessages,
     } catch { setError(true); }
     finally { changing.current = false; setPending(false); }
   }, [language.locale, router]);
-  const value = useMemo(() => ({ locale: language.locale, hasMessage: (key: string) => Object.hasOwn(language.messages, key), t, changeLanguage, pending, error }), [language, t, changeLanguage, pending, error]);
+  const value = useMemo(() => ({ locale: language.locale, t, changeLanguage, pending, error }), [language.locale, t, changeLanguage, pending, error]);
   return <I18nContext.Provider value={value}>
     <InternationalizationProvider locale={language.locale} overrides={chatLabels} messages={{ [language.locale]: language.astryx }}>
       <Theme theme={neutralTheme} mode="light">{children}</Theme>

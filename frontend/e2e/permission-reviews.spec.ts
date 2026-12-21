@@ -31,9 +31,13 @@ test("live full access releases the current approval and retains the composer dr
   expect(api.mutations.filter(item => item.path === modePath)).toHaveLength(1);
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
   await page.screenshot({ path: info.outputPath("live-full-access.png") });
+  api.finish();
+  await expect(page.locator(".chat-message.assistant")).toBeVisible();
+  await expect(page.getByRole("button", { name: "发送消息", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "权限设置", exact: true })).toContainText("完全访问权限");
 });
 
-test("the command card grants full access for the active run and synchronizes its selector", async ({ page, context, api }, info) => {
+test("command-card full access is visible on the active run but does not carry into the next submission", async ({ page, context, api }, info) => {
   let approved = false;
   await context.route(`**${permissions}`, route => route.fulfill({ json: { permissions: [{ ...command, status: approved ? "approved" : "pending", ...(approved ? { decision: "full", permission_revision: 1 } : {}) }] } }));
   await context.route(`**${permissions}/${command.id}/respond`, route => {
@@ -45,6 +49,17 @@ test("the command card grants full access for the active run and synchronizes it
   await page.getByRole("button", { name: "本次任务完全访问", exact: true }).click();
   await expect(page.locator(".permission-card")).toHaveCount(0); await expect(page.getByRole("button", { name: "权限设置", exact: true })).toContainText("完全访问权限"); await expect(input).toHaveText("不要清空我的草稿");
   await page.screenshot({ path: info.outputPath("full-access-from-approval.png") });
+  const mode = page.getByRole("button", { name: "权限设置", exact: true });
+  api.finish();
+  await expect(page.locator(".chat-message.assistant")).toBeVisible();
+  await expect(page.getByRole("button", { name: "发送消息", exact: true })).toBeEnabled();
+  await expect(mode).toContainText("默认权限");
+  await page.reload();
+  await expect(input).toHaveText("不要清空我的草稿");
+  await expect(mode).toContainText("默认权限");
+  expect(api.mutations.filter(item => item.path === modePath)).toHaveLength(0);
+  await input.press("Enter");
+  await expect.poll(() => api.mutations.filter(item => item.path.endsWith("/messages")).map(item => item.body.permission_mode)).toEqual(["standard", "standard"]);
 });
 
 for (const decision of ["allow", "deny"] as const) test(`independent AI ${decision} does not solicit a second decision or cover the draft`, async ({ page, context, api }, info) => {

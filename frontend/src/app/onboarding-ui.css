@@ -55,7 +55,8 @@
   .model-setup-prompt, .model-ready { flex-direction: column; align-items: stretch; gap: 14px; padding: 16px; }
   .model-setup-navigation { flex-direction: column; gap: 0; }
   .model-setup-navigation .model-setup-steps { width: 100%; margin-bottom: 8px; }
-  .model-list-toolbar { gap: 8px; }
+  .model-list-toolbar { flex-wrap: wrap; gap: 8px; }
+  .model-list-toolbar > button { flex-shrink: 0; max-width: 100%; }
   .settings-card .field :is(input, select, textarea) { font-size: 16px; }
   .conversation-header .conversation-model-selector, .conversation-header:has(.agent-heading) > .workspace-artifacts-link { display: none; }
   .conversation-header-leading { flex: 1; overflow: hidden; }

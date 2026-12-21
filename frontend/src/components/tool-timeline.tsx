@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { T, useI18n, useT } from "@/components/i18n";
+import { T, useT } from "@/components/i18n";
 import { ProductGlyph, type ProductGlyphKind } from "./product-glyph";
 import { ChevronRight, CircleX, Square } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
@@ -118,10 +118,28 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
   return <section className="run-narrative" aria-label={t("工具执行过程")}>{progress}{rows}</section>;
 }
 
+// Only show reviewed messages. Raw tool errors may contain output, and
+// the source locale does not load a translations dictionary.
+const toolErrorMessages = new Set([
+  "GitHub 代码任务参数无效，请检查仓库、分支和文件路径",
+  "GitHub 工作目录不可用，请重新选择仓库并创建工作目录",
+  "GitHub 仓库或授权已变化，请重新拉取并准备发布",
+  "仓库或改动超过代码任务范围，请缩小文件或仓库范围",
+  "此代码任务暂不支持符号链接、子模块或修改可执行文件模式",
+  "发布预览已失效或不属于本次任务，请重新准备发布",
+  "GitHub 操作结果尚未确认，请检查原发布记录，不要重复推送",
+  "代码工作目录处理失败，请检查沙箱中的 Git 与 Lester 工具箱",
+  "GitHub 代码任务服务暂不可用",
+  "GitHub 代码工具需要正在运行的任务",
+  "GitHub 代码任务环境不完整",
+  "GitHub 代码任务需要 Computer 原生文件传输",
+  "GitHub 发布校验暂不可用",
+]);
+
 // Leave the disclosure mounted while text arrives. Only build potentially
 // large command inputs and intermediate Markdown when the reader opens it.
 function ToolProgress({ steps: history, duration, writing }: { steps: NarrativeItem[]; duration?: string; writing: boolean }) {
-  const { t, hasMessage } = useI18n();
+  const t = useT();
   const [expanded, setExpanded] = useState(false);
   const last = history.findLast(item => item.kind === "tool")?.activity;
   const description = last?.events.find(event => event.type === "COMMAND_STARTED")?.payload.description
@@ -146,7 +164,7 @@ function ToolProgress({ steps: history, duration, writing }: { steps: NarrativeI
       continue;
     }
     const reason = activity.events.find(event => event.type === "TOOL_FAILED")?.payload.error;
-    const knownError = typeof reason === "string" && hasMessage(reason) ? t(reason) : undefined;
+    const knownError = typeof reason === "string" && toolErrorMessages.has(reason) ? t(reason) : undefined;
     const call: ChatToolCallItem = {
       key: String(activity.id),
       name: activity.tool === "register_deliverable" ? t("整理交付文件") : activity.tool,

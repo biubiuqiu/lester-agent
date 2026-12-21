@@ -2,6 +2,7 @@
 .workspace-shell .computer-panel > .computer-panel-header { min-height: var(--workspace-header-height); height: var(--workspace-header-height); padding: 0 8px; gap: 4px; overflow: visible; }
 .workspace-tab-bar { display: flex; flex: 1; min-width: 0; height: 100%; align-items: center; gap: 4px; }
 .workspace-tabs { display: flex; flex: 0 1 auto; align-items: center; min-width: 0; max-width: 100%; overflow-x: auto; gap: 4px; padding: 6px 2px; scrollbar-width: thin; }
+.workspace-tabs:focus-visible { border-radius: 8px; outline: var(--lester-focus-width) solid var(--lester-color-focus); outline-offset: -2px; }
 .workspace-tab { display: flex; flex: none; align-items: center; gap: 1px; min-width: 92px; max-width: 220px; padding: 0 3px; border: 1px solid transparent; border-radius: 8px; color: var(--lester-color-text-muted); }
 .workspace-tab.active { background: var(--lester-color-surface); color: var(--lester-color-brand-text); border-color: var(--lester-color-border); box-shadow: 0 1px 3px color-mix(in srgb, var(--lester-color-text) 2.35%, transparent); }
 .workspace-tab > button { border: 0; background: transparent; color: inherit; cursor: pointer; }

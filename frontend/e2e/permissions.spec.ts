@@ -17,10 +17,14 @@ test("permission choice persists independently of Plan and is captured for the a
  await page.getByRole("button",{name:"权限设置",exact:true}).click();await expect(menu).toContainText("权限更改立即用于当前任务的后续操作");await menu.getByRole("menuitem",{name:/自动审批/}).click();await expect(page.getByRole("button",{name:"权限设置",exact:true})).toContainText("自动审批");expect(api.currentPermissionMode).toBe("auto");expect(api.mutations.filter(item=>item.path.endsWith("/messages"))).toHaveLength(1);
 });
 test("permission approval attaches above the input, confirms a lost receipt once and retains the draft",async({context,page,api},info)=>{
- let responses=0;
+ let responses=0, inspections=0;
  await context.route(`**${prefix}`,r=>r.fulfill({json:{permissions:[permission]}}));
  await context.route(`**${prefix}/${id}/respond`,r=>{responses++;expect(r.request().postDataJSON()).toEqual({request_digest:permission.request_digest,decision:"once"});return r.fulfill({status:503,json:{error:"sample lost receipt"}});});
- await context.route(`**${prefix}/${id}`,r=>r.fulfill({json:{...permission,status:"approved",decision:"once"}}));
+ await context.route(`**${prefix}/${id}`, route => {
+  expect(route.request().method()).toBe("GET");
+  inspections++;
+  return route.fulfill({ json: { ...permission, status: "approved", decision: "once" } });
+ });
  await signIn(page);
  await page.getByRole("button", { name: "权限设置", exact: true }).click();
  await page.getByRole("menuitem", { name: /默认权限/ }).click();
@@ -29,18 +33,23 @@ test("permission approval attaches above the input, confirms a lost receipt once
  await expect.poll(async()=>{const b=await input.boundingBox();return b&&b.y+b.height<=page.viewportSize()!.height;}).toBe(true);
  await page.screenshot({path:info.outputPath("permission-approval.png")});
  await page.getByRole("button",{name:"允许一次",exact:true}).click();await expect(page.locator(".permission-card")).toHaveCount(0);await expect(input).toHaveText("审批时保留的补充草稿");expect(responses).toBe(1);
+ expect(inspections).toBe(1);
  await expect(page.locator(".permission-history, .conversation-records")).toHaveCount(0);
  await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
  api.finish();await expect(input).toHaveText("审批时保留的补充草稿");
 });
-test("command approval offers no task-wide grant, and rejection never sends the composer draft",async({context,page,api},info)=>{
+test("command approval excludes a disallowed type grant and rejection never sends the composer draft",async({context,page,api},info)=>{
  let denied=false;
  await context.route(`**${prefix}`,r=>r.fulfill({json:{permissions:[{...permission,tool:"bash",allow_run:false,summary:{command:"rm temporary.txt"},status:denied?"rejected":"pending",...(denied?{decision:"reject"}:{})}]}}));
  await context.route(`**${prefix}/${id}/respond`,r=>{expect(r.request().postDataJSON().decision).toBe("reject");denied=true;return r.fulfill({json:{...permission,tool:"bash",status:"rejected",decision:"reject",allow_run:false,summary:{command:"rm temporary.txt"}}});});
  await signIn(page);
  await page.getByRole("button", { name: "权限设置", exact: true }).click();
  await page.getByRole("menuitem", { name: /默认权限/ }).click();
- const input=await send(page);await input.fill("未发送的草稿");await expect(page.locator(".permission-card")).toContainText("rm temporary.txt");await expect(page.getByRole("button",{name:"本次任务允许此类操作",exact:true})).toHaveCount(0);
+ const input=await send(page);await input.fill("未发送的草稿");await expect(page.locator(".permission-card")).toContainText("rm temporary.txt");
+ const card = page.locator(".permission-card");
+ await card.getByRole("button", { name: "更多授权", exact: true }).click();
+ await expect(card.getByRole("button", { name: "本次任务完全访问", exact: true })).toBeVisible();
+ await expect(card.getByRole("button", { name: "本次任务允许此类操作", exact: true })).toHaveCount(0);
  await page.screenshot({path:info.outputPath("permission-command.png")});await page.getByRole("button",{name:"拒绝",exact:true}).click();await expect(page.locator(".permission-card")).toHaveCount(0);await expect(input).toHaveText("未发送的草稿");expect(api.mutations.filter(item=>item.path.endsWith("/messages"))).toHaveLength(1);
 });
 

@@ -453,7 +453,16 @@ jobs:
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile
       - name: Check high and critical production vulnerabilities
-        run: pnpm audit --prod --audit-level=high --json > "$RUNNER_TEMP/web-security.json"
+        # pnpm 10's JSON reporter exits 1 even for moderate-only results.
+        # Use the level-aware reporter for the gate. Retain JSON on failure.
+        run: |
+          if pnpm audit --prod --audit-level=high; then
+            exit 0
+          else
+            status=$?
+            pnpm audit --prod --audit-level=high --json > "$RUNNER_TEMP/web-security.json" || true
+            exit "$status"
+          fi
       - name: Annotate vulnerable dependencies and fixed versions
         if: failure()
         run: python3 ../.github/scripts/report_ci_errors.py security-web "$RUNNER_TEMP/web-security.json"

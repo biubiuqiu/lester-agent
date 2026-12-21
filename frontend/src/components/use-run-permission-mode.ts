@@ -27,7 +27,9 @@ export function useRunPermissionMode({ conversationId, runId, active, revision, 
         if (!valid(value, runId)) throw new Error();
         if (alive && ownerRef.current === owner) {
           if (!current.current || current.current.run_id !== runId || value.revision >= current.current.revision) {
-            current.current = value; setSnapshot(value); confirmed.current(value.permission_mode);
+            // A read may reflect "full access for this task" from an approval
+            // card. Only an explicit composer choice changes the draft mode.
+            current.current = value; setSnapshot(value);
           }
           setError(previous => previous === "当前任务权限读取失败，请检查状态。" ? "" : previous);
         }

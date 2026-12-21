@@ -8,12 +8,15 @@ import { api, ApiError } from "@/lib/api";
 import { fileDiff } from "@/lib/file-diff";
 import { randomId } from "@/lib/random-id";
 import { useT } from "./i18n";
+import { useFileWorkspace } from "./file-workspace";
 type Change = { id: string; run_id: string; path: string; operation: string; status: string; before_exists: boolean; before_sha256: string; after_sha256: string; retained: boolean; rollback_status: string; before_content?: string; after_content?: string };
 type Rollback = { id: string; file_change_id: string; status: string };
 export function FileChanges({ conversationId, running, visible, onRestored }: {
   conversationId: string; running: boolean; visible: boolean; onRestored: () => void;
 }) {
   const t = useT();
+  const { storageKey } = useFileWorkspace();
+  const [expanded, setExpanded] = useState(false);
   const [changes, setChanges] = useState<Change[]>([]), [error, setError] = useState("");
   const refresh = useRef<() => void>(() => {});
   useEffect(() => {
@@ -31,51 +34,98 @@ export function FileChanges({ conversationId, running, visible, onRestored }: {
     {error ? <p className="conversation-records-error" role="alert">
       {t(error)}<ContentButton type="button" onClick={() => refresh.current()}>{t("重试")}</ContentButton>
     </p> : null}
-    {changes.length ? <Collapsible className="file-changes" defaultIsOpen={false} chevronPosition="start" trigger={`${t("文件修改审阅")} · ${changes.length}`}>
+    {changes.length ? <Collapsible className="file-changes" isOpen={expanded} onOpenChange={setExpanded} chevronPosition="start" trigger={`${t("文件修改审阅")} · ${changes.length}`}>
       <p>{t("记录 Agent 写入和编辑工具的实际文件变化；不包含命令或外部操作的撤销。")}</p>
       {changes.map(change => <ChangeCard key={change.id} change={change} conversationId={conversationId} active={running}
+        visible={visible && expanded} receiptKey={`lester.view.v1.rollback.${storageKey}.${change.id}`}
         onRefresh={() => { refresh.current(); onRestored(); }} />)}
     </Collapsible> : null}
   </>;
 }
-function ChangeCard({ change, conversationId, active, onRefresh }: { change: Change; conversationId: string; active: boolean; onRefresh: () => void }) {
+// Keep only the request ID in the account's tab-local view scope. Closing a
+// file tab or reloading must not turn a lost response into another write.
+function pendingReceipt(key: string) {
+  try {
+    const id = window.sessionStorage.getItem(key);
+    return id && /^[0-9a-f-]{36}$/i.test(id) ? id : undefined;
+  } catch { return undefined; }
+}
+
+function ChangeCard({ change, conversationId, active, visible, receiptKey, onRefresh }: {
+  change: Change; conversationId: string; active: boolean; visible: boolean; receiptKey: string; onRefresh: () => void;
+}) {
   const t = useT();
   const [full, setFull] = useState<Change>(), [error, setError] = useState(""), [busy, setBusy] = useState(false), [confirm, setConfirm] = useState(false);
   const [opened, setOpened] = useState(false), [loading, setLoading] = useState(false);
-  const attempt = useRef<string | undefined>(undefined);
+  const [revision, setRevision] = useState(0);
+  const [attempt, setAttempt] = useState(() => pendingReceipt(receiptKey));
   const path = `/api/v1/conversations/${conversationId}/file-changes/${change.id}`;
-  async function load() { setLoading(true); try { const next = await api<Change>(path); setFull(previous => previous?.status === "confirmed" && next.status !== "confirmed" ? previous : previous?.rollback_status === "completed" ? { ...next, rollback_status: "completed" } : next); setError(""); } catch { setError("文件审阅加载失败，请重试。"); } finally { setLoading(false); } }
+  // Invalidate the confirmation before the next visible render. Never
+  // retain a destructive action across a collapsed card or a new run.
+  if (confirm && (!visible || !opened || active)) setConfirm(false);
   useEffect(() => {
-    if (!opened) return;
-    let alive = true;
+    if (!visible || !opened) return;
     const controller = new AbortController();
     const read = async () => {
       setLoading(true);
-      try { const next = await api<Change>(path, { signal: controller.signal }); if (alive) { setFull(previous => previous?.status === "confirmed" && next.status !== "confirmed" ? previous : previous?.rollback_status === "completed" ? { ...next, rollback_status: "completed" } : next); setError(""); } }
-      catch { if (alive) setError("文件审阅加载失败，请重试。"); }
-      finally { if (alive) setLoading(false); }
+      try {
+        const next = await api<Change>(path, { signal: controller.signal });
+        if (controller.signal.aborted) return;
+        setFull(previous => previous?.status === "confirmed" && next.status !== "confirmed" ? previous
+          : previous?.rollback_status === "completed" ? { ...next, rollback_status: "completed" } : next);
+        setError("");
+      } catch {
+        if (!controller.signal.aborted) setError("文件审阅加载失败，请重试。");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
     };
     void read();
-    return () => { alive = false; controller.abort(); };
-  }, [path, opened, change.status, change.rollback_status]);
+    return () => controller.abort();
+  }, [path, opened, visible, change.status, change.rollback_status, revision]);
   const diff = useMemo(() => full?.before_content !== undefined && full.after_content !== undefined ? fileDiff(full.before_content, full.after_content) : undefined, [full]);
-  async function restore() {
-    if (busy || loading || active) return;
-    setBusy(true); setError("");
-    const id = attempt.current || randomId(); attempt.current = id;
+  const current = full || change;
+  const uncertain = Boolean(attempt) || ["pending", "unknown"].includes(current.rollback_status);
+  const canRestore = !uncertain && !error && current.status === "confirmed" && current.retained && current.before_exists
+    && current.before_content !== undefined && current.after_content !== undefined && current.rollback_status !== "completed";
+
+  function settle(id: string) {
+    try { if (pendingReceipt(receiptKey) === id) window.sessionStorage.removeItem(receiptKey); } catch { /* Tab storage may be unavailable. */ }
+    setAttempt(undefined);
+  }
+  async function restoreOrCheck(checkOnly: boolean) {
+    if (busy || loading || !visible || !opened) return;
+    if (!checkOnly && (active || !confirm || !canRestore)) return;
+    const pending = attempt ?? pendingReceipt(receiptKey);
+    if (checkOnly && !pending) { setRevision(value => value + 1); return; }
+    const id = pending ?? randomId();
+    setBusy(true); setConfirm(false); setError(""); setAttempt(id);
+    const inspect = () => api<Rollback>(`${path}/rollback/${id}`);
     try {
       let receipt: Rollback;
-      try { receipt = await api<Rollback>(`${path}/rollback`, { method: "POST", body: JSON.stringify({ id }) }); }
-      catch (reason) { if (reason instanceof ApiError && reason.status < 500) throw reason; receipt = await api<Rollback>(`${path}/rollback/${id}`); }
-      if (receipt.id !== id || receipt.file_change_id !== change.id) throw new Error();
+      if (pending) receipt = await inspect();
+      else {
+        try { window.sessionStorage.setItem(receiptKey, id); } catch { /* The mounted card retains its request ID. */ }
+        try { receipt = await api<Rollback>(`${path}/rollback`, { method: "POST", body: JSON.stringify({ id }) }); }
+        catch (reason) {
+          // Only an explicit rejection is known to have made no change.
+          if (reason instanceof ApiError && [400, 401, 403, 404, 409].includes(reason.status)) {
+            settle(id);
+            setError("当前文件或任务状态不允许恢复；原文件不会被强行覆盖。");
+            return;
+          }
+          receipt = await inspect();
+        }
+      }
+      if (receipt.id !== id || receipt.file_change_id !== change.id) return;
+      if (receipt.status !== "completed" && receipt.status !== "conflict") return;
       setFull(previous => previous ? { ...previous, rollback_status: receipt.status } : previous);
-      setConfirm(false); onRefresh();
-      if (receipt.status !== "completed") setError(receipt.status === "conflict" ? "文件已再次修改，未执行恢复。" : "恢复结果未确认；不会重复执行，也不会根据相同内容推断成功。");
-    } catch (reason) { setError(reason instanceof ApiError && reason.status === 409 ? "当前文件或任务状态不允许恢复；原文件不会被强行覆盖。" : "恢复结果未确认；不会重复执行，也不会根据相同内容推断成功。"); }
-    finally { setBusy(false); }
+      settle(id);
+      onRefresh();
+    } catch {
+      // The original receipt is still unresolved. Checking it is read-only.
+    } finally { setBusy(false); }
   }
-  const current = full || change;
-  const canRestore = current.status === "confirmed" && current.retained && current.before_exists && !["pending", "completed", "unknown"].includes(current.rollback_status);
   function download() {
     if (!full) return;
     const url = URL.createObjectURL(new Blob([JSON.stringify(full, null, 2)], { type: "application/json" }));
@@ -89,11 +139,15 @@ function ChangeCard({ change, conversationId, active, onRefresh }: { change: Cha
       <ContentButton type="button" onClick={download}>{t("导出审阅记录")}</ContentButton>
     </> : <p>{t(full.status === "confirmed" ? "未保留可比较文本。只有已确认且保留完整文本的修改才支持差异和恢复。" : "原工具写入尚未确认，不能显示实际差异或恢复文件。")}</p>}
     {!full.before_exists ? <p>{t("新文件暂不支持撤回删除。")}</p> : null}
-    {current.rollback_status === "completed" ? <p role="status">{t("已恢复修改前的文件内容")}</p> : null}
-    {["pending", "unknown"].includes(current.rollback_status) ? <p role="status">{t("恢复结果未确认；不会重复执行，也不会根据相同内容推断成功。")}</p> : null}
+    {!uncertain && current.rollback_status === "completed" ? <p role="status">{t("已恢复修改前的文件内容")}</p> : null}
+    {!uncertain && current.rollback_status === "conflict" ? <p role="status">{t("文件已再次修改，未执行恢复。")}</p> : null}
+    {busy ? <p role="status">{t("正在加载")}</p> : null}
     {canRestore ? <ContentButton type="button" disabled={active || busy || loading} onClick={() => setConfirm(true)} title={active ? t("请先结束当前任务，再恢复文件。") : undefined}>{t("撤回此文件修改")}</ContentButton> : null}
-    {confirm && canRestore ? <div className="file-restore-confirm"><p>{t("只恢复此文件的原始内容；文件再次修改时会拒绝，不会撤销命令、网络操作或其他文件。")}</p><ContentButton type="button" disabled={busy || loading || active} onClick={() => void restore()}>{t("确认恢复")}</ContentButton><ContentButton type="button" disabled={busy} onClick={() => setConfirm(false)}>{t("取消")}</ContentButton></div> : null}
+    {confirm && canRestore ? <div className="file-restore-confirm"><p>{t("只恢复此文件的原始内容；文件再次修改时会拒绝，不会撤销命令、网络操作或其他文件。")}</p><ContentButton type="button" disabled={busy || loading || active} onClick={() => void restoreOrCheck(false)}>{t("确认恢复")}</ContentButton><ContentButton type="button" disabled={busy} onClick={() => setConfirm(false)}>{t("取消")}</ContentButton></div> : null}
     </> : loading ? <p>{t("正在加载")}</p> : null}
-    {error ? <p role="alert">{t(error)}<ContentButton type="button" disabled={busy} onClick={() => void load()}>{t("检查状态")}</ContentButton></p> : null}
+    {!busy && (error || uncertain) ? <p role="alert">
+      {t(error || "恢复结果未确认；不会重复执行，也不会根据相同内容推断成功。")}
+      <ContentButton type="button" disabled={loading} onClick={() => void restoreOrCheck(true)}>{t("检查状态")}</ContentButton>
+    </p> : null}
   </Collapsible>;
 }

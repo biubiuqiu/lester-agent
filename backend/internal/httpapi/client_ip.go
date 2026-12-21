@@ -11,6 +11,11 @@ import (
 // Only explicitly trusted TCP peers may supply X-Forwarded-For. Never trust
 // True-Client-IP or X-Real-IP; preserve RemoteAddr as the actual peer address.
 func ClientIP(trustedCIDRs []string) func(http.Handler) http.Handler {
+	// Without trusted proxies, ignore all forwarding headers. chi requires
+	// at least one explicit prefix when constructing ClientIPFromXFF.
+	if len(trustedCIDRs) == 0 {
+		return middleware.ClientIPFromRemoteAddr
+	}
 	prefixes := make([]netip.Prefix, len(trustedCIDRs))
 	for i, cidr := range trustedCIDRs {
 		prefixes[i] = netip.MustParsePrefix(cidr)
