@@ -26,7 +26,7 @@ func (s *Service) Organize(ctx context.Context, workspace, id uuid.UUID, in Orga
 		}
 		in.Title = &v
 	}
-	tag, err := s.db.Exec(ctx, `UPDATE conversations SET project_id=COALESCE($3,project_id),pinned=COALESCE($4,pinned),title=COALESCE($5,title) WHERE workspace_id=$1 AND id=$2 AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM projects WHERE workspace_id=$1 AND id=$3))`, workspace, id, in.ProjectID, in.Pinned, in.Title)
+	tag, err := s.db.Exec(ctx, `UPDATE conversations SET project_id=COALESCE($3,project_id),pinned=COALESCE($4,pinned),title=COALESCE($5,title),auto_title=auto_title AND $5::text IS NULL WHERE workspace_id=$1 AND id=$2 AND ($3::uuid IS NULL OR EXISTS(SELECT 1 FROM projects WHERE workspace_id=$1 AND id=$3))`, workspace, id, in.ProjectID, in.Pinned, in.Title)
 	if err == nil && tag.RowsAffected() == 0 {
 		return errors.New("会话或项目不存在")
 	}

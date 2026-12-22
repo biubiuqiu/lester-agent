@@ -29,13 +29,14 @@ type ToolCall struct {
 }
 
 type Request struct {
-	Model          string
-	System         string
-	Messages       []Message
-	Tools          []Tool
-	MaxTokens      int
-	Temperature    *float64
-	ResponseSchema *JSONSchema
+	Model           string
+	System          string
+	Messages        []Message
+	Tools           []Tool
+	MaxTokens       int
+	DisableThinking bool `json:"disable_thinking,omitempty"`
+	Temperature     *float64
+	ResponseSchema  *JSONSchema
 }
 
 // JSONSchema requests a provider-enforced structured response. Adapters must

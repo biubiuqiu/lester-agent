@@ -100,6 +100,10 @@ export class WorkspaceApi {
     this.permissionEvent("PERMISSION_MODE_CHANGED", { permission_mode: mode, revision: this.permissionRevision });
   }
 
+  titleEvent(title: string) {
+    this.emit(this.nextEventId++, "CONVERSATION_TITLE_UPDATED", { title });
+  }
+
   planModeEvent() { this.emit(this.nextEventId++, "EXECUTION_MODE_CHANGED", { execution_mode: "plan", reason: "Fixture architectural change" }); }
 
   modelEvent(type: "MODEL_STARTED" | "MODEL_DELTA" | "MODEL_COMPLETED", payload: Record<string, unknown> = {}) {
@@ -171,7 +175,7 @@ export class WorkspaceApi {
         this.mutations.push({ path: rawPath, body });
         await this.waitForCreate;
         if (this.failCreate) return reply({ error: "模拟会话创建失败" }, 503);
-        this.conversation = { id: conversationId, workspace_id: user.workspace_id, created_by: user.user_id, project_id: project.id, agent_slug: "lester", agent_name: "Lester", model_deployment_id: deployment.id, title: String(body.title), pinned: false, run_status: "idle", created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+        this.conversation = { id: conversationId, workspace_id: user.workspace_id, created_by: user.user_id, project_id: project.id, agent_slug: "lester", agent_name: "Lester", model_deployment_id: deployment.id, title: typeof body.title === "string" && body.title.trim() ? body.title : "新对话", pinned: false, run_status: "idle", created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
         return reply(this.conversation, 201);
       }
     }
@@ -228,6 +232,9 @@ export class WorkspaceApi {
       this.mutations.push({ path: rawPath, body });
       if (this.failSend) return reply({ error: "模拟首条消息发送失败" }, 503);
       if (!this.conversation) throw new Error("Message sent before creating a conversation");
+      if (!this.messages.length && this.conversation.title === "新对话") {
+        this.conversation.title = !body.content ? "附件处理" : /网页|网站|首页/.test(body.content) ? "网页设计" : "新对话";
+      }
       this.conversation.run_status = "running"; this.conversation.run_id = "fixture-run";
       this.currentPermissionMode = body.permission_mode || "standard"; this.permissionRevision = 0;
       const references = (body.references || []) as { type: string; id: string }[];

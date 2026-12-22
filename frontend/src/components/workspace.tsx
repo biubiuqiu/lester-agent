@@ -23,6 +23,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Check, GripVertical, Maximize2, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, PanelRightOpen, Plus, SquarePen, X } from "lucide-react";
 import { readView, updateView, viewKey, resumeViewState } from "@/lib/conversation-view-state";
+import { ConversationTitles } from "@/lib/conversation-titles";
 import { mergeRunEvents } from "@/lib/timeline-order";
 import { useConversationScroll } from "./use-conversation-scroll";
 import { useConversationRead } from "./use-conversation-read";
@@ -168,6 +169,8 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   const [runNotice, setRunNotice] = useState<RunNotice | null>(null);
   const activeConversationIdRef = useRef(conversationId);
   const conversationsRef = useRef(conversations);
+  const titles = useRef(new ConversationTitles());
+  const [titleRevision, setTitleRevision] = useState(0);
   const refreshConversationRef = useRef<((syncRunState?: boolean) => Promise<void>) | null>(null);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== "undefined" && preference(sidebarPreferenceKey) === "true");
@@ -293,6 +296,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
 
   useEffect(() => {
     let active = true;
+    const resolveTitle = titles.current.beginRead();
     Promise.all([
       api<{ conversations: Conversation[] }>("/api/v1/conversations"),
       api<{ deployments: Deployment[] }>("/api/v1/model-deployments"),
@@ -301,7 +305,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     ]).then(([conversationResult, deploymentResult, userResult,projectResult]) => {
       if (!active) return;
       setProjects(projectResult.projects);
-      setConversations(conversationResult.conversations);
+      setConversations(conversationResult.conversations.map(resolveTitle));
       setDeployments(deploymentResult.deployments);
       resumeViewState(`${userResult.user_id}.${userResult.workspace_id}.`);
       setUser(userResult);
@@ -324,19 +328,21 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     let active = true;
     const refresh = async (syncRunState = false) => {
       try {
+        const resolveTitle = titles.current.beginRead();
         const [data, history] = await Promise.all([
           api<ConversationData>(`/api/v1/conversations/${conversationId}`),
           api<{ events: RunEvent[] }>(`/api/v1/conversations/${conversationId}/events/history`),
         ]);
         if (!active) return;
-        setCurrent(data.conversation);
+        const conversation = resolveTitle(data.conversation);
+        setCurrent(conversation);
         setConversationLoad({ id: conversationId, pending: false, error: "" });
         setMessages(data.messages);
         setEventsByConversation((previous) => ({
           ...previous,
-          [conversationId]: mergeRunEvents(previous[conversationId] ?? [], history.events),
+          [conversationId]: mergeRunEvents(previous[conversationId] ?? [], history.events.filter(event => event.type !== "CONVERSATION_TITLE_UPDATED")),
         }));
-        setConversations((previous) => previous.map((item) => item.id === conversationId ? data.conversation : item));
+        setConversations((previous) => previous.map((item) => item.id === conversationId ? conversation : item));
         if (syncRunState) {
           setRunStatus(runStatusFromData(conversationId, data));
         }
@@ -353,6 +359,33 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       if (refreshConversationRef.current === refresh) refreshConversationRef.current = null;
     };
   }, [conversationId, conversationAttempt]);
+
+  // Reconnects can replace the stream after its cursor advances. Keep this
+  // read independent and use the saved names, since a replay can predate a rename.
+  useEffect(() => {
+    if (!titleRevision || !user?.workspace_id) return;
+    const controller = new AbortController();
+    const refreshTitles = async (retry: boolean) => {
+      try {
+        const resolveTitle = titles.current.beginRead();
+        const data = await api<{ conversations: Conversation[] }>("/api/v1/conversations", { cache: "no-store", signal: controller.signal });
+        if (controller.signal.aborted) return;
+        const names = new Map(data.conversations.map(item => [item.id, resolveTitle(item).title] as const));
+        const rename = (item: Conversation) => {
+          const title = names.get(item.id);
+          return title && title !== item.title ? { ...item, title } : item;
+        };
+        setConversations(previous => previous.map(rename));
+        setCurrent(previous => previous && rename(previous));
+        setRunNotice(previous => previous && names.has(previous.conversationId)
+          ? { ...previous, title: names.get(previous.conversationId)! } : previous);
+      } catch {
+        if (retry && !controller.signal.aborted) timer = setTimeout(() => void refreshTitles(false), 750);
+      }
+    };
+    let timer = setTimeout(() => void refreshTitles(true), 60);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [titleRevision, user?.workspace_id]);
 
   useEffect(() => {
     const workspaceId = user?.workspace_id;
@@ -377,6 +410,14 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       if (!conversation) return;
       const event = { ...incoming, conversation_id: conversation };
       const currentCursor = Number(window.sessionStorage.getItem(eventCursorKey(workspaceId)) ?? 0);
+      if (event.type === "CONVERSATION_TITLE_UPDATED") {
+        if (!Number.isSafeInteger(currentCursor) || event.id > currentCursor) {
+          window.sessionStorage.setItem(eventCursorKey(workspaceId), String(event.id));
+          setTitleRevision(event.id);
+          setTaskRevision(value => Math.max(value, event.id));
+        }
+        return;
+      }
       // History and old outbox deliveries still update the timeline, but only
       // fresh, unseen notifications may request a new file tab.
       if (activeConversationIdRef.current === conversation && event.id > currentCursor
@@ -508,10 +549,12 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     if (activeConversationIdRef.current === conversationId) setRunStatus({ conversationId, runId: started.run_id, state: acceptedState });
     setConversations((previous) => previous.map((item) => item.id === conversationId ? { ...item, run_id: started.run_id, run_status: acceptedStatus } : item));
     try {
+      const resolveTitle = titles.current.beginRead();
       const data = await api<ConversationData>(`/api/v1/conversations/${conversationId}`);
-      setConversations(previous => previous.map(item => item.id === conversationId ? data.conversation : item));
+      const conversation = resolveTitle(data.conversation);
+      setConversations(previous => previous.map(item => item.id === conversationId ? conversation : item));
       if (activeConversationIdRef.current !== conversationId) return;
-      setCurrent(data.conversation);
+      setCurrent(conversation);
       setMessages(data.messages);
       setRunStatus(runStatusFromData(conversationId, data));
       setSyncRetryConversation("");
@@ -537,10 +580,12 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       return;
     }
     try {
+      const resolveTitle = titles.current.beginRead();
       const data = await api<ConversationData>(`/api/v1/conversations/${conversationId}`);
-      setConversations(previous => previous.map(item => item.id === conversationId ? data.conversation : item));
+      const conversation = resolveTitle(data.conversation);
+      setConversations(previous => previous.map(item => item.id === conversationId ? conversation : item));
       if (activeConversationIdRef.current !== conversationId) return;
-      setCurrent(data.conversation);
+      setCurrent(conversation);
       setMessages(data.messages);
       setRunStatus(runStatusFromData(conversationId, data));
       setSyncRetryConversation("");
@@ -580,6 +625,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   const newConversationPath = selectedProject ? `/app/p/${selectedProject}` : "/app/new";
   function updateOrganizedConversation(id: string, patch: Partial<Conversation>) {
     const currentConversation = conversations.find(item => item.id === id);
+    if (patch.title !== undefined) titles.current.beginRead()({ id, title: patch.title });
     setConversations(prev => prev.map(item => item.id === id ? {...item, ...patch} : item));
     if (patch.project_id && currentConversation && patch.project_id !== currentConversation.project_id) {
       setProjects(prev => prev.map(project => project.id === currentConversation.project_id

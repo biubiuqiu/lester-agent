@@ -19,6 +19,9 @@ const ChartSkillSource = "builtin/skills/" + ChartSkillSlug + "/SKILL.md"
 //go:embed skills/openui-charts/SKILL.md
 var chartSkill string
 
+//go:embed conversation_title.txt
+var ConversationTitle string
+
 func ChartSkill() string { return chartSkill }
 
 func availableSkills(skills []Skill) string {

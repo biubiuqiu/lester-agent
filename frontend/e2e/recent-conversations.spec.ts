@@ -106,6 +106,41 @@ test("project renames and conversation moves immediately update recent project l
   expect(history.api.mutations.map(item => item.path)).toEqual(["/api/v1/projects/product-project", `/api/v1/conversations/${conversationId}/organization`]);
 });
 
+test("sidebar run marks keep their size and stop moving when reduced motion is enabled", async ({ page, history }, info) => {
+  history.items[0].run_status = "running";
+  history.items[1].run_status = "cancelling";
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/app/new");
+  if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
+  const tree = page.getByRole("navigation", { name: "项目与会话" });
+  const row = tree.getByRole("button", { name: "整理季度报告", exact: true });
+  const running = row.locator(".conversation-run-mark");
+  const stopping = tree.getByRole("button", { name: "检查发布前的页面细节", exact: true }).locator(".conversation-run-mark");
+  await expect(running).toBeVisible();
+  await expect(running).toHaveAccessibleName("正在工作");
+  await expect(stopping).toBeVisible();
+  await expect(stopping).toHaveAccessibleName("正在停止");
+  const size = () => running.evaluate(node => {
+    const { width, height } = node.getBoundingClientRect();
+    return [width, height];
+  });
+  const initial = await size();
+  const bars = running.locator(":scope > span");
+  await expect(bars).toHaveCount(3);
+  const motion = () => bars.evaluateAll(nodes => nodes.flatMap(node =>
+    node.getAnimations().map(animation => animation.effect?.getTiming().delay)));
+  await expect.poll(async () => new Set(await motion()).size).toBe(3);
+  expect(await stopping.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect.poll(motion).toEqual([]);
+  expect(await size()).toEqual(initial);
+  const heights = await bars.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().height));
+  expect(Math.min(...heights)).toBeGreaterThan(0);
+  expect(heights[1]).toBeGreaterThan(Math.max(heights[0], heights[2]));
+  await expect(running).toHaveAccessibleName("正在工作");
+  expect(history.api.mutations).toEqual([]);
+});
+
 test("existing workspace events update recent order and unread state without stealing search focus", async ({ page, history }, info) => {
   await page.goto("/app/new");
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true }); await input.fill("运行更新时保留草稿");

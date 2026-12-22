@@ -31,6 +31,7 @@ type runExecutor struct {
 	active           sync.Map
 	queueDispatching sync.Map
 	queueContext     context.Context
+	titleJobs        int
 }
 
 func (e *runExecutor) start(guard *runGuard, workspaceID, conversationID, runID uuid.UUID, parents ...context.Context) bool {
@@ -128,6 +129,7 @@ func (e *runExecutor) execute(ctx context.Context, workspaceID, conversationID, 
 		s.finishExecutionError(ctx, runID, conversationID, err)
 		return
 	}
+	e.startTitle(conversation, messages, runID, actor, client, deployment)
 	ctx = context.WithValue(ctx, permissionReviewModelKey{}, permissionReviewModel{run: runID, workspace: workspaceID, client: client, deployment: deployment})
 	computer, err := s.ensureComputer(ctx, conversation)
 	if err != nil {

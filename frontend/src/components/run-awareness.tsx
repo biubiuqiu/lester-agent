@@ -27,7 +27,10 @@ export function ConversationRunMark({ status, unread }: { status: ConversationRu
   const t = useT();
 
   if (status === "running" || status === "cancelling") {
-    return <span className={`conversation-run-mark ${status}`} title={status === "cancelling" ? t("正在停止") : t("正在工作")}><Spinner size="sm" shade="subtle" aria-hidden /></span>;
+    const label = status === "cancelling" ? t("正在停止") : t("正在工作");
+    return <span className={`conversation-run-mark ${status}`} role="img" aria-label={label} title={label}>
+      {status === "running" && <><span /><span /><span /></>}
+    </span>;
   }
   if (unread) {
     const label = unread.kind === "failed" ? t("有一个后台任务需要查看") : t("有一个后台任务已完成");

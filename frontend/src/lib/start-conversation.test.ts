@@ -8,14 +8,15 @@ test("first submit creates Lester then sends exactly once with the chosen model"
     const body = JSON.parse(String(init.body));
     if (path.endsWith("/messages")) { assert.match(body.submission_id, /^[0-9a-f-]{36}$/); delete body.submission_id; }
     calls.push({ path, body });
-    return Response.json(path.endsWith("/messages") ? { run_id: "r" } : { id: "c" });
+    return Response.json(path.endsWith("/messages") ? { run_id: "r" } : { id: "c", title: "Server title" });
   });
   let created = false;
   const result = await startConversation("  hello  ", [], "model", () => { assert.equal(calls.length, 1); created = true; });
   assert.equal(created, true);
   assert.equal(result.id, "c");
+  assert.equal(result.title, "Server title");
   assert.deepEqual(calls, [
-    { path: "/api/v1/conversations", body: { agent_slug: "lester", model_deployment_id: "model", title: "hello" } },
+    { path: "/api/v1/conversations", body: { agent_slug: "lester", model_deployment_id: "model" } },
     { path: "/api/v1/conversations/c/permissions/messages", body: { content: "hello", context_ids: [], attachment_ids: [], permission_mode: "full" } },
   ]);
 });
@@ -44,6 +45,7 @@ test("attachments upload into the new conversation before sending only their IDs
   const paths: string[] = [];
   t.mock.method(globalThis, "fetch", async (path: string, init: RequestInit) => {
     paths.push(path);
+    if (path === "/api/v1/conversations") assert.equal("title" in JSON.parse(String(init.body)), false);
     if (path.endsWith("/attachments")) { assert.ok(init.body instanceof FormData); return Response.json({ id: "attachment" }); }
     if (path.endsWith("/messages")) { const body = JSON.parse(String(init.body)); assert.match(body.submission_id, /^[0-9a-f-]{36}$/); delete body.submission_id; assert.deepEqual(body, { content: "", context_ids: [], attachment_ids: ["attachment"], permission_mode: "full" }); return Response.json({ run_id: "r" }); }
     return Response.json({ id: "c" });

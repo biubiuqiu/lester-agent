@@ -30,7 +30,7 @@
 
 任务卡沿用实时任务状态和工作区 SSE。新委派使用默认权限，续接保留原 Agent、模型和项目，运行中默认排队。个人助理不能打断、审批或提高任务权限；网络异常按原始回执检查，不会自动重发任务。
 
-已有部署先备份、停止 API 写入与活跃任务，按顺序补齐所有缺失迁移至 `000038_memory_management.up.sql`，再同时重建 API 和 Web。新 Compose 数据库初始化 001–038；Helm 需外部执行 SQL。回滚 038 保留记录，但存在未忘记的暂停项时会拒绝。回滚 031 会删除个人对话、记忆和委派回执，保留具体任务会话、文件和执行结果。当前是有边界的词语/CJK 检索，无向量库、全历史自动导入或后台推送。
+已有部署先备份、停止 API 写入与活跃任务，按顺序补齐所有缺失迁移至 `000039_conversation_titles.up.sql`，再同时重建 API 和 Web。新 Compose 数据库初始化 001–039；Helm 需外部执行 SQL。回滚 038 保留记录，但存在未忘记的暂停项时会拒绝。回滚 031 会删除个人对话、记忆和委派回执，保留具体任务会话、文件和执行结果。当前是有边界的词语/CJK 检索，无向量库、全历史自动导入或后台推送。
 
 ## Lester 能做什么
 
@@ -52,6 +52,7 @@
 - 首页发送时，输入框平滑移到底部并接续到对话页；创建失败会回到居中位置并保留草稿。动画遵循系统的减少动态效果偏好，不延迟或重试任务请求。
 - 点灯泡选择示例会把文字追加到草稿末尾，点击发送才会开始任务。新任务草稿按项目记住选择的模型。模型不可用时，请在发送前确认当前选择。在设置弹窗内切换个人资料和模型页会保留两页的编辑内容，关闭弹窗后未保存的改动会丢弃。
 - 文件工作区支持最多 8 个文件标签、Markdown 预览/源码、下载、放大预览和窄屏文件面板。聊天下方的任务文件卡片在本轮输出结束（或失败、停止）后才展示已确认存在的当前文件，生成期间不占据回复底部；右侧文件列表和预览仍实时更新。“让 Agent 修改此文件”会给输入框添加可移除的文件引用，发送时只附相对路径提示，不自动注入文件内容。
+- 新建云端会话时，如果没有指定标题，Lester 可以在首轮对话中用当前模型异步生成标题。命名最多请求一次，不调用工具，单独计量，可能产生少量费用。已有会话保持原名，生成期间手动修改的标题也会保留。
 - 会话栏可以搜会话标题和项目名。在「最近会话」里用方向键选择结果，按 Enter 打开。按 Esc 先清空搜索。手机上点侧栏外即可关闭。桌面端拖动工作区分隔线或用左右方向键调整宽度，双击恢复默认宽度。
 - 切换会话和刷新页面会恢复草稿、文件引用、打开标签、预览/源码模式、目录展开状态及聊天/源码阅读位置。状态按用户、工作区和会话保存在当前浏览器标签页中，最多保留 50 个会话，持久化草稿最多 100,000 字符；退出登录会清除。尚未上传的本地附件仅在页面内切换时保留，刷新后明确提示重新选择，不会保存文件内容到浏览器存储。
 - 阅读历史时可停留在原位置。运行中可以先写下一条草稿，展开进度可查看工具参数。源码更新保留阅读位置，文件更新不抢走当前预览。HTML 自动刷新仍可能重置页面内部交互状态。
@@ -74,7 +75,7 @@
 
 引导只解释界面，不会自动发送任务、调用模型、安装 Skill 或发布文件。打开模型配置时，已有任务草稿继续保留。完成模型教学不代表模型服务已验证；仍需一次真实运行确认。
 
-已有数据库完成 001–013 后，先备份，再执行一次 014、015 并重建 API/Web：
+已有数据库完成 001–013 后，先备份，再按顺序补齐 014–039 并重建 API/Web：
 
 ```bash
 docker compose --env-file deploy/.env -f deploy/docker-compose.yaml stop api
@@ -84,7 +85,7 @@ docker compose --env-file deploy/.env -f deploy/docker-compose.yaml exec -T post
 docker compose --env-file deploy/.env -f deploy/docker-compose.yaml exec -T postgres \
   sh -c 'psql -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' \
   < backend/migrations/000015_rotating_tokens.up.sql
-for migration in 000016_run_submissions 000017_model_budget 000018_command_tasks 000019_model_request_usage 000020_context_checkpoints 000021_run_interactions 000022_run_inputs 000023_file_changes 000024_project_rules 000025_run_permissions 000026_cloud_task_indexes 000027_automations 000028_permission_reviews 000029_conversational_schedules 000030_native_signin; do
+for migration in 000016_run_submissions 000017_model_budget 000018_command_tasks 000019_model_request_usage 000020_context_checkpoints 000021_run_interactions 000022_run_inputs 000023_file_changes 000024_project_rules 000025_run_permissions 000026_cloud_task_indexes 000027_automations 000028_permission_reviews 000029_conversational_schedules 000030_native_signin 000031_personal_assistant 000032_app_connections 000033_github_code_workflows 000034_speech_input 000035_speech_providers 000036_conversation_reads 000037_desktop_devices 000038_memory_management 000039_conversation_titles; do
   docker compose --env-file deploy/.env -f deploy/docker-compose.yaml exec -T postgres sh -c 'psql -v ON_ERROR_STOP=1 --single-transaction -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < "backend/migrations/${migration}.up.sql" || exit 1
 done
 docker compose --env-file deploy/.env -f deploy/docker-compose.yaml up -d --build api web
@@ -110,7 +111,7 @@ curl -X POST 'https://lester.example/api/v1/hooks/<automation-id>' \
 
 请求体为不超过 32 KiB 的 JSON 对象，只提供任务数据，不能更改权限、工作区、模型或引用。同一事件 ID、相同规范化数据返回原记录，数据变化则拒绝；重复投递不新增任务。服务端只存密钥哈希，创建或重置时展示一次，重置后旧密钥失效。Cookie 和 URL 参数不能认证 Webhook。每个账户最多 100 个定义，每个定义每分钟最多 30 个新手动/Webhook 事件及 20 个待触发事件；重复事件不占新额度。记录展示最近 20 次触发和真实会话入口，启动结果不明时只查原回执，不自动重跑。本次为入站接口，不包含外发回调和 GitHub 等应用的原生协议适配。
 
-已有数据库需备份、停止 API 写入与活跃任务，按编号执行尚未应用的迁移至 `000029_conversational_schedules.up.sql`（含 027–029），同步重建 API 与 Web。新 Compose 初始化 001–038，包括此前缺失的 016–026。不要删除数据卷。回滚 027 删除自动任务及触发记录，保留会话、文件与已发生的操作。调度器和执行器仍在 API 内，API 崩溃后不会自动续跑旧工具。[行为、API 与恢复说明](../automations-and-questions.md)。
+已有数据库需备份、停止 API 写入与活跃任务，按编号执行尚未应用的迁移至 `000029_conversational_schedules.up.sql`（含 027–029），同步重建 API 与 Web。新 Compose 初始化 001–039，包括此前缺失的 016–026。不要删除数据卷。回滚 027 删除自动任务及触发记录，保留会话、文件与已发生的操作。调度器和执行器仍在 API 内，API 崩溃后不会自动续跑旧工具。[行为、API 与恢复说明](../automations-and-questions.md)。
 
 也可以直接在会话中说：**“每周一上午九点，在产品项目生成一份评审清单。”** Lester 使用原生 `list_schedules` / `propose_schedule` 工具，在聊天框上方展示简洁的确认卡：时间、时区、项目、下次触发，以及可展开的任务、模型和权限配置。确认后才创建、修改、暂停或恢复任务，拒绝或要求调整均不生效。新任务沿用当前任务模型与 Agent，默认使用默认权限；修改保留原模型、Agent 和权限。浏览器发送时保存的时区仅供参考，用户明确指定的时区优先，信息不足时先询问。每次触发在独立会话中使用保存的任务内容，不继承原会话历史、文件、附件或 @ 引用。
 

@@ -79,7 +79,7 @@ test("login, explicit first task, live file tabs and independent HTML preview", 
   await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeVisible();
   const taskMutations = api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"));
   expect(taskMutations.map(item => item.path)).toEqual(["/api/v1/conversations", `/api/v1/conversations/${conversationId}/permissions/messages`]);
-  expect(taskMutations[0].body).toMatchObject({ project_id: "fixture-project", agent_slug: "lester", model_deployment_id: "fixture-model" });
+  expect(taskMutations[0].body).toEqual({ project_id: "fixture-project", agent_slug: "lester", model_deployment_id: "fixture-model" });
   expect(taskMutations[1].body).toEqual({ content: prompt, permission_mode: "full", context_ids: [], attachment_ids: [], submission_id: expect.stringMatching(/^[0-9a-f-]{36}$/) });
   await expect.poll(() => api.streamCount).toBeGreaterThan(0);
   api.finish();
@@ -113,6 +113,74 @@ test("login, explicit first task, live file tabs and independent HTML preview", 
   await preview.close();
   await expect(page.getByRole("button", { name: "停止生成", exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
+});
+
+test("a title update during initial history loading survives the older detail response", async ({ page, context, api }) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await context.route(`**/api/v1/conversations/${conversationId}/events/history`, async route => {
+    await pending;
+    return route.fulfill({ json: { events: [] } });
+  });
+  try {
+    await login(page);
+    const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+    await input.fill(prompt);
+    const detail = page.waitForResponse(response => new URL(response.url()).pathname === `/api/v1/conversations/${conversationId}`);
+    await input.press("Enter");
+    await expect(page).toHaveURL(`/app/c/${conversationId}`);
+    const provisional = (await (await detail).json()).conversation.title;
+    expect(provisional).toBe("网页设计");
+    const row = page.locator(".rail-conversation-link");
+    await expect(row).toContainText(provisional);
+    await expect.poll(() => api.streamCount).toBeGreaterThan(0);
+    api.conversation!.title = "Lester 官网与说明";
+    api.titleEvent(api.conversation!.title);
+    await expect(row).toContainText("Lester 官网与说明");
+    release();
+    await expect(page.locator(".session-heading")).toContainText("Lester 官网与说明");
+    await expect(row).toContainText("Lester 官网与说明");
+    await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
+    await expect(page.locator(".chat-message.user")).toContainText(prompt);
+  } finally { release(); }
+});
+
+test("late title notifications retry a failed read without overwriting manual edits or drafts", async ({ page, context, api }) => {
+  await login(page);
+  const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+  await input.fill(prompt);
+  await input.press("Enter");
+  await expect(page).toHaveURL(`/app/c/${conversationId}`);
+  await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeEnabled();
+  await expect.poll(() => api.streamCount).toBeGreaterThan(0);
+  api.finish();
+  await expect(page.locator(".chat-message.assistant")).toBeVisible();
+  await input.fill("保留未发送的追加说明");
+  const writes = api.mutations.length;
+  const heading = page.locator(".session-heading"), row = page.locator(".rail-conversation-link");
+  const generated = "产品介绍页", manual = "我的发布计划";
+  api.conversation!.title = generated;
+  api.titleEvent(generated);
+  await expect(heading).toContainText(generated);
+  await expect(row).toContainText(generated);
+  // The first read fails. Another client saves a rename before the retry.
+  let reads = 0;
+  await context.route("**/api/v1/conversations", route => {
+    expect(route.request().method()).toBe("GET");
+    if (++reads === 1) {
+      api.conversation!.title = manual;
+      return route.fulfill({ status: 503, json: { error: "fixture unavailable" } });
+    }
+    return route.fallback();
+  });
+  api.titleEvent(generated);
+  await expect(heading).toContainText(manual);
+  await expect(row).toContainText(manual);
+  expect(reads).toBe(2);
+  await expect(input).toHaveText("保留未发送的追加说明");
+  await expect(page.locator(".chat-message.assistant")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "停止生成", exact: true })).toHaveCount(0);
+  expect(api.mutations).toHaveLength(writes);
 });
 
 test("model setup navigation keeps a first-task draft without creating a conversation", async ({ page, api }) => {

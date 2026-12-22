@@ -26,6 +26,7 @@ import (
 )
 
 type Conversation struct {
+	autoTitle            bool
 	ProjectID            uuid.UUID  `json:"project_id"`
 	Pinned               bool       `json:"pinned"`
 	ID                   uuid.UUID  `json:"id"`
@@ -137,7 +138,8 @@ func (s *Service) createWithID(ctx context.Context, id, workspaceID, userID uuid
 	if err != nil {
 		return Conversation{}, errors.New("agent unavailable")
 	}
-	if title == "" {
+	autoTitle := strings.TrimSpace(title) == ""
+	if autoTitle {
 		title = "新对话"
 	}
 	var projectID *uuid.UUID
@@ -163,8 +165,8 @@ func (s *Service) createWithID(ctx context.Context, id, workspaceID, userID uuid
 			return Conversation{}, errors.New("agent unavailable")
 		}
 	}
-	var c Conversation
-	err = tx.QueryRow(ctx, `INSERT INTO conversations(workspace_id,created_by,agent_slug,agent_name,agent_instructions,agent_skill_slugs,agent_skills_installed,title,project_id,model_deployment_id,id) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$10,COALESCE(NULLIF($9,'00000000-0000-0000-0000-000000000000'::uuid),(SELECT id FROM model_deployments WHERE (workspace_id=$1 OR workspace_id=$11) AND is_default AND enabled ORDER BY (workspace_id=$1) DESC LIMIT 1)),$12) RETURNING id,workspace_id,created_by,agent_slug,agent_name,COALESCE(model_deployment_id,'00000000-0000-0000-0000-000000000000'),title,created_at,updated_at,project_id,pinned`, workspaceID, userID, agent, definition.Name, definition.Instructions, definition.SkillSlugs, len(definition.SkillSlugs) == 0, title, modelID, projectID, model.SystemWorkspaceID, id).Scan(&c.ID, &c.WorkspaceID, &c.CreatedBy, &c.AgentSlug, &c.AgentName, &c.ModelDeploymentID, &c.Title, &c.CreatedAt, &c.UpdatedAt, &c.ProjectID, &c.Pinned)
+	c := Conversation{autoTitle: autoTitle}
+	err = tx.QueryRow(ctx, `INSERT INTO conversations(workspace_id,created_by,agent_slug,agent_name,agent_instructions,agent_skill_slugs,agent_skills_installed,title,project_id,model_deployment_id,id,auto_title) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$10,COALESCE(NULLIF($9,'00000000-0000-0000-0000-000000000000'::uuid),(SELECT id FROM model_deployments WHERE (workspace_id=$1 OR workspace_id=$11) AND is_default AND enabled ORDER BY (workspace_id=$1) DESC LIMIT 1)),$12,$13) RETURNING id,workspace_id,created_by,agent_slug,agent_name,COALESCE(model_deployment_id,'00000000-0000-0000-0000-000000000000'),title,created_at,updated_at,project_id,pinned`, workspaceID, userID, agent, definition.Name, definition.Instructions, definition.SkillSlugs, len(definition.SkillSlugs) == 0, title, modelID, projectID, model.SystemWorkspaceID, id, autoTitle).Scan(&c.ID, &c.WorkspaceID, &c.CreatedBy, &c.AgentSlug, &c.AgentName, &c.ModelDeploymentID, &c.Title, &c.CreatedAt, &c.UpdatedAt, &c.ProjectID, &c.Pinned)
 	if err != nil {
 		return Conversation{}, err
 	}
@@ -208,10 +210,10 @@ func (s *Service) List(ctx context.Context, workspaceID uuid.UUID) ([]Conversati
 }
 func (s *Service) Get(ctx context.Context, workspaceID, id uuid.UUID) (Conversation, []Message, error) {
 	var c Conversation
-	err := s.db.QueryRow(ctx, `SELECT c.id,c.workspace_id,c.created_by,c.agent_slug,c.agent_name,c.agent_instructions,c.agent_skill_slugs,c.agent_skills_installed,c.agent_files_installed,c.created_agent_id,COALESCE(c.model_deployment_id,'00000000-0000-0000-0000-000000000000'),c.title,c.created_at,c.updated_at,latest.id,COALESCE(latest.status,'idle'),c.project_id,c.pinned
+	err := s.db.QueryRow(ctx, `SELECT c.id,c.workspace_id,c.created_by,c.agent_slug,c.agent_name,c.agent_instructions,c.agent_skill_slugs,c.agent_skills_installed,c.agent_files_installed,c.auto_title,c.created_agent_id,COALESCE(c.model_deployment_id,'00000000-0000-0000-0000-000000000000'),c.title,c.created_at,c.updated_at,latest.id,COALESCE(latest.status,'idle'),c.project_id,c.pinned
 		FROM conversations c
 		LEFT JOIN LATERAL (SELECT r.id,r.status FROM runs r WHERE r.conversation_id=c.id ORDER BY r.created_at DESC,r.id DESC LIMIT 1) latest ON true
-		WHERE c.id=$2 AND c.workspace_id=$1`, workspaceID, id).Scan(&c.ID, &c.WorkspaceID, &c.CreatedBy, &c.AgentSlug, &c.AgentName, &c.AgentInstructions, &c.AgentSkillSlugs, &c.AgentSkillsInstalled, &c.AgentFilesInstalled, &c.CreatedAgentID, &c.ModelDeploymentID, &c.Title, &c.CreatedAt, &c.UpdatedAt, &c.RunID, &c.RunStatus, &c.ProjectID, &c.Pinned)
+		WHERE c.id=$2 AND c.workspace_id=$1`, workspaceID, id).Scan(&c.ID, &c.WorkspaceID, &c.CreatedBy, &c.AgentSlug, &c.AgentName, &c.AgentInstructions, &c.AgentSkillSlugs, &c.AgentSkillsInstalled, &c.AgentFilesInstalled, &c.autoTitle, &c.CreatedAgentID, &c.ModelDeploymentID, &c.Title, &c.CreatedAt, &c.UpdatedAt, &c.RunID, &c.RunStatus, &c.ProjectID, &c.Pinned)
 	if err != nil {
 		return c, nil, err
 	}
@@ -366,7 +368,10 @@ func (s *Service) SendSubmission(ctx context.Context, workspaceID, userID, id, s
 	if _, err = tx.Exec(ctx, `UPDATE runs SET input_message_id=$2 WHERE id=$1`, runID, messageID); err != nil {
 		return uuid.Nil, err
 	}
-	_, _ = tx.Exec(ctx, `UPDATE conversations SET updated_at=now(),title=CASE WHEN title='新对话' THEN left($2,60) ELSE title END WHERE id=$1`, id, content)
+	if _, err = tx.Exec(ctx, `UPDATE conversations SET updated_at=now(),
+		title=CASE WHEN auto_title AND last_message_seq=1 THEN $2 ELSE title END WHERE id=$1`, id, provisionalTitle(content)); err != nil {
+		return uuid.Nil, err
+	}
 	if err = eventlog.Append(ctx, tx, runID, id, "RUN_STARTED", map[string]any{"input_message_id": messageID}); err != nil {
 		return uuid.Nil, err
 	}

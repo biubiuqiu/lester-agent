@@ -7,7 +7,7 @@ export async function startConversation(content: string, files: File[], model: s
   if ((!content.trim() && files.length === 0) || !model) throw new Error("请输入消息并选择可用模型");
   const conversation = await api<Conversation>("/api/v1/conversations", {
     method: "POST",
-    body: JSON.stringify({ project_id: projectId, agent_slug: agentSlug, model_deployment_id: model, title: Array.from(content.trim() || files[0].name).slice(0, 60).join("") }),
+    body: JSON.stringify({ project_id: projectId, agent_slug: agentSlug, model_deployment_id: model }),
   });
   onCreated(conversation);
   const attachments = await uploadConversationAttachments(conversation.id, files);

@@ -393,3 +393,17 @@ func TestDeepSeekToolLoopPreservesCurrentTurnAndPrivateState(t *testing.T) {
 		}
 	}
 }
+
+func TestTitleThinkingOverrideIsProviderAndRequestScoped(t *testing.T) {
+	deepSeek := &httpClient{deepSeek: true}
+	req := modelruntime.Request{DisableThinking: true}
+	if got, ok := deepSeek.openAIPayload(req)["thinking"].(map[string]string); !ok || got["type"] != "disabled" {
+		t.Fatalf("thinking = %v", got)
+	}
+	if _, ok := deepSeek.openAIPayload(modelruntime.Request{})["thinking"]; ok {
+		t.Fatal("ordinary chat thinking changed")
+	}
+	if _, ok := (&httpClient{}).openAIPayload(req)["thinking"]; ok {
+		t.Fatal("thinking leaked to another provider")
+	}
+}

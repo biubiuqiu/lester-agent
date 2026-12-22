@@ -310,6 +310,9 @@ func (c *httpClient) openAIPayload(request modelruntime.Request) map[string]any 
 	if request.ResponseSchema != nil {
 		payload["response_format"] = map[string]any{"type": "json_schema", "json_schema": map[string]any{"name": request.ResponseSchema.Name, "strict": true, "schema": request.ResponseSchema.Schema}}
 	}
+	if c.deepSeek && request.DisableThinking {
+		payload["thinking"] = map[string]string{"type": "disabled"}
+	}
 	if request.MaxTokens > 0 {
 		payload["max_tokens"] = request.MaxTokens
 	}

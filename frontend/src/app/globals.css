@@ -43,7 +43,51 @@
 @media(max-width:700px){.workspace-shell,.workspace-shell.sidebar-collapsed{display:block}.workspace-shell.sidebar-collapsed .conversation-sidebar{visibility:visible}.sidebar-collapse-button,.sidebar-restore-button{display:none!important}.conversation-header-leading{gap:var(--lester-space-2)}.conversation-header-leading>.brand{display:none}}
 
 /* Workspace-wide run awareness in the conversation rail. */
-.conversation-item-copy{min-width:0;flex:1}.conversation-run-mark{display:grid;width:20px;height:20px;flex:0 0 20px;place-items:center;border-radius:50%;color:var(--lester-color-text-muted)}.conversation-run-mark svg{width:12px;height:12px}.conversation-run-mark.running,.conversation-run-mark.cancelling{background:#e8f1e9;color:#4f7959}.conversation-run-mark.cancelling{background:#f2eee2;color:#927b46}.conversation-item:has(.conversation-run-mark.running) small{color:#52785a;font-weight:var(--lester-font-weight-bold)}.conversation-item:has(.conversation-run-mark.cancelling) small{color:#8b7340;font-weight:var(--lester-font-weight-bold)}
+.conversation-item-copy{min-width:0;flex:1}
+.conversation-run-mark {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lester-space-0-5);
+  width: var(--lester-icon-size-md);
+  height: var(--lester-icon-size-md);
+  color: color-mix(in srgb, var(--lester-color-success) 65%, var(--lester-color-text-muted));
+}
+.conversation-run-mark.running > span {
+  width: 2px;
+  height: 12px;
+  border-radius: var(--lester-radius-pill);
+  background: currentColor;
+  transform: scaleY(.5);
+}
+.conversation-run-mark.running > span:nth-child(2) { transform: scaleY(1); }
+.conversation-run-mark.running > span:last-child { transform: scaleY(.67); }
+.conversation-run-mark.cancelling { color: var(--lester-color-warning); }
+.conversation-run-mark.cancelling::before {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: currentColor;
+}
+/* Only the strokes move. The row and its label retain the same geometry. */
+@media (prefers-reduced-motion: no-preference) {
+  .conversation-run-mark.running > span { animation: conversation-wave 1.8s ease-in-out -1s infinite; }
+  .conversation-run-mark.running > span:nth-child(2) { animation-delay: -.72s; }
+  .conversation-run-mark.running > span:last-child { animation-delay: -.44s; }
+}
+@keyframes conversation-wave {
+  0%, 80%, 100% { transform: scaleY(.5); }
+  40% { transform: scaleY(1); }
+}
+@media (forced-colors: active) {
+  .conversation-run-mark.running > span, .conversation-run-mark.cancelling::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+.conversation-item:has(.conversation-run-mark.running) small{color:#52785a;font-weight:var(--lester-font-weight-bold)}.conversation-item:has(.conversation-run-mark.cancelling) small{color:#8b7340;font-weight:var(--lester-font-weight-bold)}
 
 /* Active-run awareness, background completion notices, and safe recovery. */
 .run-notice { position: fixed; z-index: 60; top: 82px; right: 22px; width: min(390px, calc(100vw - 32px)); }
