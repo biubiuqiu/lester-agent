@@ -47,7 +47,7 @@ test("Connect opens a provider once and returns without confusing app grants wit
   await page.locator(".app-connection-card").first().getByRole("button", { name: "连接", exact: true }).click();
   await expect(page).toHaveURL(/^https:\/\/github.com\/login\/oauth\/authorize/);
   await page.getByRole("link", { name: "Authorize read access" }).click();
-  await expect(page.getByRole("status")).toContainText("GitHub 已连接"); expect(starts).toBe(1);
+  await expect(page.locator('.app-connection-notice[role="status"]')).toContainText("GitHub 已连接"); expect(starts).toBe(1);
   await expect(page).toHaveURL(`/app/settings/connectors?returnTo=${encodeURIComponent(source)}`);
   await page.getByRole("button", { name: "返回工作区", exact: true }).click();
   await expect(page).toHaveURL(source); await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toHaveText("保留未发送的任务草稿");
@@ -129,7 +129,7 @@ test("disconnect cancel restores focus; a confirmed receipt needs no subsequent 
   await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0); await expect(button).toBeFocused(); expect(deletes).toBe(0);
   await button.click(); await page.screenshot({ path: info.outputPath("disconnect.png"), fullPage: true });
   await dialog.getByRole("button", { name: "确认断开", exact: true }).click();
-  await expect(dialog).toHaveCount(0); await expect(page.getByRole("status")).toContainText("已断开 GitHub");
+  await expect(dialog).toHaveCount(0); await expect(page.locator('.app-connection-notice[role="status"]')).toContainText("已断开 GitHub");
   await expect(page.locator(".app-connection-card").first()).not.toContainText("demo-github");
   await expect(page.locator(".app-connection-card").first().getByRole("button", { name: "连接", exact: true })).toBeFocused(); expect(deletes).toBe(1);
 });
@@ -140,7 +140,7 @@ test("lost disconnect responses reconcile with one read instead of repeating DEL
   await context.route("**/api/v1/connectors/github", route => { deletes++; values[0] = { ...rows()[0], revision: 3 }; return route.abort("connectionfailed"); });
   await page.goto("/app/settings/connectors"); await page.locator(".app-connection-card").first().getByRole("button", { name: "断开", exact: true }).click();
   await page.getByRole("dialog").getByRole("button", { name: "确认断开", exact: true }).click();
-  await expect(page.getByRole("dialog")).toHaveCount(0); await expect(page.getByRole("status")).toContainText("已断开 GitHub"); expect(deletes).toBe(1);
+  await expect(page.getByRole("dialog")).toHaveCount(0); await expect(page.locator('.app-connection-notice[role="status"]')).toContainText("已断开 GitHub"); expect(deletes).toBe(1);
 });
 
 test("stale disconnect requires reviewing the current account before a fresh confirmation", async ({ page, context }) => {

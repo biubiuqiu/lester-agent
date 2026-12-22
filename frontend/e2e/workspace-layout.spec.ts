@@ -45,7 +45,10 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
         await composer.press("Enter");
         await expect(page.getByRole("button", { name: t("停止生成"), exact: true })).toBeVisible();
         await expect(page.locator(".computer-panel")).toBeHidden();
-        await expect(page.getByRole("toolbar", { name: t("会话"), exact: true }).getByText(prompt, { exact: true })).toBeVisible();
+        const header = page.getByRole("toolbar", { name: t("会话"), exact: true });
+        await expect(header.getByText("网页设计", { exact: true })).toBeVisible();
+        await expect(header).not.toContainText(prompt);
+        await expect(page.locator(".chat-message.user")).toContainText(prompt);
         await expect.poll(() => api.streamCount).toBeGreaterThan(0);
         await page.screenshot({ path: testInfo.outputPath("focused-task.png") });
         if (!compact) await composer.fill("阅读时保留的草稿");
