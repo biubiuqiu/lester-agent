@@ -154,7 +154,7 @@ function AutomationEditor({item,projects,models,agents,onSaved,onClose}:{item:Au
     <small>{t("暂停会取消尚未开始的触发。已进入会话的任务需要在会话中停止。")}</small>
    </FormLayout></fieldset>
    {saved?.kind==="webhook"?<Collapsible className="automation-connection" defaultIsOpen={false} trigger={<>{t("连接说明")}</>}><WebhookInstructions item={saved}/>{confirmRotate?<div><p>{t("重置后旧密钥立即失效，已接收的事件保留。")}</p><ContentButton type="button" disabled={pending} isLoading={action === "rotate"} loadingLabel={t("正在处理…")} onClick={()=>void rotate()}>{t("确认重置密钥")}</ContentButton><ContentButton type="button" disabled={pending} onClick={()=>setConfirmRotate(false)}>{t("取消")}</ContentButton></div>:<ContentButton type="button" disabled={pending} onClick={()=>setConfirmRotate(true)}>{t("重置密钥")}</ContentButton>}</Collapsible>:null}
-   <div className="automation-actions"><ContentButton type="button" disabled={pending} onClick={onClose}>{t("取消")}</ContentButton><ActionButton type="submit" variant="primary" isLoading={action === "save"} loadingLabel={t("正在保存…")} isDisabled={pending || missingSelection} label={t("保存")} /></div>
+   <div className="automation-actions"><ContentButton type="button" disabled={pending} onClick={onClose}>{t("取消")}</ContentButton><ActionButton type="submit" variant="primary" isLoading={action === "save"} loadingLabel={t("正在保存…")} isDisabled={pending || missingSelection || needsTime} label={t("保存")} /></div>
   </form>}
   {error?<Banner className="settings-error" status="error" role="alert" title={t(error)} />:null}
  </AutomationDialog>;

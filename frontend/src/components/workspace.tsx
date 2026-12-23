@@ -75,6 +75,7 @@ const agents = [
 const agentName = (slug: string, savedName?: string, t: (source: string) => string = source => source) => slug === "agent-designer" ? t("智能体设计师") : savedName || agents.find((agent) => agent.slug === slug)?.name || "Agent";
 type RunState = "idle" | "sending" | "running" | "stopping" | "cancelled" | "failed" | "unconfirmed";
 type RunStatus = { conversationId?: string; runId?: string; state: RunState };
+type ConversationRead = "sync" | "event" | "sent" | "stopped";
 type ConversationData = {
   conversation: Conversation;
   messages: Message[];
@@ -172,7 +173,9 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   const conversationsRef = useRef(conversations);
   const titles = useRef(new ConversationTitles());
   const [titleRevision, setTitleRevision] = useState(0);
-  const refreshConversationRef = useRef<((syncRunState?: boolean) => Promise<void>) | null>(null);
+  const refreshConversationRef = useRef<((reason: ConversationRead) => Promise<void>) | null>(null);
+  const detailRequest = useRef<AbortController | null>(null);
+  const runRevision = useRef(0);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== "undefined" && preference(sidebarPreferenceKey) === "true");
   const [panelWidth, setPanelWidth] = useState(() => {
@@ -218,7 +221,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     const refresh = () => {
       nativeFeedback.current.foreground();
       setStreamAttempt(value => value + 1);
-      void refreshConversationRef.current?.(true);
+      void refreshConversationRef.current?.("sync");
       setWorkspaceAttempt(value => value + 1);
     };
     window.addEventListener("lester:native-foreground", refresh);
@@ -326,40 +329,53 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
 
   useEffect(() => {
     if (!conversationId) return;
-    let active = true;
-    const refresh = async (syncRunState = false) => {
+    const refresh = async (readReason: ConversationRead) => {
+      // An event can finish the run while the post-send read is still in flight.
+      // Do not let an older snapshot or error replace the latest conversation.
+      detailRequest.current?.abort();
+      const request = new AbortController();
+      detailRequest.current = request;
+      const options = { cache: "no-store" as const, signal: AbortSignal.any([request.signal, AbortSignal.timeout(30000)]) };
+      const accepted = readReason === "sent" || readReason === "stopped";
       try {
         const resolveTitle = titles.current.beginRead();
         const [data, history] = await Promise.all([
-          api<ConversationData>(`/api/v1/conversations/${conversationId}`),
-          api<{ events: RunEvent[] }>(`/api/v1/conversations/${conversationId}/events/history`),
+          api<ConversationData>(`/api/v1/conversations/${conversationId}`, options),
+          accepted ? null : api<{ events: RunEvent[] }>(`/api/v1/conversations/${conversationId}/events/history`, options),
         ]);
-        if (!active) return;
+        if (request.signal.aborted) return;
         const conversation = resolveTitle(data.conversation);
         setCurrent(conversation);
         setConversationLoad({ id: conversationId, pending: false, error: "" });
         setMessages(data.messages);
-        setEventsByConversation((previous) => ({
+        if (history) setEventsByConversation((previous) => ({
           ...previous,
           [conversationId]: mergeRunEvents(previous[conversationId] ?? [], history.events.filter(event => event.type !== "CONVERSATION_TITLE_UPDATED")),
         }));
         setConversations((previous) => previous.map((item) => item.id === conversationId ? conversation : item));
-        if (syncRunState) {
+        if (readReason !== "event") {
           setRunStatus(runStatusFromData(conversationId, data));
         }
         setPageError("");
         setSyncRetryConversation(previous => previous === conversationId ? "" : previous);
       } catch (reason: unknown) {
-        if (active) setConversationLoad({ id: conversationId, pending: false, error: reason instanceof Error ? reason.message : "对话加载失败" });
+        if (request.signal.aborted) return;
+        const message = options.signal.aborted || !(reason instanceof Error) ? "对话加载失败" : reason.message;
+        if (accepted) {
+          setPageError(t(readReason === "sent"
+            ? "消息已受理，但会话同步失败：{0}。请重新同步状态，不要重复发送。"
+            : "停止请求已受理，但状态同步失败：{0}。请重新同步状态。", [t(message)]));
+          setSyncRetryConversation(conversationId);
+        } else setConversationLoad({ id: conversationId, pending: false, error: message });
       }
     };
     refreshConversationRef.current = refresh;
-    void refresh(true);
+    void refresh("sync");
     return () => {
-      active = false;
+      detailRequest.current?.abort();
       if (refreshConversationRef.current === refresh) refreshConversationRef.current = null;
     };
-  }, [conversationId, conversationAttempt]);
+  }, [conversationId, conversationAttempt, t]);
 
   // Reconnects can replace the stream after its cursor advances. Keep this
   // read independent and use the saved names, since a replay can predate a rename.
@@ -396,8 +412,14 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     let disconnectNotice: ReturnType<typeof setTimeout> | undefined;
     const endpoint = new URL(`${API}/api/v1/events`, window.location.origin);
     const streamStartedAt = Date.now();
-    const storedCursor = Number(window.sessionStorage.getItem(eventCursorKey(workspaceId)) ?? 0);
-    if (Number.isSafeInteger(storedCursor) && storedCursor > 0) endpoint.searchParams.set("last_event_id", String(storedCursor));
+    // A full or unavailable session store must not interrupt live replies.
+    let cursor = 0;
+    const cursorKey = eventCursorKey(workspaceId);
+    try {
+      const stored = Number(window.sessionStorage.getItem(cursorKey));
+      if (Number.isSafeInteger(stored) && stored > 0) cursor = stored;
+    } catch { /* Continue with an in-memory cursor. */ }
+    if (cursor) endpoint.searchParams.set("last_event_id", String(cursor));
     const stream = new EventSource(endpoint.toString(), { withCredentials: true });
     stream.onmessage = (message) => {
       let incoming: RunEvent;
@@ -410,10 +432,13 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       const conversation = incoming.conversation_id;
       if (!conversation) return;
       const event = { ...incoming, conversation_id: conversation };
-      const currentCursor = Number(window.sessionStorage.getItem(eventCursorKey(workspaceId)) ?? 0);
+      const fresh = Number.isSafeInteger(event.id) && event.id > cursor;
+      if (fresh) {
+        cursor = event.id;
+        try { window.sessionStorage.setItem(cursorKey, String(cursor)); } catch { /* Keep streaming. */ }
+      }
       if (event.type === "CONVERSATION_TITLE_UPDATED") {
-        if (!Number.isSafeInteger(currentCursor) || event.id > currentCursor) {
-          window.sessionStorage.setItem(eventCursorKey(workspaceId), String(event.id));
+        if (fresh) {
           setTitleRevision(event.id);
           setTaskRevision(value => Math.max(value, event.id));
         }
@@ -421,7 +446,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       }
       // History and old outbox deliveries still update the timeline, but only
       // fresh, unseen notifications may request a new file tab.
-      if (activeConversationIdRef.current === conversation && event.id > currentCursor
+      if (activeConversationIdRef.current === conversation && fresh
         && Date.parse(event.created_at) >= streamStartedAt - runNoticeReplayToleranceMs
         && fileScanEvents.has(event.type)) {
         setLiveFiles((previous) => previous.conversationId === conversation ? { ...previous, events: [...previous.events, event].slice(-64) } : previous);
@@ -432,8 +457,11 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
           [conversation]: mergeRunEvents(previous[conversation] ?? [], [event]),
         }));
       }
+      // Replay may fill gaps in the timeline, but must not reopen a finished
+      // run or notify twice after reconnecting.
+      if (!fresh) return;
       if (event.type.startsWith("RUN_") || event.type.startsWith("INTERACTION_") || event.type.startsWith("PERMISSION_")) { setTaskRevision(value => Math.max(value, event.id)); tasksChanged?.(); }
-      if (event.type === "RUN_COMPLETED" && event.id > currentCursor && !document.hidden) {
+      if (event.type === "RUN_COMPLETED" && !document.hidden) {
         const completion = nativeFeedback.current.complete(event.run_id, conversation, event.id, event.created_at);
         if (completion) postNative("run_completed", completion);
       }
@@ -442,9 +470,6 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
         setConversations((previous) => previous.map((item) => item.id === conversation
           ? { ...item, run_id: event.run_id, run_status: nextStatus, updated_at: terminalRunStatuses.has(nextStatus) ? event.created_at : item.updated_at }
           : item));
-      }
-      if (!Number.isSafeInteger(currentCursor) || event.id > currentCursor) {
-        window.sessionStorage.setItem(eventCursorKey(workspaceId), String(event.id));
       }
       if (activeConversationIdRef.current !== conversation) {
         const eventCreatedAt = Date.parse(event.created_at);
@@ -462,6 +487,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
         }
         return;
       }
+      if (nextStatus && terminalRunStatuses.has(nextStatus)) runRevision.current++;
       if (nextStatus === "running") {
         setRunStatus((previous) => previous.conversationId === conversation && previous.runId === event.run_id && previous.state === "stopping"
           ? previous
@@ -472,7 +498,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       if (nextStatus === "cancelled") setRunStatus({ conversationId: conversation, runId: event.run_id, state: "cancelled" });
       if (nextStatus === "failed") setRunStatus({ conversationId: conversation, runId: event.run_id, state: "failed" });
       if (nextStatus === "completed" || nextStatus === "cancelled" || nextStatus === "failed" || event.type === "RUN_INPUT_APPLIED" || event.type === "RUN_STARTED" && event.payload.input_id) {
-        void refreshConversationRef.current?.();
+        void refreshConversationRef.current?.("event");
       }
     };
     stream.onopen = () => {
@@ -520,6 +546,8 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   async function sendMessage(content: string, attachments: Attachment[], references: ContextReference[], executionMode: "execute" | "plan" = "execute", permissionMode: PermissionModeValue = defaultChatPermission) {
     if (!conversationId) return;
     if (modelMutations.current.has(conversationId)) throw new Error(t("正在保存模型，保存后可发送。"));
+    detailRequest.current?.abort();
+    const revision = ++runRevision.current;
     const optimisticId = `optimistic-${randomId()}`;
     const previousStatus = conversationsRef.current.find(item => item.id === conversationId)?.run_status || "idle";
     const visibleContent = content || t("已上传附件：{0}", [attachments.map((item) => item.original_name).join("、")]);
@@ -531,6 +559,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     try {
       started = await sendConversationMessage(conversationId, { content, ...mentionPayload(references), attachment_ids: attachments.map((item) => item.id), ...(executionMode === "plan" ? { execution_mode: executionMode } : {}), permission_mode: permissionMode });
     } catch (error) {
+      if (revision !== runRevision.current) throw error;
       const unconfirmed = error instanceof SubmissionUnconfirmed;
       if (activeConversationIdRef.current === conversationId) {
         setRunStatus({ conversationId, state: unconfirmed ? "unconfirmed" : "failed" });
@@ -543,31 +572,20 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       if (activeConversationIdRef.current === conversationId) setMessages((previous) => previous.filter((message) => message.id !== optimisticId));
       throw error;
     }
-    // Once POST acknowledges the run, a failed read is a sync error. Returning
-    // success clears only the submitted draft and keeps the stop control usable.
+    // A completed event or newer action already has a more recent status.
+    if (revision !== runRevision.current) return;
     const acceptedStatus = started.status || "running";
     const acceptedState = acceptedStatus === "cancelling" ? "stopping" : acceptedStatus === "cancelled" ? "cancelled" : acceptedStatus === "failed" ? "failed" : acceptedStatus === "completed" ? "idle" : "running";
     if (activeConversationIdRef.current === conversationId) setRunStatus({ conversationId, runId: started.run_id, state: acceptedState });
     setConversations((previous) => previous.map((item) => item.id === conversationId ? { ...item, run_id: started.run_id, run_status: acceptedStatus } : item));
-    try {
-      const resolveTitle = titles.current.beginRead();
-      const data = await api<ConversationData>(`/api/v1/conversations/${conversationId}`);
-      const conversation = resolveTitle(data.conversation);
-      setConversations(previous => previous.map(item => item.id === conversationId ? conversation : item));
-      if (activeConversationIdRef.current !== conversationId) return;
-      setCurrent(conversation);
-      setMessages(data.messages);
-      setRunStatus(runStatusFromData(conversationId, data));
-      setSyncRetryConversation("");
-    } catch (reason) {
-      if (activeConversationIdRef.current !== conversationId) return;
-      setPageError(t("消息已受理，但会话同步失败：{0}。请重新同步状态，不要重复发送。", [reason instanceof Error ? reason.message : String(reason)]));
-      setSyncRetryConversation(conversationId);
-    }
+    // Acceptance releases the composer. A slow read must not hold the next draft.
+    if (activeConversationIdRef.current === conversationId) void refreshConversationRef.current?.("sent");
   }
 
   async function stopRun() {
     if (!conversationId || !runStatus.runId || (runStatus.state !== "running" && runStatus.state !== "stopping")) return;
+    detailRequest.current?.abort();
+    const revision = ++runRevision.current;
     const runId = runStatus.runId;
     setPageError("");
     setRunStatus({ conversationId, runId, state: "stopping" });
@@ -575,25 +593,14 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     try {
       await api(`/api/v1/conversations/${conversationId}/runs/${runId}/cancel`, { method: "POST" });
     } catch (reason) {
-      if (activeConversationIdRef.current === conversationId) setRunStatus({ conversationId, runId, state: "running" });
+      if (revision !== runRevision.current || activeConversationIdRef.current !== conversationId) return;
+      setRunStatus({ conversationId, runId, state: "running" });
       setConversations((previous) => previous.map((item) => item.id === conversationId ? { ...item, run_id: runId, run_status: "running" } : item));
       setPageError(reason instanceof Error ? reason.message : "停止任务失败");
       return;
     }
-    try {
-      const resolveTitle = titles.current.beginRead();
-      const data = await api<ConversationData>(`/api/v1/conversations/${conversationId}`);
-      const conversation = resolveTitle(data.conversation);
-      setConversations(previous => previous.map(item => item.id === conversationId ? conversation : item));
-      if (activeConversationIdRef.current !== conversationId) return;
-      setCurrent(conversation);
-      setMessages(data.messages);
-      setRunStatus(runStatusFromData(conversationId, data));
-      setSyncRetryConversation("");
-    } catch (reason) {
-      if (activeConversationIdRef.current !== conversationId) return;
-      setPageError(t("停止请求已受理，但状态同步失败：{0}。请重新同步状态。", [reason instanceof Error ? reason.message : String(reason)]));
-      setSyncRetryConversation(conversationId);
+    if (revision === runRevision.current && activeConversationIdRef.current === conversationId) {
+      void refreshConversationRef.current?.("stopped");
     }
   }
 
@@ -679,8 +686,8 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     </aside>
     <section inert={mobileMenu} className={`conversation-main ${displayedCurrent ? "" : "empty-conversation"} ${projectOverview ? "project-overview-mode" : ""}`}>
       <Toolbar className="session-toolbar" label={t("会话")} dividers={["bottom"]} startContent={<HStack className="session-toolbar-leading" gap={2} vAlign="center"><ActionButton label={t("打开会话栏")} variant="ghost" icon={<Menu />} isIconOnly ref={menuTrigger} aria-controls="conversation-sidebar" aria-expanded={mobileMenu} className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} /><ActionButton label={t("展开会话栏")} variant="ghost" icon={<PanelLeftOpen />} isIconOnly type="button" className="sidebar-restore-button" onClick={() => setConversationSidebar(false)} tooltip={t("展开会话栏")} />{displayedCurrent ? <VStack className="session-heading" gap={0}><Text type="label" weight="semibold" maxLines={1}>{displayedCurrent.title}</Text><Text type="supporting" color="secondary" maxLines={1}>{agentName(displayedCurrent.agent_slug,displayedCurrent.agent_name,t)}{awaitingFirstOutput && <span className="session-first-output" role="status"><span className="visually-hidden">{t("正在生成回复")}</span></span>}{activeLabel && ` · ${activeLabel}`}</Text></VStack> : conversationId && opening ? null : <Brand />}</HStack>} endContent={<HStack className="session-toolbar-actions" gap={1} vAlign="center"><AssistantLauncherSlot />{!displayedCurrent && !opening && <><GuideLauncher /><Link className="workspace-artifacts-link" href={`/app/artifacts?returnTo=${encodeURIComponent(conversationId ? `/app/c/${conversationId}` : newConversationPath)}`} aria-label={t("打开已发布站点")} title={t("已发布站点")}><ArtifactIcon size={18}/><span><T>{"已发布站点"}</T></span></Link></>}{displayedCurrent?.created_agent_id ? <OpenAgentButton /> : null}{displayedCurrent ? <OpenWorkspaceButton /> : null}</HStack>} />
-      {visibleError ? <div className="workspace-error" role="alert">{t(visibleError)}{bootstrapError || conversationError ? <ActionButton label={t("重试")} variant="ghost" type="button" isDisabled={loading || conversationLoad.pending} onClick={() => { if (bootstrapError) { setLoading(true); setWorkspaceAttempt(value => value + 1); } if (conversationError && conversationId) { setConversationLoad({ id: conversationId, pending: true, error: "" }); setConversationAttempt(value => value + 1); } }} /> : syncRetryConversation === conversationId ? <ActionButton label={t("重新同步状态")} variant="ghost" type="button" onClick={() => { void refreshConversationRef.current?.(true); }} /> : null}</div> : null}
-      {displayedCurrent ? <ConversationView key={displayedCurrent.id} user={user} conversation={displayedCurrent} messages={messages} events={eventsByConversation[displayedCurrent.id] ?? []} runState={runState} modelSaving={modelSaving} runId={runStatus.conversationId === conversationId ? runStatus.runId : undefined} onSend={sendMessage} onStop={stopRun} modelPicker={<Selector label={t("当前模型")} containerClassName="composer-model-picker" presentation="adaptive" renderOption={renderModelOption} isLabelHidden variant="ghost" size="sm" isDisabled={modelLocked} value={displayedCurrent.model_deployment_id || ""} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} onChange={chooseModel} />} /> : opening ? (
+      {visibleError ? <div className="workspace-error" role="alert">{t(visibleError)}{bootstrapError || conversationError ? <ActionButton label={t("重试")} variant="ghost" type="button" isDisabled={loading || conversationLoad.pending} onClick={() => { if (bootstrapError) { setLoading(true); setWorkspaceAttempt(value => value + 1); } if (conversationError && conversationId) { setConversationLoad({ id: conversationId, pending: true, error: "" }); setConversationAttempt(value => value + 1); } }} /> : syncRetryConversation === conversationId ? <ActionButton label={t("重新同步状态")} variant="ghost" type="button" onClick={() => { void refreshConversationRef.current?.("sync"); }} /> : null}</div> : null}
+      {displayedCurrent ? <ConversationView key={displayedCurrent.id} user={user} conversation={displayedCurrent} messages={messages} events={eventsByConversation[displayedCurrent.id] ?? []} runState={runState} modelSaving={modelSaving} runId={runStatus.conversationId === conversationId ? runStatus.runId : undefined} onSend={sendMessage} onStop={stopRun} modelPicker={submitting => <Selector label={t("当前模型")} containerClassName="composer-model-picker" presentation="adaptive" renderOption={renderModelOption} isLabelHidden variant="ghost" size="sm" isDisabled={modelLocked || submitting} value={displayedCurrent.model_deployment_id || ""} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} onChange={chooseModel} />} /> : opening ? (
         <div className="workspace-loading" role="status">
           <span className="visually-hidden">{t(conversationId ? "正在载入对话…" : "正在载入…")}</span>
           <BrandMark writing />
@@ -692,7 +699,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   </WorkspaceSurface></ConversationPresentation></FileWorkspaceProvider>;
 }
 
-function ConversationView({ user, conversation, messages, events, runState, modelSaving, runId, onSend, onStop, modelPicker }: { user: UserProfile | null; modelPicker: ReactNode; conversation: Conversation; messages: Message[]; events: RunEvent[]; runState: RunState; modelSaving: boolean; runId?: string; onSend: (content: string, attachments: Attachment[], references: ContextReference[], mode?: "execute" | "plan", permission?: PermissionModeValue) => Promise<void>; onStop: () => Promise<void> }) {
+function ConversationView({ user, conversation, messages, events, runState, modelSaving, runId, onSend, onStop, modelPicker }: { user: UserProfile | null; modelPicker: (submitting: boolean) => ReactNode; conversation: Conversation; messages: Message[]; events: RunEvent[]; runState: RunState; modelSaving: boolean; runId?: string; onSend: (content: string, attachments: Attachment[], references: ContextReference[], mode?: "execute" | "plan", permission?: PermissionModeValue) => Promise<void>; onStop: () => Promise<void> }) {
   const t = useT();
 
   const { reference, referenceRevision, quoteRevision, setReference, storageKey } = useFileWorkspace();
@@ -838,7 +845,7 @@ function ConversationView({ user, conversation, messages, events, runState, mode
     {recap.open && <SessionRecapNotice messages={messages} recap={recap} onView={jump} onDismiss={() => {
       recap.close(); textInput.current?.focus({ preventScroll: true });
     }} />}
-    {runState === "failed" && !failure ? <RunFailureMark /> : null}{recoveryNotice ? <p role="status" className="composer-status">{recoveryNotice}</p> : null}{helper ? <p role="status" className={sending && submitPhase !== "uploading" && runState !== "stopping" ? "visually-hidden" : busy ? "composer-status active" : "composer-status"}>{helper}</p> : null}{livePermission.error ? <p className="compose-error" role="alert">{t(livePermission.error)}<ActionButton label={t("检查状态")} variant="ghost" type="button" onClick={livePermission.refresh} /></p> : null}<div className="composer-dock"><PermissionApprovals key={`permissions.${conversation.id}`} conversationId={conversation.id} runId={runId} active={runActive} revision={events.findLast(event => event.type.startsWith("PERMISSION_") || event.type === "RUN_INPUT_ACCEPTED")?.id || 0} /><RunInputs key={conversation.id} conversationId={conversation.id} active={runActive} accepted={inputReceipt?.conversationId === conversation.id ? inputReceipt.items : undefined} revision={inputRevision + (events.findLast(event => event.type.startsWith("RUN_INPUT_"))?.id || 0)} onRestore={prepareRecovery} /><div className="compose-box"><FileReferenceChip />{missingFiles.length ? <p className="draft-attachment-notice" role="status"><T>{"草稿已恢复；刷新前的本地附件需要重新选择："}</T>{missingFiles.join("、")}<ActionButton label={t("知道了")} variant="ghost" type="button" onClick={() => { setMissingFiles([]); updateView(storageKey, { missingFiles: [] }); }} /></p> : null}{attachmentNotice ? <p className="attachment-notice" role="status">{attachmentNotice}</p> : null}<ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={submitting || runState === "sending"} onRemove={index => { setFiles(current => current.filter((_, itemIndex) => itemIndex !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} conversationId={conversation.id} references={contexts} onReferences={setContexts} inputRef={textInput} value={text} onText={value => { setText(value); setRecoveryNotice(""); }} onFiles={addFiles} aria-label={t("消息输入框")} placeholder={reference ? t("描述要如何修改这个文件…") : conversation.agent_slug === "agent-designer" ? t("描述你想创建的智能体…") : t("给 {0} 一个目标…", [agentName(conversation.agent_slug,conversation.agent_name,t)])} disabled={submitting || runState === "sending"} onUpload={() => fileInput.current?.click()} sendButton={<>{runState === "running" && text.trim() ? <ActiveTaskActions pending={inputAction === "adjust"} disabled={livePermission.busy || submitting || modelSaving || !runId} textOnly={!files.length && !contexts.length} onAccept={() => submitRunInput("adjust")} /> : null}{runState === "running" && (text.trim() || files.length > 0) ? <DraftSendButton pending={inputAction === "next"} aria-label={t("发送到队列")} disabled={livePermission.busy || submitting || modelSaving || !runId || (!text.trim() && files.length === 0)} /> : null}{runState === "running" || runState === "stopping" ? <DraftSendButton isStopShown aria-busy={runState === "stopping" || undefined} aria-label={runState === "stopping" ? t("正在停止任务") : t("停止生成")} disabled={!runId || runState === "stopping"} onStop={() => void onStop()} /> : <DraftSendButton pending={sending} aria-label={t("发送消息")} disabled={busy || (!text.trim() && files.length === 0)} />} </>} tools={<> <div hidden><FileInput ref={fileInput} label={t("添加附件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div><PermissionMode mode={livePermission.mode} saving={livePermission.saving} currentTask={runActive} disabled={submitting || runState === "sending" || runState === "stopping" || livePermission.busy} onChange={mode => { void livePermission.change(mode); }} />{modelPicker} </>} />{error ? <p className="compose-error">{t(error)}</p> : null}</div></div></form></>;
+    {runState === "failed" && !failure ? <RunFailureMark /> : null}{recoveryNotice ? <p role="status" className="composer-status">{recoveryNotice}</p> : null}{helper ? <p role="status" className={sending && submitPhase !== "uploading" && runState !== "stopping" ? "visually-hidden" : busy ? "composer-status active" : "composer-status"}>{helper}</p> : null}{livePermission.error ? <p className="compose-error" role="alert">{t(livePermission.error)}<ActionButton label={t("检查状态")} variant="ghost" type="button" onClick={livePermission.refresh} /></p> : null}<div className="composer-dock"><PermissionApprovals key={`permissions.${conversation.id}`} conversationId={conversation.id} runId={runId} active={runActive} revision={events.findLast(event => event.type.startsWith("PERMISSION_") || event.type === "RUN_INPUT_ACCEPTED")?.id || 0} /><RunInputs key={conversation.id} conversationId={conversation.id} active={runActive} accepted={inputReceipt?.conversationId === conversation.id ? inputReceipt.items : undefined} revision={inputRevision + (events.findLast(event => event.type.startsWith("RUN_INPUT_"))?.id || 0)} onRestore={prepareRecovery} /><div className="compose-box"><FileReferenceChip />{missingFiles.length ? <p className="draft-attachment-notice" role="status"><T>{"草稿已恢复；刷新前的本地附件需要重新选择："}</T>{missingFiles.join("、")}<ActionButton label={t("知道了")} variant="ghost" type="button" onClick={() => { setMissingFiles([]); updateView(storageKey, { missingFiles: [] }); }} /></p> : null}{attachmentNotice ? <p className="attachment-notice" role="status">{attachmentNotice}</p> : null}<ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={submitting || runState === "sending"} onRemove={index => { setFiles(current => current.filter((_, itemIndex) => itemIndex !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} conversationId={conversation.id} references={contexts} onReferences={setContexts} inputRef={textInput} value={text} onText={value => { setText(value); setRecoveryNotice(""); }} onFiles={addFiles} aria-label={t("消息输入框")} placeholder={reference ? t("描述要如何修改这个文件…") : conversation.agent_slug === "agent-designer" ? t("描述你想创建的智能体…") : t("给 {0} 一个目标…", [agentName(conversation.agent_slug,conversation.agent_name,t)])} disabled={submitting || runState === "sending"} onUpload={() => fileInput.current?.click()} sendButton={<>{runState === "running" && text.trim() ? <ActiveTaskActions pending={inputAction === "adjust"} disabled={livePermission.busy || submitting || modelSaving || !runId} textOnly={!files.length && !contexts.length} onAccept={() => submitRunInput("adjust")} /> : null}{runState === "running" && (text.trim() || files.length > 0) ? <DraftSendButton pending={inputAction === "next"} aria-label={t("发送到队列")} disabled={livePermission.busy || submitting || modelSaving || !runId || (!text.trim() && files.length === 0)} /> : null}{runState === "running" || runState === "stopping" ? <DraftSendButton isStopShown aria-busy={runState === "stopping" || undefined} aria-label={runState === "stopping" ? t("正在停止任务") : t("停止生成")} disabled={!runId || runState === "stopping"} onStop={() => void onStop()} /> : <DraftSendButton pending={sending} aria-label={t("发送消息")} disabled={busy || (!text.trim() && files.length === 0)} />} </>} tools={<> <div hidden><FileInput ref={fileInput} label={t("添加附件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div><PermissionMode mode={livePermission.mode} saving={livePermission.saving} currentTask={runActive} disabled={submitting || runState === "sending" || runState === "stopping" || livePermission.busy} onChange={mode => { void livePermission.change(mode); }} />{modelPicker(submitting)} </>} />{error ? <p className="compose-error" role="alert">{t(error)}</p> : null}</div></div></form></>;
   return <>{awareness}<ChatLayout scrollButton={null} ref={thread} className="session-chat" density="balanced" composer={composer}>
     <div ref={threadContent} className="session-chat-content">{conversation.agent_slug === "agent-designer" && messages.length === 0 ? <div className="designer-welcome"><span><ProductGlyph kind="designer" size={22} /></span><h2><T>{"先聊聊，你想创建怎样的智能体？"}</T></h2><p><T>{"我是智能体设计师。告诉我它要帮谁做什么，平时会收到哪些材料，以及你希望它如何交付结果。我会先了解需求，再和你一起确定配置。"}</T></p></div> : null}<ConversationTimeline isStreaming={runActive} messages={messages} events={events} /><RunInteractions questionTargetId={`question-dock-${conversation.id}`} key={events.findLast(event => event.type === "EXECUTION_MODE_CHANGED")?.id || 0} conversationId={conversation.id} storageKey={storageKey} active={runActive} runId={runId} revision={events.findLast(event => (event.type.startsWith("INTERACTION_") || event.type === "EXECUTION_MODE_CHANGED" || event.type === "RUN_INPUT_ACCEPTED"))?.id || 0} /></div>
   </ChatLayout></>;

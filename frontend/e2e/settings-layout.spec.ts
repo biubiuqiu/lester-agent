@@ -76,3 +76,30 @@ test("password mismatch returns to confirmation and clears on correction without
     expect(api.unexpected).toEqual([]);
   } finally { await context.close(); await api.close(); }
 });
+
+test("a failed profile read recovers in place without writing account data", async ({ page, context }) => {
+  const api = new WorkspaceApi(); await api.install(context);
+  await context.addCookies([{ name: "lester_access_token", value: "browser-test-access", url: "http://127.0.0.1:13020" }]);
+  let unavailable = true;
+  const requests: string[] = [];
+  await context.route("**/api/v1/me", route => {
+    requests.push(route.request().method());
+    return unavailable ? route.fulfill({ status: 503, json: { error: "账户读取失败，请刷新重试" } }) : route.fallback();
+  });
+  try {
+    await page.goto("/app/settings/profile");
+    const failure = page.getByRole("alert").filter({ hasText: "账户读取失败" });
+    const name = page.getByLabel("称呼", { exact: true });
+    await expect(failure).toBeVisible();
+    await expect(name).toBeDisabled();
+    unavailable = false;
+    await page.locator(".settings-main").getByRole("button", { name: "重试", exact: true }).click();
+    await expect(name).toHaveValue("浏览器测试");
+    await expect(name).toBeEnabled();
+    await expect(failure).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "保存资料", exact: true })).toBeDisabled();
+    expect(requests.length).toBeGreaterThanOrEqual(2);
+    expect(requests.every(method => method === "GET")).toBe(true);
+    expect(api.unexpected).toEqual([]);
+  } finally { await context.close(); await api.close(); }
+});

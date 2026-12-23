@@ -217,3 +217,76 @@ test("file completion events replay after a disconnected conversation stream", a
     await page.screenshot({ path: info.outputPath("replayed-files.png") });
   } finally { release(); }
 });
+
+test("an accepted send releases the next draft and its late read cannot revive a completed run", async ({ page, context, api }) => {
+  await start(page, api);
+  await finish(page, api);
+  let release!: () => void, held = false;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await context.route(`**${prefix}`, async route => {
+    if (held || route.request().method() !== "GET" || api.conversation?.run_status !== "running") return route.fallback();
+    const snapshot = { conversation: { ...api.conversation }, messages: [...api.messages], active_run: { id: "fixture-run", status: "running" } };
+    held = true;
+    await gate;
+    return route.fulfill({ json: snapshot });
+  });
+  const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+  try {
+    await input.fill("写一份简报");
+    await input.press("Enter");
+    await expect.poll(() => held).toBe(true);
+    await expect(input).toBeEditable();
+    await expect(input).toHaveText("");
+    await input.fill("等我确认再继续");
+    api.finish();
+    await expect(page.getByRole("button", { name: "停止生成", exact: true })).toHaveCount(0);
+    await expect(page.locator(".chat-message.user").filter({ hasText: "写一份简报" })).toHaveCount(1);
+    await expect(page.locator(".chat-message.user").filter({ hasText: prompt })).toHaveCount(0);
+    await expect(page.locator(".chat-message.assistant")).toHaveCount(1);
+  } finally { release(); }
+  await expect(input).toHaveText("等我确认再继续");
+  await expect(page.getByRole("button", { name: "发送消息", exact: true })).toBeEnabled();
+  expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(2);
+});
+
+test("a full session store cannot block streamed completion or the next draft", async ({ page, api }) => {
+  await start(page, api);
+  await page.evaluate(() => {
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function(key, value) {
+      if (key.startsWith("lester.workspace.event-cursor.")) throw new DOMException("storage full", "QuotaExceededError");
+      return set.call(this, key, value);
+    };
+  });
+  const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+  await input.fill("下一条草稿");
+  await finish(page, api);
+  await expect(input).toHaveText("下一条草稿");
+  await expect(page.getByRole("button", { name: "发送消息", exact: true })).toBeEnabled();
+});
+
+test("the model cannot change mid-upload and becomes editable again after a failed upload", async ({ page, context, api }) => {
+  await start(page, api);
+  await finish(page, api);
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await context.route(`**${prefix}/attachments`, async route => {
+    await gate;
+    return route.fulfill({ status: 503, json: { error: "fixture upload failed" } });
+  });
+  const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+  const select = page.locator(".composer-model-picker [role=combobox]");
+  await expect(select).toBeEnabled();
+  await input.fill("查看附件");
+  await page.locator('.composer input[type="file"]').setInputFiles({ name: "report.txt", mimeType: "text/plain", buffer: Buffer.from("sample") });
+  try {
+    await input.press("Enter");
+    await expect(page.locator(".composer-status")).toContainText("正在上传");
+    await expect(select).toBeDisabled();
+  } finally { release(); }
+  await expect(page.locator(".compose-error[role=alert]")).toHaveText("fixture upload failed");
+  await expect(input).toHaveText("查看附件");
+  await expect(select).toBeEnabled();
+  await expect(page.locator(".pending-attachment")).toHaveCount(1);
+  expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
+});

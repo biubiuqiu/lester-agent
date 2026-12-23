@@ -75,6 +75,9 @@ try {
       },
       request: async (method, params) => {
         calls.push({ method, params });
+        if (method === 'conversation.send' && window.__rendererFixture.holdSend) {
+          return new Promise(resolve => { window.__rendererFixture.releaseSend = resolve; });
+        }
         if (method === 'project.list') return structuredClone(projects);
         if (method === 'conversation.list') return structuredClone(tasks);
         if (method === 'conversation.get' && window.__rendererFixture.failRead) throw new Error('Offline fixture');
@@ -371,6 +374,62 @@ try {
   await expect(page.locator('#model-form')).toBeHidden();
   await expect(page.locator('#model-form [name=name]')).toHaveValue('');
   await page.locator('#close-settings').click();
+
+  // A profile can switch while the previous runner still owes a send receipt.
+  // Even when project IDs repeat, its files, permissions and replies stay behind.
+  const profilePage = await context.newPage();
+  profilePage.on('pageerror', error => errors.push(error.message));
+  await profilePage.goto(url);
+  await expect(profilePage.locator('#composer .astryx-selector').first()).toContainText('lester-agent');
+  const permission = profilePage.locator('#composer [role=combobox]').nth(1);
+  await expect(permission).toBeEnabled();
+  await profilePage.evaluate(() => {
+    const fixture = window.__rendererFixture;
+    fixture.tasks[0].permission_mode = 'full';
+    fixture.permissions = { 'c-1': [{ id: 'previous', conversation_id: 'c-1', run_id: 'old-run', status: 'pending', tool: 'read' }] };
+    fixture.holdSend = true;
+    localStorage.setItem('lester-desktop-draft:renderer-fixture:c-1', JSON.stringify({ mode: 'standard', content: 'Older draft' }));
+  });
+  await profilePage.locator('[data-sidebar-key="task:local:c-1"]').click();
+  await expect(profilePage.locator('#messages')).toContainText('项目导航');
+  await expect(profilePage.locator('#approval')).toBeVisible();
+  await expect(permission).toBeDisabled();
+  await expect(profilePage.locator('#composer-hint')).toContainText('完全访问');
+  await profilePage.locator('#workspace-toggle').click();
+  await profilePage.locator('#workspace-body').getByText('index.html', { exact: true }).click();
+  await expect(profilePage.locator('.preview-frame')).toBeVisible();
+  await profilePage.locator('#search').fill('previous account filter');
+  await profilePage.locator('#send').click();
+  await profilePage.waitForFunction(() => Boolean(window.__rendererFixture.releaseSend));
+  await profilePage.evaluate(() => {
+    const fixture = window.__rendererFixture;
+    fixture.state.profile_id = 'new-runner-profile';
+    fixture.state.runner.status = 'starting';
+    fixture.emit({ type: 'state', state: structuredClone(fixture.state) });
+  });
+  await expect(profilePage.locator('#welcome')).toBeVisible();
+  await expect(profilePage.locator('#messages')).toBeEmpty();
+  await expect(profilePage.locator('#search')).toHaveValue('');
+  await expect(profilePage.locator('#approval')).toBeHidden();
+  await expect(profilePage.locator('#receipt')).toBeHidden();
+  await expect(profilePage.locator('#workspace-body')).toBeEmpty();
+  await expect(profilePage.locator('#prompt')).toHaveText('');
+  await profilePage.evaluate(() => {
+    const fixture = window.__rendererFixture;
+    fixture.state.runner.status = 'ready';
+    fixture.emit({ type: 'state', state: structuredClone(fixture.state) });
+  });
+  await expect(profilePage.locator('#composer .astryx-selector').first()).toContainText('lester-agent');
+  await expect(permission).toBeEnabled();
+  await profilePage.locator('#prompt').fill('New account draft');
+  await profilePage.evaluate(() => window.__rendererFixture.releaseSend({ run: { id: 'old-run' } }));
+  await expect(profilePage.locator('#prompt')).toHaveText('New account draft');
+  await expect(profilePage.locator('#send')).toBeEnabled();
+  await expect(profilePage.locator('#composer-hint')).toContainText('操作前询问');
+  await profilePage.locator('#workspace-toggle').click();
+  await expect(profilePage.locator('#workspace-body .file-row')).toHaveCount(2);
+  await expect(profilePage.locator('.preview-frame')).toHaveCount(0);
+  await profilePage.close();
 
   // Isolate the refresh cadence from the time spent exercising the UI above.
   const refreshPage = await context.newPage();

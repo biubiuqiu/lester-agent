@@ -81,13 +81,19 @@ test("a saved configuration cannot be rendered as verified provider access", asy
   await expect(page.getByText("文本调用已验证；工具与附件尚未验证。", { exact: true })).toHaveCount(0);
 });
 
-test("budget-only saves preserve model settings and disclose a failed list refresh", async ({ page, context }) => {
-  let saved = false;
-  await context.route("**/api/v1/model-deployments", route => saved ? route.fulfill({ status: 503, json: { error: "fixture refresh unavailable" } }) : route.fallback());
+test("a budget save can retry the failed list read without replaying the write", async ({ page, context }) => {
+  let writes = 0, refreshes = 0;
+  await context.route("**/api/v1/model-deployments", route => {
+    expect(route.request().method()).toBe("GET");
+    if (!writes) return route.fallback();
+    if (++refreshes === 1) return route.fulfill({ status: 503, json: { error: "fixture refresh unavailable" } });
+    return route.fulfill({ json: { deployments: [{ id: "fixture-model", connection_id: "fixture-connection", name: "已刷新模型", model_id: "fixture",
+      enabled: true, context_window: 200000, output_reserve: 12000, policy_window: 64000 }] } });
+  });
   await context.route("**/api/v1/model-deployments/fixture-model", route => {
     expect(route.request().method()).toBe("PATCH");
     expect(route.request().postDataJSON()).toEqual({ context_window: 200000, output_reserve: 12000, policy_window: 64000 });
-    saved = true;
+    writes++;
     return route.fulfill({ status: 204 });
   });
   await page.goto("/app/settings/models");
@@ -98,7 +104,12 @@ test("budget-only saves preserve model settings and disclose a failed list refre
   await form.getByLabel("本地上下文策略（tokens）", { exact: true }).fill("64000");
   await form.getByRole("button", { name: "保存预算", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "预算已保存，但列表刷新失败。请刷新配置。" })).toBeVisible();
-  expect(saved).toBe(true);
+  await page.getByRole("button", { name: "刷新配置", exact: true }).click();
+  await expect(page.getByText("已刷新模型", { exact: true })).toBeVisible();
+  await expect(page.getByText("模型预算已保存。", { exact: true })).toBeVisible();
+  await expect(page.locator(".model-deployment-controls").getByRole("alert")).toHaveCount(0);
+  expect(writes).toBe(1);
+  expect(refreshes).toBe(2);
 });
 
 test("members can verify a shared model while its budget controls stay private", async ({ page, context }) => {

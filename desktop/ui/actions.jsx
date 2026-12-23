@@ -6,7 +6,7 @@ export { initializeChat } from './chat-shell.jsx';
 import { setComposer } from './chat-shell.jsx';
 import { Selector } from '@astryxdesign/core/Selector';
 import { ChatComposer, ChatComposerInput, ChatSendButton } from '@astryxdesign/core/Chat';
-import { useState } from 'react';
+import { createRef, useImperativeHandle, useState } from 'react';
 import { TextInput } from '@astryxdesign/core/TextInput';
 import { TextArea } from '@astryxdesign/core/TextArea';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
@@ -54,7 +54,7 @@ export function renderLocalComposer(props, t) {
           event.preventDefault();
           if (!event.repeat && canSend) host('composer').requestSubmit();
         }} />}
-      footerActions={<><Selector label={t('permissionMode')} isLabelHidden size="sm" variant="ghost" value={mode} onChange={onMode}
+      footerActions={<><Selector label={t('permissionMode')} isLabelHidden size="sm" variant="ghost" value={mode} isDisabled={locked} onChange={onMode}
         options={['standard', 'auto', 'full'].map(value => ({ value, label: t(value) }))} />
         <Selector label={t('model')} isLabelHidden size="sm" variant="ghost" value={model} isDisabled={locked} options={models} onChange={onModel} /></>}
       sendButton={<ChatSendButton id={running ? 'stop' : 'send'} type={running ? 'button' : 'submit'} label={t(running ? 'stop' : 'send')}
@@ -111,8 +111,14 @@ function ModelFields({ model, t }) {
   </>;
 }
 
+const searchControl = createRef();
+export function clearSearch() {
+  flushSync(() => searchControl.current?.());
+}
+
 function DesktopSearch({ t }) {
   const [value, setValue] = useState('');
+  useImperativeHandle(searchControl, () => () => setValue(''), []);
   return <TextInput id="search" label={t('search')} isLabelHidden type="search" placeholder={t('search')}
     startIcon={<MagnifyingGlassIcon size={16} aria-hidden="true" />} value={value} onChange={setValue} />;
 }

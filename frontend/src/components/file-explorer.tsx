@@ -66,7 +66,7 @@ const SourcePreview = dynamic(
 
 export function FileExplorer({ conversationId, view = "preview", filePath, active = true }: { conversationId: string; view?: "browser" | "preview"; filePath?: string; active?: boolean }) {
   const t = useT();
-  const { storageKey, directories, signature, running, selected: lastSelected, changes, files, loading, refreshing, error, limited, open, markFileRead, panelOpen, refresh, loadDirectory, setExpanded, setReference, setPanelOpen, modes, fileRevisions, setPreviewMode: setWorkspacePreviewMode } = useFileWorkspace();
+  const { storageKey, directories, signature, running, selected: lastSelected, changes, files, loading, refreshing, error, limited, open, panelOpen, refresh, loadDirectory, setExpanded, setReference, setPanelOpen, modes, fileRevisions, setPreviewMode: setWorkspacePreviewMode } = useFileWorkspace();
   const selected = view === "browser" ? null : filePath ? files.find(file => file.path === filePath) ?? Object.values(directories).flatMap(directory => directory.entries).find(file => !file.is_dir && file.path === filePath) ?? null : lastSelected;
   const [expanded, setTreeExpanded] = useState<Set<string>>(() => new Set(readView(storageKey).directories));
   const { triggerRef, triggerProps, toggle, isOpen: changesOpen, hide: hideChanges, render: renderChanges } = usePopover({
@@ -98,13 +98,6 @@ export function FileExplorer({ conversationId, view = "preview", filePath, activ
       : { key: previewKey, content: preview.identity === identity ? preview.content : "", error: "", loading: needsTextContent };
 
   useEffect(() => {
-    const viewed = () => { if (selectedPath && panelOpen && active && !activePreview.loading && !activePreview.error && !document.hidden) markFileRead(selectedPath); };
-    viewed();
-    document.addEventListener("visibilitychange", viewed);
-    return () => document.removeEventListener("visibilitychange", viewed);
-  }, [selectedPath, panelOpen, active, activePreview.loading, activePreview.error, activePreview.key, markFileRead]);
-
-  useEffect(() => {
     if (!selectedPath || !needsTextContent || previewTooLarge) return;
     const controller = new AbortController();
     readConversationFile(conversationId, selectedPath, controller.signal)
@@ -118,16 +111,20 @@ export function FileExplorer({ conversationId, view = "preview", filePath, activ
     return () => controller.abort();
   }, [conversationId, identity, needsTextContent, previewAttempt, previewKey, previewMode, previewTooLarge, selectedPath, selectedKind]);
 
+  const openingDirectories = useRef(new Set<string>());
   const toggleDirectory = useCallback((path: string) => {
-    setTreeExpanded((current) => {
-      const next = new Set(current);
-      if (next.has(path)) next.delete(path);
-      else next.add(path);
-      updateView(storageKey, { directories: [...next].slice(-64) });
-      return next;
-    });
-    if (!directories[path]) void loadDirectory(path);
-  }, [directories, loadDirectory, storageKey]);
+    const next = new Set(expanded);
+    const opening = !next.delete(path);
+    if (opening) next.add(path);
+    setTreeExpanded(next);
+    updateView(storageKey, { directories: [...next].slice(-64) });
+    // Reopening a failed folder is an explicit retry. Collapsing a pending
+    // one must not launch a second request that can replace a newer listing.
+    if (opening && (!directories[path] || directories[path].error) && !openingDirectories.current.has(path)) {
+      openingDirectories.current.add(path);
+      void loadDirectory(path).finally(() => openingDirectories.current.delete(path));
+    }
+  }, [directories, expanded, loadDirectory, storageKey]);
 
   const { treeRef, handleKeyDown, handleFocus } = useTreeFocus<HTMLDivElement>({
     hasRovingTabIndex: true,
@@ -196,9 +193,10 @@ function FileTreeItems({
   onToggle: (path: string) => void;
   onSelect: (file: FileEntry) => void;
 }) {
+  const t = useT();
   const state = directories[directoryPath];
   if (!state || state.loading) return <div className="file-tree-status" role="status" style={{ paddingInlineStart: 12 + depth * 14 }}><ActivityMark size={14} /><T>{"正在读取…"}</T></div>;
-  if (state.error) return <div className="file-tree-status error" style={{ paddingLeft: 12 + depth * 14 }}>{state.error}</div>;
+  if (state.error) return <div className="file-tree-status error" role="alert" style={{ paddingLeft: 12 + depth * 14 }}>{t(state.error)}</div>;
   if (state.entries.length === 0) return <div className="file-tree-status" style={{ paddingLeft: 12 + depth * 14 }}><T>{"空目录"}</T></div>;
 
   return state.entries.map((entry) => {
@@ -263,8 +261,24 @@ function FilePreview({
 
   const markdownScroll = usePreviewScroll(storageKey, `markdown:${file?.path}`, active && !preview.loading && !preview.error);
   const iframe = useRef<HTMLIFrameElement>(null);
-  const [loadedMedia, setLoadedMedia] = useState("");
-  const { files, open } = useFileWorkspace();
+  const [mediaAttempt, setMediaAttempt] = useState(0);
+  const [media, setMedia] = useState<{ url: string; ok: boolean } | null>(null);
+  const { files, open, fileRevisions, markFileRead } = useFileWorkspace();
+  const path = file?.path;
+  const mediaUrl = file && (kind === "image" || kind === "pdf")
+    ? `${conversationFilePreviewURL(conversationId, file.path)}?v=${encodeURIComponent([file.modified_at, file.size, fileRevisions[file.path] ?? 0, mediaAttempt].join(":"))}`
+    : "";
+  const mediaResult = media?.url === mediaUrl ? media : null;
+  // Inventory metadata alone doesn't mean the browser has read this revision.
+  const ready = mediaUrl ? mediaResult?.ok === true : !preview.loading && !preview.error;
+  useEffect(() => {
+    if (!active || !path || !ready) return;
+    const viewed = () => { if (!document.hidden) markFileRead(path); };
+    viewed();
+    document.addEventListener("visibilitychange", viewed);
+    return () => document.removeEventListener("visibilitychange", viewed);
+  }, [active, path, ready, preview.key, markFileRead]);
+
   useEffect(() => {
     if (!active || kind !== "html" || mode !== "preview") return;
     const navigate = (event: MessageEvent) => {
@@ -276,7 +290,6 @@ function FilePreview({
     return () => window.removeEventListener("message", navigate);
   }, [files, open, kind, mode, active]);
   if (!file) return <section className="file-preview empty"><ProductGlyph kind="folder" size={36} open /><strong><T>{"选择文件进行预览"}</T></strong><p><T>{"支持代码、文本、图片、PDF 和 HTML 页面。"}</T></p></section>;
-  const url = `${conversationFilePreviewURL(conversationId, file.path)}?v=${encodeURIComponent(file.modified_at + ":" + file.size)}`;
   return <section className="file-preview">
     <header className="file-preview-header" title={file.path}>
       {kind === "html" || kind === "markdown" ? <SegmentedControl size="sm" label={t("文件查看方式")} value={mode}
@@ -287,13 +300,16 @@ function FilePreview({
       <div className="file-preview-actions">{preview.updatedAt ? <RecentFileUpdate key={preview.updatedAt} /> : null}<ContentButton type="button" className="file-ask-agent" onClick={onReference} title={t("让 Agent 修改此文件")} aria-label={t("让 Agent 修改此文件")}><MessageSquare /><span><T>{"修改"}</T></span></ContentButton>{kind === "html" ? <PublishFileButton conversationId={conversationId} path={file.path}/> : null}<FileDownload conversationId={conversationId} file={file} />{kind === "html" ? <a href={`/preview/${conversationId}?path=${encodeURIComponent(file.path)}`} target="_blank" rel="noopener noreferrer" title={t("在新页面打开 HTML 预览")} aria-label={t("在新页面预览 {0}", [file.name])}><ExternalLink /></a> : null}</div>
     </header>
     <div ref={kind === "markdown" && mode === "preview" ? markdownScroll : undefined} className={`file-preview-body ${kind}`}>
-      {(kind === "image" || kind === "pdf") && loadedMedia !== url ? <LoadingStatus className="preview-syncing" label={t("正在读取文件…")} /> : null}
+      {mediaUrl && !mediaResult ? <LoadingStatus className="preview-syncing" label={t("正在读取文件…")} /> : null}
+      {mediaResult?.ok === false ? <FileError detail={kind === "image" ? t("图片无法读取") : t("预览加载失败")} onRetry={() => setMediaAttempt(value => value + 1)} /> : null}
       {preview.loading && preview.content ? <LoadingStatus className="preview-syncing" label={t("正在同步最新版本…")} /> : null}
       {preview.loading && !preview.content ? <div className="file-preview-state"><LoadingStatus label={t("正在读取文件…")} /></div> : null}
       {preview.error ? <FileError detail={preview.error} onRetry={onRetry} /> : null}
       {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "html" && mode === "preview" ? <iframe ref={iframe} title={`${file.name} preview`} srcDoc={preview.content} sandbox="allow-scripts" /> : null}
-      {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "image" ? <img src={url} alt={file.name} onLoad={() => setLoadedMedia(url)} onError={() => setLoadedMedia(url)} /> : null}
-      {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "pdf" ? <iframe title={`${file.name} PDF preview`} src={url} onLoad={() => setLoadedMedia(url)} onError={() => setLoadedMedia(url)} /> : null}
+      {kind === "image" && mediaResult?.ok !== false ? <img key={mediaUrl} src={mediaUrl} alt={file.name}
+        onLoad={() => setMedia({ url: mediaUrl, ok: true })} onError={() => setMedia({ url: mediaUrl, ok: false })} /> : null}
+      {kind === "pdf" && mediaResult?.ok !== false ? <iframe key={mediaUrl} title={`${file.name} PDF preview`} src={mediaUrl}
+        onLoad={() => setMedia({ url: mediaUrl, ok: true })} onError={() => setMedia({ url: mediaUrl, ok: false })} /> : null}
       {(!preview.loading || Boolean(preview.content)) && !preview.error && (kind === "text" || ((kind === "html" || kind === "markdown") && mode === "source")) ? <SourcePreview active={active} key={file.path} content={preview.content} fileName={file.name} filePath={file.path} storageKey={storageKey} /> : null}
       {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "markdown" && mode === "preview" ? <div className="file-markdown"><MessageContent content={preview.content} quoteSource={file.path} /></div> : null}
       {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "unsupported" ? <div className="file-preview-state"><ProductGlyph kind="document" size={28} /><strong><T>{"暂不支持预览"}</T></strong><span>{formatBytes(file.size)} <T>{"· 可在 Terminal 中打开"}</T></span></div> : null}

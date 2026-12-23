@@ -105,3 +105,62 @@ test("reopening a conversation clears stale runtime tabs and watches while keepi
     expect(api.unexpected).toEqual([]); expect(api.mutations).toEqual([]);
   } finally { await api.close(); }
 });
+
+test("an unread image survives a decode error, retries once and reloads even if its metadata stays the same", async ({ page, context }) => {
+  const { api } = await fixture(context);
+  const name = "icon.png";
+  api.files = [file(name)];
+  const urls: string[] = [];
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=", "base64");
+  await context.addInitScript(({ view, name }) => sessionStorage.setItem(view, JSON.stringify({ version: 1, unreadFiles: [name] })), { view, name });
+  await context.route(`**/api/v1/conversations/${conversationId}/preview/${name}*`, route => {
+    urls.push(route.request().url());
+    return route.fulfill({ contentType: "image/png", body: urls.length === 1 ? "invalid PNG" : png });
+  });
+  try {
+    await page.goto(source);
+    await expect.poll(() => api.streamCount).toBeGreaterThan(0);
+    await openWorkspaceFile(page, name);
+    const panel = page.locator(".computer-panel");
+    const badge = panel.getByRole("tab", { name, exact: true }).locator(".file-unread-dot");
+    const error = panel.locator(".file-preview-body .file-error");
+    await expect(error).toBeVisible();
+    await expect(badge).toHaveCount(1);
+    await error.getByRole("button", { name: "重新读取" }).click();
+    const image = panel.locator(".file-preview-body.image img");
+    await expect(image).toHaveJSProperty("naturalWidth", 1);
+    await expect(badge).toHaveCount(0);
+    expect(urls).toHaveLength(2);
+    api.writeFile(name, "updated");
+    api.files = [file(name)];
+    await expect.poll(() => urls.length).toBe(3);
+    await expect(image).toHaveJSProperty("naturalWidth", 1);
+    expect(new Set(urls).size).toBe(3);
+    expect(api.mutations).toEqual([]);
+    expect(api.unexpected).toEqual([]);
+  } finally { await api.close(); }
+});
+
+test("a failed directory can be reopened without refreshing the workspace", async ({ page, context }) => {
+  const { api } = await fixture(context, false);
+  api.files = [file(".cache/notes.txt")];
+  let attempts = 0;
+  await context.route(`**/api/v1/conversations/${conversationId}/files?path=.cache`, route => {
+    if (++attempts === 1) return route.fulfill({ status: 503, json: { error: "目录加载失败" } });
+    return route.fallback();
+  });
+  try {
+    await page.goto(source);
+    await page.locator(".workspace-panel-button").click();
+    const folder = page.locator('[data-tree-id=".cache"]');
+    await folder.click();
+    await expect(page.locator(".file-tree-status.error")).toContainText("目录加载失败");
+    await folder.click();
+    await folder.click();
+    await expect(page.locator('[data-tree-id=".cache/notes.txt"]')).toBeVisible();
+    await expect(page.locator(".file-tree-status.error")).toHaveCount(0);
+    expect(attempts).toBe(2);
+    expect(api.mutations).toEqual([]);
+    expect(api.unexpected).toEqual([]);
+  } finally { await api.close(); }
+});

@@ -9,6 +9,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { T, useT } from "@/components/i18n";
 import { api, type Deployment, type ModelVerification } from "@/lib/api";
 
+const budgetRefreshError = "预算已保存，但列表刷新失败。请刷新配置。";
 const verificationErrors: Record<string, string> = {
   authentication: "验证失败：请检查服务商凭证。",
   rate_limit: "验证失败：服务商限流，请稍后再试。",
@@ -24,7 +25,8 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
   const deviceOffline = item.source === "device" && item.online !== true;
   const canEditBudget = !item.read_only && item.source !== "device" && (!item.shared || admin);
   const [checking, setChecking] = useState(false);
-  const [saving, setSaving] = useState(false);
+  const [budgetAction, setBudgetAction] = useState<"save" | "refresh" | null>(null);
+  const saving = budgetAction !== null;
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const pendingCheck = useRef(false);
@@ -54,6 +56,21 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
     }
   }
 
+  // A confirmed budget write is complete even if the following read fails.
+  // Retry only the read and keep the entered limits in place.
+  async function refreshAfterSave() {
+    try { await onSaved(); setError(""); setNotice("模型预算已保存。"); }
+    catch { setError(budgetRefreshError); }
+  }
+
+  async function retryRefresh() {
+    if (pendingSave.current || pendingCheck.current) return;
+    pendingSave.current = true;
+    setBudgetAction("refresh");
+    try { await refreshAfterSave(); }
+    finally { pendingSave.current = false; setBudgetAction(null); }
+  }
+
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pendingSave.current || pendingCheck.current || !canEditBudget) return;
@@ -63,12 +80,12 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
       setError("预算必须为非负整数。"); return;
     }
     pendingSave.current = true;
-    setSaving(true); setNotice(""); setError("");
+    setBudgetAction("save"); setNotice(""); setError("");
     try {
       await api(`${base}/model-deployments/${item.id}`, { method: "PATCH", body: JSON.stringify(budget) });
-      try { await onSaved(); setNotice("模型预算已保存。"); } catch { setError("预算已保存，但列表刷新失败。请刷新配置。"); }
+      await refreshAfterSave();
     } catch { setError("模型预算保存失败，请稍后重试。"); }
-    finally { pendingSave.current = false; setSaving(false); }
+    finally { pendingSave.current = false; setBudgetAction(null); }
   }
 
   return <div className="model-deployment-controls">
@@ -76,14 +93,16 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
     <small className="field-help"><T>{"会向服务商发送一次短文本请求，可能产生费用。"}</T></small>
     {item.source === "device" ? <small className="field-help"><T>{"请在桌面客户端管理此模型。"}</T></small> : null}
     {notice && <p role="status" className="field-help">{t(notice)}</p>}
-    {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}
+    {error && <Banner className="settings-error" status="error" role="alert" title={t(error)}
+      endContent={error === budgetRefreshError ? <ActionButton label={t("刷新配置")} type="button" variant="ghost" className="text-button"
+        isLoading={budgetAction === "refresh"} loadingLabel={t("正在加载模型配置…")} isDisabled={saving || checking} onClick={retryRefresh} /> : undefined} />}
     {canEditBudget && <Collapsible className="model-budget-settings" defaultIsOpen={false} trigger={<><T>{"上下文预算"}</T></>}>
       <form onSubmit={save} aria-label={t("上下文预算")} aria-busy={saving}>
         <BudgetField label={t("模型上下文窗口（tokens）")} name="context_window" defaultValue={item.context_window || 0} disabled={saving} />
         <BudgetField label={t("输出预留（tokens）")} name="output_reserve" defaultValue={item.output_reserve || 0} disabled={saving} />
         <BudgetField label={t("本地上下文策略（tokens）")} name="policy_window" defaultValue={item.policy_window || 0} disabled={saving} />
         <p className="field-help"><T>{"0 表示窗口未知、自动预留或默认 64k 策略。策略预算不代表模型上限，预留不会限制普通回复长度。"}</T></p>
-        <ActionButton label={t("保存预算")} isLoading={saving} loadingLabel={t("保存中…")} variant="ghost" type="submit" className="text-button" isDisabled={saving || checking} />
+        <ActionButton label={t("保存预算")} isLoading={budgetAction === "save"} loadingLabel={t("保存中…")} variant="ghost" type="submit" className="text-button" isDisabled={saving || checking} />
       </form>
     </Collapsible>}
   </div>;

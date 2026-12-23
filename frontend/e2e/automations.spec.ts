@@ -22,7 +22,16 @@ test("automations create explicit schedules, preserve edits and expose real trig
  try{
   await page.goto("/app/settings/automations");await expect(page).toHaveTitle("Lester");await expect(page.getByRole("heading",{name:"自动任务",exact:true})).toBeVisible();await expect(page.getByText("把下一次工作安排好",{exact:true})).toBeVisible();expect(saves).toBe(0);
   await page.getByRole("button",{name:"新建自动任务",exact:true}).click();let dialog=page.getByRole("dialog",{name:"新建自动任务",exact:true});
-  await dialog.getByLabel("名称",{exact:true}).fill("每周项目简报");await dialog.getByRole("textbox",{name:"任务内容",exact:true}).fill("整理当前项目进展，输出一份简报。");await dialog.getByRole("combobox",{name:"重复",exact:true}).click();await page.getByRole("option",{name:"每周",exact:true}).click();await dialog.getByLabel("时间",{exact:true}).fill("09:30");await dialog.getByRole("combobox",{name:"星期",exact:true}).click();await page.getByRole("option",{name:"星期一",exact:true}).click();await dialog.getByLabel("时区",{exact:true}).fill("Asia/Shanghai");
+  await dialog.getByLabel("名称",{exact:true}).fill("每周项目简报");await dialog.getByRole("textbox",{name:"任务内容",exact:true}).fill("整理当前项目进展，输出一份简报。");
+  const cadence = dialog.getByRole("combobox", { name: "重复", exact: true });
+  const save = dialog.getByRole("button", { name: "保存", exact: true });
+  await cadence.click(); await page.getByRole("option", { name: "单次", exact: true }).click();
+  await expect(save).toBeDisabled();
+  await cadence.click(); await page.getByRole("option", { name: "每周", exact: true }).click();
+  await dialog.getByLabel("时间", { exact: true }).fill("09:30");
+  await expect(save).toBeEnabled();
+  expect(saves).toBe(0);
+  await dialog.getByRole("combobox",{name:"星期",exact:true}).click();await page.getByRole("option",{name:"星期一",exact:true}).click();await dialog.getByLabel("时区",{exact:true}).fill("Asia/Shanghai");
   await expect(dialog.getByLabel("启用此自动任务",{exact:true})).not.toBeChecked();await dialog.getByRole("button",{name:"保存",exact:true}).click();await expect(dialog).toHaveCount(0);expect(items[0].cron).toBe("30 9 * * 1");expect(items[0].enabled).toBe(false);expect(items[0].permission_mode).toBe("standard");expect(triggers).toBe(0);
   await page.getByRole("button",{name:"启用自动任务：每周项目简报",exact:true}).click();await expect(page.getByRole("button",{name:"暂停自动任务：每周项目简报",exact:true})).toBeVisible();
   await page.getByRole("button",{name:"更多操作：每周项目简报",exact:true}).click();await page.getByRole("menuitem",{name:"编辑",exact:true}).click();dialog=page.getByRole("dialog",{name:"编辑自动任务",exact:true});await expect(dialog.getByRole("textbox",{name:"任务内容",exact:true})).toHaveValue("整理当前项目进展，输出一份简报。");await expect(dialog.getByRole("combobox",{name:"重复",exact:true})).toContainText("每周");await page.screenshot({path:info.outputPath("automation-schedule.png")});await page.keyboard.press("Escape");await expect(dialog).toHaveCount(0);await expect(page.getByRole("button",{name:"更多操作：每周项目简报",exact:true})).toBeFocused();await expect(page.getByRole("menuitem",{name:"删除",exact:true})).toHaveCount(0);
