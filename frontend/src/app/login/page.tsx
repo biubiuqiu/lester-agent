@@ -7,7 +7,7 @@ import { LanguageSelect } from "@/components/i18n";
 import { T, useT } from "@/components/i18n";
 
 
-import { FormEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowLeft, Eye, EyeOff, Mail } from "lucide-react";
@@ -50,8 +50,9 @@ export default function Login() {
   const [token, setToken] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
-  const [busy, setBusy] = useState(false);
-  const disabled = busy || !hydrated;
+  const [action, setAction] = useState<"submit" | "resend" | null>(null);
+  const [navigating, startNavigation] = useTransition();
+  const disabled = action !== null || navigating || !hydrated;
   const inFlight = useRef(false);
   const [showPassword, setShowPassword] = useState(false);
   const initialURL = useRef<URL | null>(null);
@@ -88,11 +89,11 @@ export default function Login() {
     setMode(next); setPassword(""); setConfirmation(""); setShowPassword(false); setError(""); setNotice(""); setToken("");
     window.history.replaceState(null, "", loginURL(initialURL.current));
   }
-  async function act(action: () => Promise<void>) {
-    if (inFlight.current) return;
-    inFlight.current = true; setBusy(true); setError(""); setNotice("");
+  async function act(operation: "submit" | "resend", action: () => Promise<void>) {
+    if (inFlight.current || navigating) return;
+    inFlight.current = true; setAction(operation); setError(""); setNotice("");
     try { await action(); } catch (reason) { setError(reason instanceof Error ? reason.message : "请求失败，请稍后重试"); }
-    finally { inFlight.current = false; setBusy(false); }
+    finally { inFlight.current = false; setAction(null); }
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -102,7 +103,7 @@ export default function Login() {
       event.currentTarget.querySelector<HTMLInputElement>('input[name="confirmation"]')?.select();
       return;
     }
-    await act(async () => {
+    await act("submit", async () => {
       if (mode === "forgot") {
         const result = await api<{ message: string }>("/api/v1/auth/forgot-password", { method: "POST", body: JSON.stringify({ email }) }); setNotice(result.message); return;
       }
@@ -118,7 +119,10 @@ export default function Login() {
       }
       const result = await api<{ verification_required?: boolean }>(`/api/v1/auth/${mode}`, { method: "POST", body: JSON.stringify({ email, password, displayName: name }) });
       if (result?.verification_required) { changeMode("login"); setNotice("验证邮件已发送，请验证邮箱后再登录。"); return; }
-      router.replace(safeLoginReturn(initialURL.current?.searchParams.get("returnTo") ?? null)); router.refresh();
+      startNavigation(() => {
+        router.replace(safeLoginReturn(initialURL.current?.searchParams.get("returnTo") ?? null));
+        router.refresh();
+      });
     });
   }
   const passwordMode = mode === "login" || mode === "register" || mode === "reset";
@@ -145,12 +149,12 @@ export default function Login() {
         {(mode === "register" || mode === "reset") && <LoginInput label={t("确认密码")} htmlName="confirmation" type={showPassword ? "text" : "password"} value={confirmation} onChange={value => { setConfirmation(value); if (error === "两次输入的密码不一致") setError(""); }} autoComplete="new-password" isDisabled={disabled} />}
         {error && <Banner status="error" title={t(error)} role="alert" />}
         {notice && <Banner status="success" title={t(notice)} role="status" />}
-        <ActionButton label={busy ? t("处理中…") : { login: t("登录"), register: t("创建账号"), forgot: t("发送重设邮件"), reset: t("保存新密码"), verify: t("确认并验证邮箱") }[mode]} variant="primary" isDisabled={disabled || ((mode === "reset" || mode === "verify") && !token) || (mode === "register" && !options?.registration_enabled)} type="submit" />
+        <ActionButton isLoading={action === "submit" || navigating} loadingLabel={t("处理中…")} label={{ login: t("登录"), register: t("创建账号"), forgot: t("发送重设邮件"), reset: t("保存新密码"), verify: t("确认并验证邮箱") }[mode]} variant="primary" isDisabled={disabled || ((mode === "reset" || mode === "verify") && !token) || (mode === "register" && !options?.registration_enabled)} type="submit" />
       </form>
       {mode === "register" && options?.email_verification_required && <p className="auth-registration-note"><Mail size={14} /><T>{"注册后需验证邮箱，才会进入工作区。"}</T></p>}
       {mode === "login" && options?.password_reset_enabled && <ActionButton label={t("忘记密码？")} variant="ghost" type="button" className="text-button auth-forgot" isDisabled={disabled} onClick={() => changeMode("forgot")} />}
       {mode === "login" || mode === "register" ? <>{options?.registration_enabled && <ActionButton label={mode === "login" ? t("没有账号？创建一个") : t("已有账号？去登录")} variant="ghost" type="button" className="text-button" isDisabled={disabled} onClick={() => changeMode(mode === "login" ? "register" : "login")} />}{options && !options.registration_enabled && <p className="auth-registration-note"><T>{"此部署已关闭新账号注册，现有账号仍可登录。"}</T></p>}</> : <ActionButton label={t("返回登录")} variant="ghost" icon={<ArrowLeft size={14} />} type="button" className="text-button" isDisabled={disabled} onClick={() => changeMode("login")} />}
-      {options?.email_verification_required && mode === "login" && <ActionButton label={t("重新发送验证邮件")} variant="ghost" type="button" className="text-button auth-resend" isDisabled={disabled || !email.trim()} onClick={() => void act(async () => { const result = await api<{ message: string }>("/api/v1/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) }); setNotice(result.message); })} />}
+      {options?.email_verification_required && mode === "login" && <ActionButton label={t("重新发送验证邮件")} isLoading={action === "resend"} loadingLabel={t("发送中")} variant="ghost" type="button" className="text-button auth-resend" isDisabled={disabled || !email.trim()} onClick={() => void act("resend", async () => { const result = await api<{ message: string }>("/api/v1/auth/resend-verification", { method: "POST", body: JSON.stringify({ email }) }); setNotice(result.message); })} />}
       {optionsError && <p className="auth-config-error" role="alert"><T>{"登录选项暂时无法读取，请刷新重试。邮箱登录仍可尝试。"}</T></p>}
       <nav className="login-public-links" aria-label={t("项目与帮助")}><Link href="/"><T>{"了解 Lester"}</T></Link><Link href="/docs"><T>{"帮助文档"}</T></Link></nav>
     </section>

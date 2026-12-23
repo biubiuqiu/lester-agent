@@ -1,4 +1,5 @@
 "use client";
+import { LoadingStatus } from "@/components/activity-mark";
 import { Banner } from "@astryxdesign/core/Banner";
 import { FileInput } from "@astryxdesign/core/FileInput";
 
@@ -39,7 +40,9 @@ export function AgentEditor({ slug }: { slug?: string }) {
   const [suggestion, setSuggestion] = useState<Draft | null>(null);
   const [error, setError] = useState("");
   const [chatError, setChatError] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [action, setAction] = useState<"save" | "remove" | null>(null);
+  const busy = action !== null;
   const [chatBusy, setChatBusy] = useState(false);
   const [confirmFile, setConfirmFile] = useState<string | null>(null);
   const [caret, setCaret] = useState({ line: 1, column: 1 });
@@ -64,7 +67,8 @@ export function AgentEditor({ slug }: { slug?: string }) {
         const result = await api<{ files: AgentFile[] }>(`/api/v1/agents/${agent.id}/files`);
         if (active) setFiles(result.files);
       }
-    }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "加载失败"); });
+    }).catch(reason => { if (active) setError(reason instanceof Error ? reason.message : "加载失败"); })
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [slug]);
 
@@ -85,18 +89,18 @@ export function AgentEditor({ slug }: { slug?: string }) {
     setError(""); setStaged(current => [...current, ...next]);
   }
   async function removeFile(fileID: string) {
-    if (!existing || busy) return;
-    setBusy(true); setError("");
+    if (!existing || pending.current) return;
+    pending.current = true; setAction("remove"); setError("");
     try {
       await api(`/api/v1/agents/${existing.id}/files/${fileID}`, { method: "DELETE" });
       setFiles(current => current.filter(file => file.id !== fileID));
       setConfirmFile(null);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "删除文件失败"); }
-    finally { setBusy(false); }
+    finally { pending.current = false; setAction(null); }
   }
   async function save(event: FormEvent) {
     event.preventDefault(); if (pending.current) return;
-    pending.current = true; setBusy(true); setError("");
+    pending.current = true; setAction("save"); setError("");
     try {
       const saved = await api<Agent>(existing ? `/api/v1/agents/${existing.id}` : "/api/v1/agents", { method: existing ? "PATCH" : "POST", body: JSON.stringify({ ...draft, version: existing?.version || 0 }) });
       setExisting(saved);
@@ -108,7 +112,7 @@ export function AgentEditor({ slug }: { slug?: string }) {
       }
       router.push(`/app/agents/${encodeURIComponent(saved.slug)}`);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "保存失败；请检查文件列表后重试"); }
-    finally { pending.current = false; setBusy(false); }
+    finally { pending.current = false; setAction(null); }
   }
   async function send(event: FormEvent) {
     event.preventDefault(); const text = input.trim(); if (!text || chatPending.current) return;
@@ -123,7 +127,7 @@ export function AgentEditor({ slug }: { slug?: string }) {
   }
   function toggleSkill(skillSlug: string) { setDraft(current => ({ ...current, skill_slugs: current.skill_slugs.includes(skillSlug) ? current.skill_slugs.filter(item => item !== skillSlug) : [...current.skill_slugs, skillSlug] })); }
 
-  if (slug && error === "内置 Agent 不支持编辑") return <main className="agent-page"><header className="agent-page-header"><Link href="/app/agents"><ArrowLeft size={17} /><T>{"Agent 管理"}</T></Link></header><div className="agent-page-body"><Banner className="settings-error" status="error" role="alert" title={t(error)} /></div></main>;
+  if (loading || (slug && !existing)) return <main className="agent-page"><header className="agent-page-header"><Link href="/app/agents"><ArrowLeft size={17} /><T>{"Agent 管理"}</T></Link></header><div className="agent-page-body">{loading ? <LoadingStatus label={t("正在加载 Agent 配置…")} /> : <Banner className="settings-error" status="error" role="alert" title={t(error)} />}</div></main>;
 
   return <main className="agent-page agent-studio">
     <header className="agent-page-header"><Link href="/app/agents"><ArrowLeft size={17} /><T>{"Agent 管理"}</T></Link><span><ProductGlyph kind="agent" size={18} />{existing ? t("编辑 Agent") : t("创建 Agent")}</span></header>
@@ -134,9 +138,9 @@ export function AgentEditor({ slug }: { slug?: string }) {
           <div className="agent-form-intro"><h2><T>{"基本信息"}</T></h2><p><T>{"名称和简介会显示在 Agent 落地页。"}</T></p></div>
           <div className="agent-basic-fields"><FormTextInput label={t("名称")} required maxLength={80} value={draft.name} onChange={e => setDraft({ ...draft, name: e.target.value })} placeholder={t("例如：产品需求分析师")} /><FormTextInput label={t("简介")} maxLength={500} value={draft.description} onChange={e => setDraft({ ...draft, description: e.target.value })} placeholder={t("一句话说明它能做什么")} /></div>
           <section className="agent-prompt-section"><div className="agent-prompt-heading"><div><h2><T>{"系统提示词"}</T><span><T>{"核心设置"}</T></span></h2><p><T>{"写清职责、工作步骤、边界和输出格式；运行时将与平台规则一起提供给模型。"}</T></p></div><small>{characterCount.toLocaleString(locale)} <T>{"/ 20,000 字"}</T></small></div><div className="agent-prompt-editor"><pre ref={gutter} aria-hidden="true">{lineNumbers}</pre><FormTextArea label={t("系统提示词")} isLabelHidden required maxLength={20000} spellCheck={false} value={draft.instructions} onChange={e => { setDraft({ ...draft, instructions: e.target.value }); setSelection(e.target.value, e.target.selectionStart); }} onScroll={e => { if (gutter.current) gutter.current.scrollTop = e.currentTarget.scrollTop; }} onClick={e => setSelection(draft.instructions, e.currentTarget.selectionStart)} onKeyUp={e => setSelection(draft.instructions, e.currentTarget.selectionStart)} placeholder={t("例如：你是一名产品需求分析师。先澄清目标和约束，再产出可验证的验收标准…")} /></div><div className="agent-prompt-status"><span>{t("第 {0} 行 · 第 {1} 列", [caret.line.toLocaleString(locale), caret.column.toLocaleString(locale)])}</span><span>{t("共 {0} 行 · {1} 字", [lineCount.toLocaleString(locale), characterCount.toLocaleString(locale)])}</span></div></section>
-          <section className="agent-resource-section"><div className="agent-resource-heading"><div><h2><T>{"Agent 文件"}</T></h2><p><T>{"支持文档、图片及其他资料。发起会话后，它们会复制到会话的"}</T><code>agent-resources/</code> <T>{"目录。"}</T></p></div><ActionButton label={t("上传文件")} icon={<FilePlus2 size={16} />} isDisabled={busy} onClick={() => picker.current?.click()} /></div><div hidden><FileInput ref={picker} label={t("上传文件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div><div className="agent-file-list">{files.map(file => <div className="agent-file-row" key={file.id}><ProductGlyph kind="document" size={17} /><span><strong>{file.name}</strong><small>{readableSize(file.size_bytes)} <T>{"· 已保存"}</T></small></span><a href={`${API}/api/v1/agents/${existing?.id}/files/${file.id}`}><T>{"下载"}</T></a>{confirmFile === file.id ? <><ContentButton type="button" onClick={() => setConfirmFile(null)}><T>{"取消"}</T></ContentButton><ContentButton type="button" disabled={busy} onClick={() => void removeFile(file.id)}><T>{"确认删除"}</T></ContentButton></> : <ContentButton type="button" disabled={busy} aria-label={t("删除 {0}", [file.name])} onClick={() => setConfirmFile(file.id)}><Trash2 size={15} /></ContentButton>}</div>)}{staged.map((file, index) => <div className="agent-file-row" key={`${file.name}-${index}`}><ProductGlyph kind="document" size={17} /><span><strong>{file.name}</strong><small>{readableSize(file.size)} <T>{"· 保存 Agent 时上传"}</T></small></span><ContentButton type="button" disabled={busy} aria-label={t("移除待上传的 {0}", [file.name])} onClick={() => setStaged(current => current.filter(item => item !== file))}><X size={15} /></ContentButton></div>)}{!files.length && !staged.length ? <p className="agent-files-empty"><T>{"还没有文件。单个文件最多 10 MiB，每个 Agent 最多 20 个文件、合计 50 MiB。"}</T></p> : null}</div></section>
+          <section className="agent-resource-section"><div className="agent-resource-heading"><div><h2><T>{"Agent 文件"}</T></h2><p><T>{"支持文档、图片及其他资料。发起会话后，它们会复制到会话的"}</T><code>agent-resources/</code> <T>{"目录。"}</T></p></div><ActionButton label={t("上传文件")} type="button" icon={<FilePlus2 size={16} />} isDisabled={busy} onClick={() => picker.current?.click()} /></div><div hidden><FileInput ref={picker} label={t("上传文件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div><div className="agent-file-list">{files.map(file => <div className="agent-file-row" key={file.id}><ProductGlyph kind="document" size={17} /><span><strong>{file.name}</strong><small>{readableSize(file.size_bytes)} <T>{"· 已保存"}</T></small></span><a href={`${API}/api/v1/agents/${existing?.id}/files/${file.id}`}><T>{"下载"}</T></a>{confirmFile === file.id ? <><ContentButton type="button" disabled={busy} onClick={() => setConfirmFile(null)}><T>{"取消"}</T></ContentButton><ContentButton type="button" disabled={busy} isLoading={action === "remove"} loadingLabel={t("处理中…")} onClick={() => void removeFile(file.id)}>{t("确认删除")}</ContentButton></> : <ContentButton type="button" disabled={busy} aria-label={t("删除 {0}", [file.name])} onClick={() => setConfirmFile(file.id)}><Trash2 size={15} /></ContentButton>}</div>)}{staged.map((file, index) => <div className="agent-file-row" key={`${file.name}-${index}`}><ProductGlyph kind="document" size={17} /><span><strong>{file.name}</strong><small>{readableSize(file.size)} <T>{"· 保存 Agent 时上传"}</T></small></span><ContentButton type="button" disabled={busy} aria-label={t("移除待上传的 {0}", [file.name])} onClick={() => setStaged(current => current.filter(item => item !== file))}><X size={15} /></ContentButton></div>)}{!files.length && !staged.length ? <p className="agent-files-empty"><T>{"还没有文件。单个文件最多 10 MiB，每个 Agent 最多 20 个文件、合计 50 MiB。"}</T></p> : null}</div></section>
           <fieldset className="agent-skill-section"><legend><T>{"预设 Skill"}</T></legend><p><T>{"首次使用此 Agent 时，会在会话中安装所选 Skill。"}</T></p><div className="agent-skill-list">{skills.map(skill => <CheckboxInput key={skill.slug} label={skill.name} description={skill.description} value={draft.skill_slugs.includes(skill.slug)} onChange={() => toggleSkill(skill.slug)} />)}</div></fieldset>
-          {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}<div className="agent-save-row"><ActionButton label={busy ? t("保存并上传中…") : existing ? t("保存修改") : t("创建 Agent")} variant="primary" isDisabled={busy} type="submit" /></div>
+          {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}<div className="agent-save-row"><ActionButton label={existing ? t("保存修改") : t("创建 Agent")} isLoading={action === "save"} loadingLabel={t(staged.length ? "保存并上传中…" : "保存中…")} variant="primary" isDisabled={busy} type="submit" /></div>
         </form>
         <aside className="agent-builder"><header><ProductGlyph kind="designer" size={19} /><div><strong><T>{"Agent 创建助手"}</T></strong><small><T>{"聊一聊，整理出可编辑的草稿"}</T></small></div></header><ChatLayout scrollButton={null} density="compact" className="builder-chat-layout" composer={<form ref={composerForm} onSubmit={send}>
           <ChatComposer value={input} onChange={setInput} onSubmit={() => composerForm.current?.requestSubmit()}
@@ -146,7 +150,7 @@ export function AgentEditor({ slug }: { slug?: string }) {
           {messages.map((message, index) => <ChatMessage key={index} sender={message.role}>
             <ChatMessageBubble variant={message.role === "assistant" ? "ghost" : "filled"}>{message.interfaceCopy ? t(message.content) : message.content}</ChatMessageBubble>
           </ChatMessage>)}
-          {chatBusy && <ChatSystemMessage><T>{"正在整理建议…"}</T></ChatSystemMessage>}
+          {chatBusy && <ChatSystemMessage><LoadingStatus label={t("正在整理建议…")} /></ChatSystemMessage>}
         </ChatMessageList>{suggestion && <div className="agent-suggestion"><strong><T>{"建议草稿："}</T>{suggestion.name}</strong><p>{suggestion.description}</p><ContentButton type="button" onClick={() => { setDraft({ ...suggestion, skill_slugs: suggestion.skill_slugs.filter(item => skills.some(skill => skill.slug === item)) }); setSuggestion(null); }}><T>{"应用到左侧表单"}</T></ContentButton></div>}{chatError && <Banner className="settings-error" status="error" role="alert" title={t(chatError)} />}</ChatLayout></aside>
       </div>
     </div>

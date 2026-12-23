@@ -1,0 +1,72 @@
+/* Shared activity feedback for inline reads and in-place actions. */
+.activity-mark {
+  display: inline-flex;
+  flex: none;
+  width: var(--activity-size);
+  height: var(--activity-size);
+  justify-content: center;
+  align-items: center;
+  gap: var(--lester-space-0-5);
+  color: inherit;
+  vertical-align: middle;
+  pointer-events: none;
+}
+.activity-mark > span {
+  flex: none;
+  width: 2px;
+  height: min(12px, 80%);
+  border-radius: var(--lester-radius-pill);
+  background: currentColor;
+  transform: scaleY(.5);
+}
+.activity-mark > span:nth-child(2) { transform: scaleY(1); }
+.activity-mark > span:last-child { transform: scaleY(.67); }
+.loading-status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lester-space-1-5);
+  max-width: 100%;
+  color: var(--lester-color-text-muted);
+  font-size: var(--lester-font-size-md);
+  line-height: var(--lester-line-height-body);
+}
+
+/* The button stays in place. Short operations finish before the icon swaps. */
+.pending-slot, .pending-original {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  gap: inherit;
+  vertical-align: middle;
+}
+.pending-slot { position: relative; }
+.pending-slot > .activity-mark { position: absolute; inset: 0; margin: auto; }
+.pending-slot > .pending-original { opacity: 0; }
+/* Busy actions keep their contrast. Disabled siblings still recede. */
+button[aria-busy="true"]:disabled { cursor: progress; opacity: 1; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .activity-mark > span { animation: activity-wave 1.8s ease-in-out -1s infinite; }
+  .activity-mark > span:nth-child(2) { animation-delay: -.72s; }
+  .activity-mark > span:last-child { animation-delay: -.44s; }
+  .pending-slot > .activity-mark,
+  .loading-status {
+    animation: activity-appear var(--lester-duration-fast) var(--lester-ease-enter) var(--lester-duration-standard) backwards;
+  }
+  .pending-slot > .pending-original {
+    animation: activity-leave var(--lester-duration-fast) ease-in var(--lester-duration-standard) backwards;
+  }
+}
+@keyframes activity-wave {
+  0%, 80%, 100% { transform: scaleY(.5); }
+  40% { transform: scaleY(1); }
+}
+@keyframes activity-appear { from { opacity: 0; } to { opacity: 1; } }
+@keyframes activity-leave { from { opacity: 1; } to { opacity: 0; } }
+@media (forced-colors: active) {
+  .activity-mark > span, .conversation-run-mark.cancelling::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}

@@ -2,6 +2,8 @@
 
 import { ChatComposerInput, ChatSendButton, type ChatSendButtonProps, type ChatComposerInputProps } from "@astryxdesign/core/Chat";
 import { useCallback, useRef, type RefObject } from "react";
+import { ArrowUp } from "lucide-react";
+import { PendingSlot } from "./activity-mark";
 import { submitOnEnter } from "./composer-keyboard";
 
 // The public input ref points to the wrapper. Lester restores focus and the
@@ -37,7 +39,11 @@ export function ChatDraftInput({ editorRef, autoFocus, maxLength, value, onChang
 
 // Keep drafts until the server acknowledges a send. The form also handles
 // attachment-only sends and the queue action during an active run.
-export function DraftSendButton({ disabled = false, ...props }: ChatSendButtonProps & { disabled?: boolean }) {
+export function DraftSendButton({ disabled = false, pending = false, ...props }: ChatSendButtonProps & {
+  disabled?: boolean;
+  pending?: boolean;
+}) {
   const native = { label: props["aria-label"], type: props.isStopShown ? "button" as const : "submit" as const, disabled };
-  return <ChatSendButton {...props} {...native} isDisabled={disabled} onSend={() => {}} />;
+  return <ChatSendButton {...props} {...native} isDisabled={disabled} aria-busy={pending || props["aria-busy"] || undefined}
+    sendIcon={pending ? <PendingSlot><ArrowUp size={16} /></PendingSlot> : props.sendIcon} onSend={() => {}} />;
 }

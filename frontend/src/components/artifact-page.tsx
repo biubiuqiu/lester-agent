@@ -2,9 +2,8 @@
 import { ContentButton } from "@/components/action-button";
 import { AssistantLauncherSlot } from "@/components/personal-assistant-dock";
 import { T, useT } from "@/components/i18n";
-
-
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { LoadingStatus } from "@/components/activity-mark";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, type Conversation, type Project } from "@/lib/api";
@@ -16,33 +15,28 @@ export function ArtifactPage({ returnTo = "/app", initialProject = "" }: { retur
   const t = useT();
 
   const [attempt, setAttempt] = useState(0);
-  const [projects, setProjects] = useState<Project[]>([]);
+  const [projects, setProjects] = useState<Project[] | null>(null);
   const [conversations, setConversations] = useState<Conversation[]>([]);
-  const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+    const signal = controller.signal;
     Promise.all([
-      api<{ projects: Project[] }>("/api/v1/projects"),
-      api<{ conversations: Conversation[] }>("/api/v1/conversations"),
+      api<{ projects: Project[] }>("/api/v1/projects", { signal }),
+      api<{ conversations: Conversation[] }>("/api/v1/conversations", { signal }),
     ])
       .then(([projectResult, conversationResult]) => {
-        if (!active) return;
+        if (signal.aborted) return;
         setProjects(projectResult.projects);
         setConversations(conversationResult.conversations);
       })
       .catch((reason: unknown) => {
-        if (active) {
+        if (!signal.aborted) {
           setError(reason instanceof Error ? reason.message : "站点页面加载失败");
         }
-      })
-      .finally(() => {
-        if (active) setLoading(false);
       });
-    return () => {
-      active = false;
-    };
+    return () => controller.abort();
   }, [attempt]);
 
   return (
@@ -56,15 +50,13 @@ export function ArtifactPage({ returnTo = "/app", initialProject = "" }: { retur
           <ArrowLeft size={16} />
           <T>{"返回工作区"}</T></Link>
       </header>
-      {loading ? (
-        <div className="artifact-page-loading">
-          <LoaderCircle className="spin" size={20} />
-          <T>{"正在载入已发布站点…"}</T></div>
-      ) : error ? (
+      {error ? (
         <div className="artifact-page-error" role="alert">
           {t(error)}
-          <ContentButton type="button" onClick={() => { setError(""); setLoading(true); setAttempt(value => value + 1); }}><T>{"重新加载"}</T></ContentButton>
+          <ContentButton type="button" onClick={() => { setError(""); setAttempt(value => value + 1); }}><T>{"重新加载"}</T></ContentButton>
         </div>
+      ) : !projects ? (
+        <div className="artifact-page-loading"><LoadingStatus label={t("正在载入已发布站点…")} /></div>
       ) : (
         <ArtifactManager projects={projects} conversations={conversations} initialProject={initialProject} />
       )}

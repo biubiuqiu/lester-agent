@@ -67,6 +67,6 @@ export function useRunPermissionMode({ conversationId, runId, active, revision, 
   }
 
   const known = snapshot !== null && snapshot.run_id === runId && snapshot.status === "running";
-  return { mode: active && known ? snapshot.permission_mode : draftMode, busy: pendingOwner === owner || (active && !known), error: active ? error : "",
+  return { mode: active && known ? snapshot.permission_mode : draftMode, saving: pendingOwner === owner, busy: pendingOwner === owner || (active && !known), error: active ? error : "",
     change, refresh: () => { setError(""); setRetry(value => value + 1); } };
 }

@@ -1,4 +1,5 @@
 "use client";
+import { LoadingStatus } from "@/components/activity-mark";
 import { Banner } from "@astryxdesign/core/Banner";
 import { FileInput } from "@astryxdesign/core/FileInput";
 import { CheckboxInput } from "@astryxdesign/core/CheckboxInput";
@@ -26,7 +27,8 @@ export function AgentConfiguration({ agentId, revision }: { agentId: string; rev
   const [files, setFiles] = useState<AgentFile[]>([]);
   const [staged, setStaged] = useState<File[]>([]);
   const [error, setError] = useState("");
-  const [saving, setSaving] = useState(false);
+  const [action, setAction] = useState<"save" | "remove" | null>(null);
+  const saving = action !== null;
   const [confirmFile, setConfirmFile] = useState<string | null>(null);
   const [caret, setCaret] = useState({ line: 1, column: 1 });
   const picker = useRef<HTMLInputElement>(null);
@@ -67,7 +69,7 @@ export function AgentConfiguration({ agentId, revision }: { agentId: string; rev
   }
   async function save(event: FormEvent) {
     event.preventDefault(); if (!agent || saving) return;
-    setSaving(true); setError("");
+    setAction("save"); setError("");
     try {
       const saved = await api<Agent>(`/api/v1/agents/${agent.id}`, { method: "PATCH", body: JSON.stringify({ ...draft, version: agent.version }) });
       setAgent(saved);
@@ -78,27 +80,27 @@ export function AgentConfiguration({ agentId, revision }: { agentId: string; rev
         setStaged(current => current.filter(item => item !== file));
       }
     } catch (reason) { setError(reason instanceof Error ? reason.message : "保存失败"); }
-    finally { setSaving(false); }
+    finally { setAction(null); }
   }
   async function removeFile(fileId: string) {
     if (!agent || saving) return;
-    setSaving(true); setError("");
+    setAction("remove"); setError("");
     try {
       await api(`/api/v1/agents/${agent.id}/files/${fileId}`, { method: "DELETE" });
       setFiles(current => current.filter(item => item.id !== fileId));
       setConfirmFile(null);
     } catch (reason) { setError(reason instanceof Error ? reason.message : "删除文件失败"); }
-    finally { setSaving(false); }
+    finally { setAction(null); }
   }
-  if (!agent) return <div className="designer-panel-state">{error ? t(error) : t("正在加载 Agent 配置…")}</div>;
+  if (!agent) return <div className="designer-panel-state">{error ? <span role="alert">{t(error)}</span> : <LoadingStatus label={t("正在加载 Agent 配置…")} />}</div>;
   return <div className="designer-agent-panel"><header><div><strong>{agent.name}</strong><span><T>{"由智能体设计师创建 · 可在这里微调"}</T></span></div><Link href={`/app/agents/${agent.slug}`}><T>{"查看落地页"}</T></Link></header>
     <form onSubmit={save}>
       <FormTextInput label={t("名称")} required maxLength={80} value={draft.name} onChange={event => setDraft({ ...draft, name: event.target.value })} />
       <FormTextInput label={t("简介")} maxLength={500} value={draft.description} onChange={event => setDraft({ ...draft, description: event.target.value })} />
       <section className="designer-prompt"><div><strong><T>{"系统提示词"}</T></strong><small>{Array.from(draft.instructions).length.toLocaleString(locale)} <T>{"/ 20,000 字"}</T></small></div><div className="designer-prompt-editor"><pre ref={gutter} aria-hidden="true">{numbers}</pre><FormTextArea label={t("系统提示词")} isLabelHidden required maxLength={20000} spellCheck={false} value={draft.instructions} onChange={event => { setDraft({ ...draft, instructions: event.target.value }); selection(event.target.value, event.target.selectionStart); }} onScroll={event => { if (gutter.current) gutter.current.scrollTop = event.currentTarget.scrollTop; }} onClick={event => selection(draft.instructions, event.currentTarget.selectionStart)} onKeyUp={event => selection(draft.instructions, event.currentTarget.selectionStart)} /></div><small>{t("第 {0} 行 · 第 {1} 列", [caret.line.toLocaleString(locale), caret.column.toLocaleString(locale)])} · {t("共 {0} 行 · {1} 字", [lines.toLocaleString(locale), Array.from(draft.instructions).length.toLocaleString(locale)])}</small></section>
-      <section className="designer-files"><div><strong><T>{"Agent 文件"}</T></strong><ContentButton type="button" onClick={() => picker.current?.click()} disabled={saving}><FilePlus2 size={15} /><T>{"上传"}</T></ContentButton></div><p><T>{"新会话会复制这些文件到"}</T><code>agent-resources/</code><T>{"。"}</T></p><div hidden><FileInput ref={picker} label={t("上传")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div>{files.map(file => <div className="designer-file-row" key={file.id}><ProductGlyph kind="document" size={15} /><span>{file.name}</span><a href={`${API}/api/v1/agents/${agent.id}/files/${file.id}`}><T>{"下载"}</T></a>{confirmFile === file.id ? <><ContentButton type="button" onClick={() => setConfirmFile(null)}><T>{"取消"}</T></ContentButton><ContentButton type="button" onClick={() => void removeFile(file.id)} disabled={saving}><T>{"确认删除"}</T></ContentButton></> : <ContentButton type="button" aria-label={t("删除 {0}", [file.name])} onClick={() => setConfirmFile(file.id)}><Trash2 size={14} /></ContentButton>}</div>)}{staged.map((file, index) => <div className="designer-file-row" key={`${file.name}-${index}`}><ProductGlyph kind="document" size={15} /><span>{file.name} <T>{"· 待上传"}</T></span><ContentButton type="button" onClick={() => setStaged(current => current.filter(item => item !== file))}><T>{"移除"}</T></ContentButton></div>)}{!files.length && !staged.length ? <p className="designer-file-empty"><T>{"还没有文件"}</T></p> : null}</section>
+      <section className="designer-files"><div><strong><T>{"Agent 文件"}</T></strong><ContentButton type="button" onClick={() => picker.current?.click()} disabled={saving}><FilePlus2 size={15} /><T>{"上传"}</T></ContentButton></div><p><T>{"新会话会复制这些文件到"}</T><code>agent-resources/</code><T>{"。"}</T></p><div hidden><FileInput ref={picker} label={t("上传")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div>{files.map(file => <div className="designer-file-row" key={file.id}><ProductGlyph kind="document" size={15} /><span>{file.name}</span><a href={`${API}/api/v1/agents/${agent.id}/files/${file.id}`}><T>{"下载"}</T></a>{confirmFile === file.id ? <><ContentButton type="button" disabled={saving} onClick={() => setConfirmFile(null)}><T>{"取消"}</T></ContentButton><ContentButton type="button" onClick={() => void removeFile(file.id)} disabled={saving} isLoading={action === "remove"} loadingLabel={t("处理中…")}>{t("确认删除")}</ContentButton></> : <ContentButton type="button" disabled={saving} aria-label={t("删除 {0}", [file.name])} onClick={() => setConfirmFile(file.id)}><Trash2 size={14} /></ContentButton>}</div>)}{staged.map((file, index) => <div className="designer-file-row" key={`${file.name}-${index}`}><ProductGlyph kind="document" size={15} /><span>{file.name} <T>{"· 待上传"}</T></span><ContentButton type="button" disabled={saving} onClick={() => setStaged(current => current.filter(item => item !== file))}><T>{"移除"}</T></ContentButton></div>)}{!files.length && !staged.length ? <p className="designer-file-empty"><T>{"还没有文件"}</T></p> : null}</section>
       <fieldset><legend><T>{"预设 Skill"}</T></legend>{skills.map(skill => <CheckboxInput key={skill.slug} label={skill.name} value={draft.skill_slugs.includes(skill.slug)} onChange={() => setDraft(current => ({ ...current, skill_slugs: current.skill_slugs.includes(skill.slug) ? current.skill_slugs.filter(item => item !== skill.slug) : [...current.skill_slugs, skill.slug] }))} />)}</fieldset>
-      {error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} /> : null}<ContentButton className="designer-save" disabled={saving}>{saving ? t("保存中…") : t("保存配置")}</ContentButton>
+      {error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} /> : null}<ContentButton className="designer-save" disabled={saving} isLoading={action === "save"} loadingLabel={t(staged.length ? "保存并上传中…" : "保存中…")}>{t("保存配置")}</ContentButton>
     </form>
   </div>;
 }

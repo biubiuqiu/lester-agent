@@ -1,4 +1,5 @@
 "use client";
+import { LoadingStatus } from "@/components/activity-mark";
 import { Banner } from "@astryxdesign/core/Banner";
 
 import { Collapsible } from "@astryxdesign/core/Collapsible";
@@ -62,11 +63,11 @@ export function SpeechAdminSettings() {
     if (loading || pending.current) return;
     const request = new AbortController();
     controller.current = request;
-    setLoading(true); setError(""); setNotice("");
+    setLoading(true); setNotice("");
     try {
       const value = await api<SpeechSettings>("/api/v1/admin/speech", { signal: request.signal });
       if (!mounted.current || request.signal.aborted) return;
-      setSettings(value);
+      setError(""); setSettings(value);
       if (!draft) setDraft(draftOf(value));
       else setNotice("已读取最新版本，编辑内容已保留，请核对后再保存。");
       setConflict(false);
@@ -127,9 +128,9 @@ export function SpeechAdminSettings() {
 
   return <div className="speech-admin">
     <header className="settings-heading"><div><h1>{t("语音输入")}</h1><p>{t("配置转写服务，供所有工作区使用。")}</p></div></header>
-    {error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} endContent={!settings || conflict ? <ActionButton label={t(conflict ? "读取最新版本" : "重试")} variant="ghost" icon={<RefreshCw size={14} />} type="button" className="text-button" isDisabled={loading || saving} onClick={() => void readLatest()} /> : null} /> : null}
+    {error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} endContent={!settings || conflict ? <ActionButton label={t(conflict ? "读取最新版本" : "重试")} isLoading={loading} loadingLabel={t("正在加载语音配置…")} variant="ghost" icon={<RefreshCw size={14} />} type="button" className="text-button" isDisabled={loading || saving} onClick={() => void readLatest()} /> : null} /> : null}
     {notice ? <Banner className="success-banner" status="success" role="status" title={t(notice)} /> : null}
-    {loading && !draft ? <p className="muted-block" role="status">{t("正在加载语音配置…")}</p> : null}
+    {loading && !draft && !error ? <LoadingStatus className="muted-block" label={t("正在加载语音配置…")} /> : null}
     {settings && draft ? <form className="speech-admin-form" onSubmit={save} aria-busy={loading || saving}>
       <fieldset disabled={loading || saving}>
         <div className="speech-admin-enable"><Switch label={t("启用语音输入")} description={t("用户录音转写为可编辑草稿，确认发送后才开始任务。")}
@@ -147,7 +148,7 @@ export function SpeechAdminSettings() {
           {settings.has_credential ? <div className="speech-admin-clear">{clearCredential ? <><span>{t("已选择清除密钥，保存后生效。")}</span><ActionButton label={t("撤销清除")} variant="ghost" className="text-button" type="button" onClick={() => setClearCredential(false)} /></> : <ActionButton label={t("清除已保存的密钥")} variant="ghost" className="text-button" type="button" onClick={() => { setClearCredential(true); setCredential(""); setDraft({ ...draft, enabled: false }); setNotice(""); }} />}</div> : null}
           <Collapsible className="speech-admin-advanced" defaultIsOpen={false} trigger={<>{t("高级设置")}</>}><FormTextInput label={t("接口基础地址")} type="url" value={draft.endpoint} required={draft.enabled} maxLength={2048} autoComplete="off" spellCheck={false} readOnly={draft.provider !== "openai"} onChange={event => changeEndpoint(event.target.value)} /><p className="admin-help">{t(draft.provider !== "openai" ? "使用服务商官方转写接口。" : "填写 API 基础地址，不包含 /audio/transcriptions。")}</p></Collapsible>
         </FormLayout>
-        <footer><span className="admin-help"><Mic size={14} />{t("自动识别录音语言；语音模型独立于聊天模型。")}</span><ActionButton label={t(saving ? "保存中…" : "保存")} variant="primary" type="submit" isDisabled={!dirty || conflict || loading || saving} /></footer>
+        <footer><span className="admin-help"><Mic size={14} />{t("自动识别录音语言；语音模型独立于聊天模型。")}</span><ActionButton label={t("保存")} isLoading={saving} loadingLabel={t("保存中…")} variant="primary" type="submit" isDisabled={!dirty || conflict || loading || saving} /></footer>
       </fieldset>
     </form> : null}
   </div>;

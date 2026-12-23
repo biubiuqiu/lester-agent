@@ -2,7 +2,8 @@
 
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useRef, useState } from "react";
-import { Check, Copy, LoaderCircle } from "lucide-react";
+import { PendingSlot } from "./activity-mark";
+import { Check, Copy } from "lucide-react";
 import { useT } from "./i18n";
 
 export function CopyButton({ text, label, html, compact = false }: { text: string; label: string; html?: () => string; compact?: boolean }) {
@@ -29,9 +30,12 @@ export function CopyButton({ text, label, html, compact = false }: { text: strin
     finally { pending.current = false; }
   }
   return <span className="copy-control" data-copy-exclude="true">
-    <ContentButton type="button" className="content-copy" title={status === "copied" ? t("已复制") : label} aria-label={label} disabled={status === "copying"} onClick={() => void copy()}>
-      {status === "copied" ? <Check size={14} /> : status === "copying" ? <LoaderCircle size={14} /> : <Copy size={14} />}
-      {!compact ? <span>{status === "copied" ? t("已复制") : label}</span> : null}
+    <ContentButton type="button" className="content-copy" title={status === "copied" ? t("已复制") : label} aria-label={label} aria-busy={status === "copying" || undefined} disabled={status === "copying"} onClick={() => void copy()}>
+      {status === "copied" ? <Check size={14} /> : status === "copying" ? <PendingSlot><Copy size={14} /></PendingSlot> : <Copy size={14} />}
+      {!compact ? <span className="copy-label" aria-hidden="true">
+        <span data-hidden={status === "copied"}>{label}</span>
+        <span data-hidden={status !== "copied"}>{t("已复制")}</span>
+      </span> : null}
     </ContentButton>
     <span className={status === "error" ? "copy-error" : "interaction-sr-only"} role="status">{status === "error" ? t("复制失败，请手动选择内容；格式复制不可用时可使用普通复制。") : status === "copied" ? t("已复制") : ""}</span>
   </span>;

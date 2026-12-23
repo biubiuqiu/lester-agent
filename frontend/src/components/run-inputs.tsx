@@ -13,7 +13,8 @@ const isWaiting = (item: RunInput) => ["pending", "queued", "held"].includes(ite
 const queueTrigger = ".queue-message > .astryx-collapsible-trigger";
 export function RunInputs({ conversationId, revision, active, accepted, onRestore }: { conversationId: string; revision: number; active: boolean; accepted?: RunInput[]; onRestore: (content: string) => void }) {
   const t = useT();
-  const [items, setItems] = useState<RunInput[]>([]), [error, setError] = useState(""), [pending, setPending] = useState(false);
+  const [items, setItems] = useState<RunInput[]>([]), [error, setError] = useState(""), [actionKey, setActionKey] = useState("");
+  const pending = Boolean(actionKey);
   const refresh = useRef<() => void>(() => {}), container = useRef<HTMLElement>(null);
   const submitting = useRef(false), mounted = useRef(true);
   const returnFocus = useRef<{ from: HTMLElement; adjacent?: string; composer: Element | null } | null>(null);
@@ -66,13 +67,13 @@ export function RunInputs({ conversationId, revision, active, accepted, onRestor
       const index = queued.findIndex(value => value.id === item.id);
       returnFocus.current = { from, adjacent: queued[index + 1]?.id ?? queued[index - 1]?.id, composer: row.closest(".composer") };
     }
-    setPending(true);
+    setActionKey(`${item.id}:${kind}`);
     try {
       let current: RunInput;
       try { current = await api<RunInput>(`/api/v1/conversations/${conversationId}/permissions/inputs/${item.id}/action`, { method: "POST", body: JSON.stringify({ action: kind }) }); }
       catch { current = await api<RunInput>(`/api/v1/conversations/${conversationId}/permissions/inputs/${item.id}`); if (kind === "cancel" ? current.status !== "cancelled" : !["queued", "started"].includes(current.status)) throw new Error(); }
       if (mounted.current) { setItems(previous => [...previous.filter(old => old.id !== current.id), previous.find(old => old.id === current.id && old.revision > current.revision) || current]); setError(""); }
-    } catch { if (mounted.current) setError(t("操作结果未确认，请检查状态；不会自动重试。")); } finally { submitting.current = false; if (mounted.current) setPending(false); }
+    } catch { if (mounted.current) setError(t("操作结果未确认，请检查状态；不会自动重试。")); } finally { submitting.current = false; if (mounted.current) setActionKey(""); }
   }
   const row = (item: RunInput) => <article className="composer-queue-item" key={item.id} data-input-id={item.id}>
     {item.kind === "next" ? <ListPlus size={15} aria-hidden="true" /> : <CornerDownRight size={15} aria-hidden="true" />}
@@ -82,9 +83,9 @@ export function RunInputs({ conversationId, revision, active, accepted, onRestor
     </Collapsible>
     <span className={`queue-status ${item.status}`} title={t(labels[item.status])}>{t(labels[item.status])}</span>
     <div className="queue-actions">
-      {item.status === "held" && item.kind === "next" ? <ContentButton type="button" disabled={pending || active} onClick={() => void action(item, "resume")} title={t("继续排队")} aria-label={t("继续排队")}><RotateCcw size={14} /></ContentButton> : null}
-      {item.status === "held" && item.kind === "adjust" ? <ContentButton type="button" disabled={pending} onClick={async () => { if (submitting.current) return; submitting.current = true; setPending(true); try { const current = await api<RunInput>(`/api/v1/conversations/${conversationId}/permissions/inputs/${item.id}`); if (mounted.current) onRestore(current.content); } catch { if (mounted.current) setError(t("任务输入加载失败，请重试。")); } finally { submitting.current = false; if (mounted.current) setPending(false); } }} title={t("放回草稿")} aria-label={t("放回草稿")}><CornerDownRight size={14} /></ContentButton> : null}
-      <ContentButton type="button" disabled={pending} onClick={() => void action(item, "cancel")} title={t("取消")} aria-label={t("取消")}><Trash2 size={14} /></ContentButton>
+      {item.status === "held" && item.kind === "next" ? <ContentButton type="button" disabled={pending || active} isLoading={actionKey === `${item.id}:resume`} onClick={() => void action(item, "resume")} title={t("继续排队")} aria-label={t("继续排队")}><RotateCcw size={14} /></ContentButton> : null}
+      {item.status === "held" && item.kind === "adjust" ? <ContentButton type="button" disabled={pending} isLoading={actionKey === `${item.id}:restore`} onClick={async () => { if (submitting.current) return; submitting.current = true; setActionKey(`${item.id}:restore`); try { const current = await api<RunInput>(`/api/v1/conversations/${conversationId}/permissions/inputs/${item.id}`); if (mounted.current) onRestore(current.content); } catch { if (mounted.current) setError(t("任务输入加载失败，请重试。")); } finally { submitting.current = false; if (mounted.current) setActionKey(""); } }} title={t("放回草稿")} aria-label={t("放回草稿")}><CornerDownRight size={14} /></ContentButton> : null}
+      <ContentButton type="button" disabled={pending} isLoading={actionKey === `${item.id}:cancel`} onClick={() => void action(item, "cancel")} title={t("取消")} aria-label={t("取消")}><Trash2 size={14} /></ContentButton>
     </div>
   </article>;
   if (!receipts.length && !error) return null;

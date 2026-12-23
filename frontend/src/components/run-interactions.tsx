@@ -84,7 +84,8 @@ function InteractionCard({ item, conversationId, storageKey, onConfirmed }: { it
   const initial = readView(storageKey).interactionDrafts[item.id];
   const [answers, setAnswers] = useState<Record<string, Answer>>(initial?.answers || {});
   const [feedback, setFeedback] = useState(initial?.feedback || "");
-  const [pending, setPending] = useState(false), [error, setError] = useState("");
+  const [decision, setDecision] = useState(""), [error, setError] = useState("");
+  const pending = Boolean(decision);
   const submitted = useRef(false);
   const save = (nextAnswers: Record<string, Answer>, nextFeedback: string) => {
     const drafts = { ...readView(storageKey).interactionDrafts, [item.id]: { answers: nextAnswers, feedback: nextFeedback } };
@@ -95,7 +96,7 @@ function InteractionCard({ item, conversationId, storageKey, onConfirmed }: { it
     if (submitted.current || item.status !== "pending") return;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const composer = focused?.closest(".interaction-card")?.closest(".session-chat")?.querySelector<HTMLElement>('.composer .astryx-chat-composer [role="textbox"]');
-    submitted.current = true; setPending(true); setError("");
+    submitted.current = true; setDecision(response.decision ?? "answer"); setError("");
     try {
       let received: Interaction;
       try { received = await api<Interaction>(`/api/v1/conversations/${conversationId}/interactions/${item.id}/respond`, { method: "POST", body: JSON.stringify(response) }); }
@@ -110,7 +111,7 @@ function InteractionCard({ item, conversationId, storageKey, onConfirmed }: { it
       onConfirmed(received, focused && composer && keepFocus ? { origin: focused, target: composer } : undefined);
       const drafts = { ...readView(storageKey).interactionDrafts }; delete drafts[item.id]; updateView(storageKey, { interactionDrafts: drafts });
     } catch (reason) { setError(t(item.kind === "automation" && reason instanceof ApiError && reason.status === 409 ? "配置已变化或时间已过期，请暂不应用并重新提出配置。" : "提交结果未确认，回答已保留。请检查状态后重试。")); }
-    finally { submitted.current = false; setPending(false); }
+    finally { submitted.current = false; setDecision(""); }
   }
   const schedule = item.kind === "automation" && item.request.schedule_preview && item.request.schedule;
  const status = item.kind === "automation" ? ({pending:"定时任务等待确认",answered:"已回答",approved:"定时任务配置已应用",rejected:"未应用定时任务",changes_requested:"请调整定时任务",cancelled:"已取消"})[item.status] : ({ pending: item.kind === "plan" ? "计划等待批准" : "等待你的回答", answered: "已回答", approved: "计划已批准", rejected: "计划已拒绝", changes_requested: "请调整计划", cancelled: "已取消" })[item.status];
@@ -123,8 +124,8 @@ function InteractionCard({ item, conversationId, storageKey, onConfirmed }: { it
     {schedule ? <>
  <div className="schedule-card-body"><ScheduleReview preview={item.request.schedule_preview!} action={item.request.schedule!.action}/>
  <Collapsible className="schedule-feedback" defaultIsOpen={false} trigger={t("调整意见")}><FormTextArea label={t("调整意见")} isLabelHidden rows={2} maxLength={6000} value={feedback} disabled={pending} onChange={event=>{setFeedback(event.target.value);save(answers,event.target.value);}}/></Collapsible></div>
- <div className="interaction-actions"><ContentButton type="button" className="primary" disabled={pending} onClick={()=>void respond(feedback.trim()?{request_digest:item.request_digest,decision:"request_changes",feedback}:{request_digest:item.request_digest,decision:"approve"})}>{t(feedback.trim()?"提交调整":scheduleActionLabels[item.request.schedule!.action])}</ContentButton>
- <ContentButton type="button" disabled={pending} onClick={()=>void respond({request_digest:item.request_digest,decision:"reject"})}>{t("暂不应用")}</ContentButton></div>
+ <div className="interaction-actions"><ContentButton type="button" className="primary" isLoading={decision === "approve" || decision === "request_changes"} loadingLabel={t("正在提交…")} disabled={pending} onClick={()=>void respond(feedback.trim()?{request_digest:item.request_digest,decision:"request_changes",feedback}:{request_digest:item.request_digest,decision:"approve"})}>{t(feedback.trim()?"提交调整":scheduleActionLabels[item.request.schedule!.action])}</ContentButton>
+ <ContentButton type="button" isLoading={decision === "reject"} disabled={pending} onClick={()=>void respond({request_digest:item.request_digest,decision:"reject"})}>{t("暂不应用")}</ContentButton></div>
  </> : item.kind === "plan" ? <>
       <ol>{item.request.steps?.map((step, index) => <li key={index}>{step}</li>)}</ol>
       <p className="interaction-hint">{t("批准后执行当前计划；操作仍遵循任务权限。")}</p>
@@ -132,8 +133,8 @@ function InteractionCard({ item, conversationId, storageKey, onConfirmed }: { it
         <FormTextArea label={t("调整意见")} isLabelHidden rows={2} maxLength={6000} value={feedback} disabled={pending} onChange={event => { setFeedback(event.target.value); save(answers, event.target.value); }} />
       </Collapsible>
       <div className="interaction-actions">
-        <ContentButton type="button" className="primary" disabled={pending} onClick={() => void respond(feedback.trim() ? { request_digest: item.request_digest, decision: "request_changes", feedback } : { request_digest: item.request_digest, decision: "approve" })}>{t(pending ? "正在提交…" : feedback.trim() ? "提交调整" : "批准并执行")}</ContentButton>
-        <ContentButton type="button" disabled={pending} onClick={() => void respond({ request_digest: item.request_digest, decision: "reject", ...(feedback.trim() ? { feedback } : {}) })}>{t("暂不执行")}</ContentButton>
+        <ContentButton type="button" className="primary" isLoading={decision === "approve" || decision === "request_changes"} loadingLabel={t("正在提交…")} disabled={pending} onClick={() => void respond(feedback.trim() ? { request_digest: item.request_digest, decision: "request_changes", feedback } : { request_digest: item.request_digest, decision: "approve" })}>{t(feedback.trim() ? "提交调整" : "批准并执行")}</ContentButton>
+        <ContentButton type="button" isLoading={decision === "reject"} disabled={pending} onClick={() => void respond({ request_digest: item.request_digest, decision: "reject", ...(feedback.trim() ? { feedback } : {}) })}>{t("暂不执行")}</ContentButton>
       </div>
     </> : <StructuredQuestions id={item.id} questions={item.request.questions||[]} answers={answers} pending={pending} onChange={changeAnswer} onSubmit={()=>void respond({request_digest:item.request_digest,answers})}/>}
     {error ? <p role="alert">{error} <ContentButton type="button" disabled={pending} onClick={async () => { try { const current = await api<Interaction>(`/api/v1/conversations/${conversationId}/interactions/${item.id}`); onConfirmed(current); setError(""); } catch { setError(t("待答请求加载失败，请重试。")); } }}>{t("检查状态")}</ContentButton></p> : null}

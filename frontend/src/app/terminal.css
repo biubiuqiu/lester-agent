@@ -5,7 +5,7 @@
 .terminal-toolbar button:focus-visible, .terminal-keybar button:focus-visible { outline: 2px solid #a3c3a6; outline-offset: 2px; }
 .terminal-toolbar button:disabled, .terminal-keybar button:disabled { opacity: .45; cursor: default; }
 .terminal-connection { display: flex; flex: 1; align-items: center; gap: 6px; font-size: 11px; }
-.terminal-connection::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #aeb5ad; }
+.terminal-connection:not(.connecting)::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #aeb5ad; }
 .terminal-connection.connected::before { background: #88bb8d; }
 .terminal-connection.error::before { background: #e69891; }
 .terminal-shell .terminal { flex: 1; min-height: 0; height: auto; padding: 10px 8px; overflow: hidden; }

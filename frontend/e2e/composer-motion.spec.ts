@@ -33,7 +33,10 @@ test("first send preserves the draft until accepted, then opens the persisted co
     await home(page);
     const draft = page.getByRole("textbox", { name: "消息输入框", exact: true });
     await draft.press("Enter");
-    await expect(page.getByRole("button", {name: "发送消息", exact: true})).toBeDisabled();
+    const send = page.getByRole("button", { name: "发送消息", exact: true });
+    await expect(send).toBeDisabled();
+    await expect(send).toHaveAttribute("aria-busy", "true");
+    await expect(send.locator(".activity-mark > span")).toHaveCount(3);
     await expect(draft).toHaveText(prompt);
     release();
     await expect(page).toHaveURL(`/app/c/${conversationId}`);

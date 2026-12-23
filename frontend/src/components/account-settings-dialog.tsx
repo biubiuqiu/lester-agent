@@ -1,4 +1,5 @@
 "use client";
+import { LoadingStatus } from "@/components/activity-mark";
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -12,7 +13,7 @@ import { SettingsNavigation, settingsSections, type SettingsSection } from "./se
 
 function LoadingSection() {
   const t = useT();
-  return <p role="status">{t("正在载入…")}</p>;
+  return <LoadingStatus label={t("正在载入…")} />;
 }
 
 const Profile = dynamic(() => import("./profile-settings").then(m => m.ProfileSettings), { loading: LoadingSection });

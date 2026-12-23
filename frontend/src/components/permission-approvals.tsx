@@ -21,7 +21,8 @@ const unresolved = (item: Permission) => item.status === "pending" || item.statu
 
 export function PermissionApprovals({ conversationId, runId, active, revision }: { conversationId: string; runId?: string; active: boolean; revision: number }) {
   const t = useT(), [items, setItems] = useState<Permission[]>([]), [error, setError] = useState("");
-  const [pending, setPending] = useState(false), refresh = useRef(() => {}), submitting = useRef(false);
+  const [pendingDecision, setPendingDecision] = useState(""), refresh = useRef(() => {}), submitting = useRef(false);
+  const pending = Boolean(pendingDecision);
   const owner = `${conversationId}:${runId ?? ""}`, ownerRef = useRef(owner);
   const [selection, setSelection] = useState<{ owner: string; id: string } | null>(null);
   const handoff = useRef<{ origin: HTMLElement; target: HTMLElement | null } | null>(null);
@@ -65,7 +66,7 @@ export function PermissionApprovals({ conversationId, runId, active, revision }:
     if (submitting.current || !active || item.run_id !== runId) return;
     const focused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const focusAfter = focused?.closest(".permission-card") ? { origin: focused, target: focused.closest(".composer")?.querySelector<HTMLElement>('.astryx-chat-composer [role="textbox"]') ?? null } : null;
-    submitting.current = true; setPending(true); setError("");
+    submitting.current = true; setPendingDecision(decision); setError("");
     try {
       let confirmedPermission: Permission;
       try { confirmedPermission = await api<Permission>(`/api/v1/conversations/${conversationId}/permissions/${item.id}/respond`, { method: "POST", body: JSON.stringify({ request_digest: item.request_digest, decision }) }); }
@@ -78,7 +79,7 @@ export function PermissionApprovals({ conversationId, runId, active, revision }:
       handoff.current = focusAfter;
       setItems(previous => previous.map(value => value.id === confirmedPermission.id && (value.permission_revision ?? 0) <= (confirmedPermission.permission_revision ?? 0) ? confirmedPermission : value));
     } catch { if (ownerRef.current === owner) setError(t("操作结果未确认，请检查状态；不会自动重试。")); }
-    finally { submitting.current = false; setPending(false); }
+    finally { submitting.current = false; setPendingDecision(""); }
   }
   const waiting = items.filter(item => item.status === "pending" && active && item.run_id === runId);
   const selectedPermission = selection?.owner === owner ? waiting.find(item => item.id === selection.id) : waiting[0];
@@ -96,9 +97,9 @@ export function PermissionApprovals({ conversationId, runId, active, revision }:
       </> : <pre>{operation(selectedPermission)}</pre>}
       {selectedPermission.review_reason ? <p className="permission-review-reason">{t(selectedPermission.review_reason)}</p> : null}
       {selectedPermission.tool === "github_publish" ? <p>{t("此操作将发布已预览的变更，并可能创建 PR；请确认仓库和分支。")}</p> : <div className="permission-operation-meta"><small>{t("仅允许这次操作")}</small>{typeof selectedPermission.summary.content_bytes === "number" ? <small>{t("将写入 {0} 字节", [selectedPermission.summary.content_bytes])}</small> : null}</div>}
-      <div className="permission-actions"><ContentButton type="button" className="permission-primary" disabled={pending} onClick={() => void respond(selectedPermission, "once")}>{t("允许一次")}</ContentButton>
-        <ContentButton type="button" disabled={pending} onClick={() => void respond(selectedPermission, "reject")}>{t("拒绝")}</ContentButton>
-        {selectedPermission.tool !== "github_publish" && (selectedPermission.allow_run || selectedPermission.tool === "bash") ? <Collapsible className="permission-grants" trigger={t("更多授权")} defaultIsOpen={false} isDisabled={pending}><div className="permission-grants-actions"><p>{t("以下授权仅用于当前任务。")}</p>{selectedPermission.allow_run ? <ContentButton type="button" disabled={pending} onClick={() => void respond(selectedPermission, "run")}>{t("本次任务允许此类操作")}</ContentButton> : null}{selectedPermission.tool === "bash" ? <ContentButton type="button" disabled={pending} onClick={() => void respond(selectedPermission, "full")}>{t("本次任务完全访问")}</ContentButton> : null}</div></Collapsible> : null}
+      <div className="permission-actions"><ContentButton type="button" className="permission-primary" disabled={pending} isLoading={pendingDecision === "once"} onClick={() => void respond(selectedPermission, "once")}>{t("允许一次")}</ContentButton>
+        <ContentButton type="button" disabled={pending} isLoading={pendingDecision === "reject"} onClick={() => void respond(selectedPermission, "reject")}>{t("拒绝")}</ContentButton>
+        {selectedPermission.tool !== "github_publish" && (selectedPermission.allow_run || selectedPermission.tool === "bash") ? <Collapsible className="permission-grants" trigger={t("更多授权")} defaultIsOpen={false} isDisabled={pending}><div className="permission-grants-actions"><p>{t("以下授权仅用于当前任务。")}</p>{selectedPermission.allow_run ? <ContentButton type="button" disabled={pending} isLoading={pendingDecision === "run"} onClick={() => void respond(selectedPermission, "run")}>{t("本次任务允许此类操作")}</ContentButton> : null}{selectedPermission.tool === "bash" ? <ContentButton type="button" disabled={pending} isLoading={pendingDecision === "full"} onClick={() => void respond(selectedPermission, "full")}>{t("本次任务完全访问")}</ContentButton> : null}</div></Collapsible> : null}
       </div>
     </Card> : null}
   </section> : null}

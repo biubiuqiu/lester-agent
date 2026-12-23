@@ -43,7 +43,8 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   const [hub, setHub] = useState(false);
   const [topic, setTopic] = useState<GuideTopic | null>(null);
   const [step, setStep] = useState(0);
-  const [busy, setBusy] = useState(false);
+  const [saving, setSaving] = useState("");
+  const busy = Boolean(saving);
   const [saveError, setSaveError] = useState("");
   const pending = useRef(false);
   const autoOpened = useRef(false);
@@ -79,9 +80,9 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     }
   }, [pathname]);
 
-  async function save(value: GuideProgress, after?: () => void) {
+  async function save(value: GuideProgress, after?: () => void, action = "dismiss") {
     if (pending.current) return;
-    pending.current = true; setBusy(true); setSaveError("");
+    pending.current = true; setSaving(action); setSaveError("");
     const requestedPath = window.location.pathname;
     try {
       const result = await api<GuideProgress>(`/api/v1/me/guides/${value.topic}`, { method: "PATCH", signal: AbortSignal.timeout(8000), body: JSON.stringify({ step: value.step, status: value.status }) });
@@ -90,13 +91,13 @@ export function GuideProvider({ children }: { children: ReactNode }) {
     } catch {
       setSaveError("进度未保存，请重试。也可以仅关闭本次教学，稍后重新打开。");
     } finally {
-      pending.current = false; setBusy(false);
+      pending.current = false; setSaving("");
     }
   }
   function start(next: GuideTopic) {
     if (!loaded || pending.current) return;
     const position = resumeGuide(records.find(item => item.topic === next), guideFor(next).steps.length);
-    void save({ topic: next, step: position, status: "in_progress" }, () => { setHub(false); setTopic(next); setStep(position); });
+    void save({ topic: next, step: position, status: "in_progress" }, () => { setHub(false); setTopic(next); setStep(position); }, next);
   }
   function close() {
     if (pending.current) return;
@@ -106,7 +107,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
   function next() {
     if (!topic || !currentGuide) return;
     const last = step === currentGuide.steps.length - 1;
-    void save({ topic, step: last ? step : step + 1, status: last ? "completed" : "in_progress" }, () => { if (last) { setTopic(null); setHub(false); } else setStep(step + 1); });
+    void save({ topic, step: last ? step : step + 1, status: last ? "completed" : "in_progress" }, () => { if (last) { setTopic(null); setHub(false); } else setStep(step + 1); }, "forward");
   }
   function openPage() {
     if (!currentGuide?.path || !topic) return;
@@ -115,7 +116,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
       const returnTo = /^\/app(?:\/p\/[A-Za-z0-9_-]+)?$/.test(pathname) ? pathname : "/app";
       path += `?returnTo=${encodeURIComponent(returnTo)}`;
     }
-    void save({ topic, step, status: "skipped" }, () => { setTopic(null); setHub(false); router.push(path); });
+    void save({ topic, step, status: "skipped" }, () => { setTopic(null); setHub(false); router.push(path); }, "open");
   }
   const showHint = loaded && !topic && !hub && featureTopic && hiddenHint !== featureTopic && (!featureRecord || featureRecord.status === "in_progress");
 
@@ -127,7 +128,7 @@ export function GuideProvider({ children }: { children: ReactNode }) {
         <strong>{featureRecord ? t("继续了解") : t("第一次使用")}{t(guideFor(featureTopic).title)}<T>{"？"}</T></strong>
         <p>{t(guideFor(featureTopic).description)}</p>
       </>}
-      <ContentButton type="button" disabled={busy} onClick={() => start(featureTopic)}>
+      <ContentButton type="button" disabled={busy} isLoading={saving === featureTopic} onClick={() => start(featureTopic)}>
         {featureRecord ? t("继续教学") : t("看看操作步骤")}<ChevronRight size={14} />
       </ContentButton>
       {saveError && <p role="alert">{t(saveError)}</p>}
@@ -155,9 +156,9 @@ export function GuideProvider({ children }: { children: ReactNode }) {
         {currentStep!.visual === "journey" && <div className="guide-journey" aria-label={t("从目标到成果")}><span><ProductGlyph kind="onboarding" size={22} /><T>{"描述目标"}</T></span><ArrowRight size={17} /><span><ProductGlyph kind="agent" size={22} /><T>{"交给 Agent"}</T></span><ArrowRight size={17} /><span><ProductGlyph kind="publish" size={22} /><T>{"查看成果"}</T></span></div>}
         {currentStep!.visual === "files" && <div className="guide-file-example" aria-label={t("文件标签示意")}><div><span><ProductGlyph kind="web" size={14} />index.html</span><span><ProductGlyph kind="document" size={14} />report.md</span></div><p><T>{"网页预览"}</T><ArrowLeftRight size={16} aria-hidden="true" /> <T>{"源码"}</T></p><small><T>{"操作示意 · 实际文件在任务中生成"}</T></small></div>}
         {currentStep!.hint && <p className="guide-hint">{t(currentStep!.hint)}</p>}
-        {currentGuide!.path && pathname !== currentGuide!.path && <ContentButton className="guide-page-link" type="button" disabled={busy} onClick={openPage}>{t("打开 {0} 页面，稍后继续", [t(currentGuide!.title)])}<ArrowRight size={15} /></ContentButton>}
+        {currentGuide!.path && pathname !== currentGuide!.path && <ContentButton className="guide-page-link" type="button" isLoading={saving === "open"} disabled={busy} onClick={openPage}>{t("打开 {0} 页面，稍后继续", [t(currentGuide!.title)])}<ArrowRight size={15} /></ContentButton>}
         <ProgressBar className="guide-progress" label={t("教学进度")} isLabelHidden max={currentGuide!.steps.length} value={step + 1} />
-        <footer className="guide-step-footer"><ContentButton type="button" className="guide-skip" disabled={busy} onClick={close}><T>{"稍后再学"}</T></ContentButton><div>{step > 0 && <ActionButton label={t("上一步")} variant="secondary" icon={<ArrowLeft size={15} />} type="button" isDisabled={busy} onClick={() => { void save({ topic: topic!, step: step - 1, status: "in_progress" }, () => setStep(step - 1)); }} />}<ActionButton variant="primary" isDisabled={busy} onClick={next} label={busy ? t("保存中…") : step === currentGuide!.steps.length - 1 ? t("完成教学") : step === 0 && topic === "welcome" ? t("开始了解") : t("下一步")} endContent={!busy && <ArrowRight size={15} />} /></div></footer>
+        <footer className="guide-step-footer"><ContentButton type="button" className="guide-skip" disabled={busy} onClick={close}><T>{"稍后再学"}</T></ContentButton><div>{step > 0 && <ActionButton label={t("上一步")} isLoading={saving === "back"} variant="secondary" icon={<ArrowLeft size={15} />} type="button" isDisabled={busy} onClick={() => { void save({ topic: topic!, step: step - 1, status: "in_progress" }, () => setStep(step - 1), "back"); }} />}<ActionButton variant="primary" isDisabled={busy} onClick={next} isLoading={saving === "forward"} loadingLabel={t("保存中…")} label={step === currentGuide!.steps.length - 1 ? t("完成教学") : step === 0 && topic === "welcome" ? t("开始了解") : t("下一步")} endContent={<ArrowRight size={15} />} /></div></footer>
       </>}
       {saveError && <div className="guide-error" role="alert"><p>{t(saveError)}</p><ContentButton type="button" disabled={busy} onClick={() => { setTopic(null); setHub(false); setSaveError(""); }}><T>{"仅关闭本次"}</T></ContentButton></div>}
     </GuideDialog>}

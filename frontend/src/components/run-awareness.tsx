@@ -5,7 +5,7 @@ import { Button } from "@astryxdesign/core/Button";
 import { Toast } from "@astryxdesign/core/Toast";
 import { StatusDot } from "@astryxdesign/core/StatusDot";
 import { ChatSystemMessage } from "@astryxdesign/core/Chat";
-import { Spinner } from "@astryxdesign/core/Spinner";
+import { ActivityMark } from "./activity-mark";
 import { useEffect, useMemo, useState } from "react";
 import { ConversationRunStatus } from "@/lib/api";
 import { activityLabel } from "@/lib/activity-label";
@@ -28,9 +28,9 @@ export function ConversationRunMark({ status, unread }: { status: ConversationRu
 
   if (status === "running" || status === "cancelling") {
     const label = status === "cancelling" ? t("正在停止") : t("正在工作");
-    return <span className={`conversation-run-mark ${status}`} role="img" aria-label={label} title={label}>
-      {status === "running" && <><span /><span /><span /></>}
-    </span>;
+    return status === "running"
+      ? <ActivityMark className="conversation-run-mark running" size={20} label={label} />
+      : <span className="conversation-run-mark cancelling" role="img" aria-label={label} title={label} />;
   }
   if (unread) {
     const label = unread.kind === "failed" ? t("有一个后台任务需要查看") : t("有一个后台任务已完成");
@@ -69,7 +69,7 @@ export function AgentActivityIndicator({ agent, state, runId, events }: { agent:
   const label = useMemo(() => activityLabel(state, latest, t), [state, latest, t]);
 
   return (
-    <ChatSystemMessage className="agent-activity-indicator" icon={<Spinner size="sm" shade="subtle" aria-hidden />}>
+    <ChatSystemMessage className="agent-activity-indicator" icon={<ActivityMark />}>
       <span role="status">{label}</span>{" · "}<span aria-label={t("{0} 任务耗时", [agent])}>{elapsed}</span>
     </ChatSystemMessage>
   );

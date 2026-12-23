@@ -100,8 +100,6 @@
   .personal-memory-list { overflow: visible; }
 }
 .personal-assistant button:focus-visible,.personal-memory-dialog button:focus-visible,.personal-assistant a:focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: 3px; }
-.personal-spinner { animation: personal-spin 1s linear infinite; }
-@keyframes personal-spin { to { transform: rotate(360deg); } }
 @media (max-width: 700px) {
   .personal-transcript { padding-block: 10px 20px; }
   .personal-composer-wrap { padding: 6px 12px max(12px, env(safe-area-inset-bottom)); }
@@ -109,7 +107,7 @@
   .personal-task-card > a { max-width: 64px; font-size: 10px; }
   .personal-welcome { min-height: 32dvh; }
 }
-@media (prefers-reduced-motion: reduce) { .personal-spinner { animation: none; } .personal-recent summary > svg,.personal-inbox-toggle .button-accessible-content > svg:last-child { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .personal-recent summary > svg,.personal-inbox-toggle .button-accessible-content > svg:last-child { transition: none; } }
 
 .personal-task-inspect { flex-shrink: 0; padding: 5px 7px; border: 1px solid var(--line); border-radius: 7px; background: transparent; color: var(--muted); font-size: 11px; }
 .personal-task-card > [role=alert] { color: #9d4334; font-size: 11px; }
@@ -166,7 +164,7 @@
 }
 
 @media (max-width: 1000px) {
-  .personal-launcher-slot .personal-dock-launcher.is-working .personal-spinner { display: block; }
+  .personal-launcher-slot .personal-dock-launcher.is-working .personal-launcher-working { display: inline-flex; }
   .personal-launcher-slot .personal-dock-launcher.is-working .personal-mobile-mark { display: none; }
 }
 

@@ -332,6 +332,7 @@
   background: var(--lester-color-success-soft);
   color: var(--lester-color-success);
 }
+.site-status > .loading-status { font-size: inherit; }
 .site-status.unpublished {
   background: var(--lester-color-surface-subtle);
   color: var(--lester-color-text-muted);
@@ -477,14 +478,6 @@
 .deploy-dialog .form-error {
   margin-top: var(--lester-space-4);
 }
-.spin {
-  animation: artifact-spin 1s linear infinite;
-}
-@keyframes artifact-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
 @media (max-width: 700px) {
   .artifacts-page-topbar {
     min-height: 62px;
@@ -515,11 +508,6 @@
   }
   .project-conversations {
     padding-left: 8px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .spin {
-    animation: none;
   }
 }
 
@@ -730,6 +718,7 @@
 .artifact-preview-dialog header { height: 58px; display: flex; align-items: center; gap: var(--lester-space-4); padding: 0 16px; }
 .artifact-preview-dialog header strong { min-width: 0; flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .artifact-preview-dialog header a { display: flex; align-items: center; gap: var(--lester-space-1); font-size: 12px; color: var(--lester-color-brand-text); text-decoration: none; white-space: nowrap; }
+.artifact-preview-loading { position: absolute; inset: 58px 0 0; display: grid; place-items: center; pointer-events: none; }
 .artifact-preview-dialog iframe { display: block; width: 100%; height: calc(100% - 58px); border: 0; background: var(--lester-color-surface); }
 /* Project navigation shares Astryx row geometry across shortcuts and the nested tree. */
 .rail-shortcuts { display: grid; gap: var(--lester-space-1); padding: 0 var(--lester-space-3) var(--lester-space-3); }

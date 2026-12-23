@@ -6,7 +6,7 @@ import { ChevronRight, CircleX, Square } from "lucide-react";
 import { Badge } from "@astryxdesign/core/Badge";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
-import { Spinner } from "@astryxdesign/core/Spinner";
+import { ActivityMark } from "@/components/activity-mark";
 import { Text } from "@astryxdesign/core/Text";
 import { ChatMessage, ChatMessageBubble, ChatSystemMessage, ChatToolCalls, type ChatToolCallItem } from "@astryxdesign/core/Chat";
 import { MessageContent } from "./message-content";
@@ -189,7 +189,7 @@ function ContextActivity({ event, running }: { event: RunEvent; running: boolean
   const t = useT();
   const compacting = event.type === "CONTEXT_COMPACTING";
   const label = event.type === "CONTEXT_COMPACTED" ? t("历史已整理，继续任务") : compacting && running ? t("正在整理历史上下文") : compacting ? t("上下文整理已中断") : t("保留原上下文，继续检查");
-  return <Collapsible className="tool-activity" defaultIsOpen={false} trigger={<span className="tool-activity-label">{compacting && running ? <Spinner size="sm" shade="subtle" aria-hidden /> : <ProductGlyph kind="document" size={15} />}{label}</span>}>
+  return <Collapsible className="tool-activity" defaultIsOpen={false} trigger={<span className="tool-activity-label">{compacting && running ? <ActivityMark size={15} /> : <ProductGlyph kind="document" size={15} />}{label}</span>}>
     <div className="tool-call-details">
       <Text type="supporting">{t("完整聊天记录仍然保留；最新指令和未确认结果不会由摘要替代。")}</Text>
       {event.type === "CONTEXT_COMPACTED" && typeof event.payload.estimated_before === "number" && typeof event.payload.estimated_after === "number" ? <Text type="supporting">{t("请求输入估算：{0} → {1} token；不是 Provider 精确计数。", [String(event.payload.estimated_before), String(event.payload.estimated_after)])}</Text> : null}

@@ -1,10 +1,11 @@
 "use client";
 
 import { LayerDepthProvider, useLayerDismissal } from "@astryxdesign/core/Layer";
+import { ActivityMark, LoadingStatus } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { LoaderCircle, X } from "lucide-react";
+import { X } from "lucide-react";
 import { api, type Deployment, type Project, type UserProfile } from "@/lib/api";
 import { resumeViewState, viewStateEpoch } from "@/lib/conversation-view-state";
 import { useT } from "./i18n";
@@ -132,7 +133,7 @@ export function PersonalAssistantDock({ children }: { children: React.ReactNode 
 
 
   const entry = <ContentButton ref={launcher} type="button" className={`personal-dock-launcher${working ? " is-working" : ""}`} title={t("个人助理")} aria-label={t(open ? "收起个人助理" : "打开个人助理")} aria-expanded={open} aria-controls="personal-assistant-panel" onClick={() => open ? close() : show()}>
-      {open ? <X size={18} className="personal-launcher-icon" /> : working ? <LoaderCircle size={18} className="personal-launcher-icon personal-spinner" /> : <BrandMark className="personal-launcher-icon" />}
+      {open ? <X size={18} className="personal-launcher-icon" /> : working ? <ActivityMark size={18} className="personal-launcher-icon personal-launcher-working" /> : <BrandMark className="personal-launcher-icon" />}
       <span className="personal-launcher-name">Lester</span><span className="personal-mobile-mark" aria-hidden="true"><BrandMark /></span>{unread ? <i aria-label={t("有更新")} /> : null}
     </ContentButton>;
   return <Context.Provider value={context}>
@@ -146,7 +147,7 @@ export function PersonalAssistantDock({ children }: { children: React.ReactNode 
       }}
       onClick={event => { if (event.target === event.currentTarget) { const rect = event.currentTarget.getBoundingClientRect(); if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) close(); } }}>
       <LayerDepthProvider>
-        {visited && resources ? <PersonalAssistant key={`${resources.user.user_id}:${resources.user.workspace_id}`} {...resources} revision={revision} memoryRevision={memoryRevision} onOpenMemory={openMemory} onMemoryChanged={assistantMemoriesChanged} active={open} onClose={close} onActivity={activity} onDelegated={() => { setDelegatedRevision(value => value + 1); tasksChanged(); }} /> : <div className="personal-dock-loading"><header><strong>{t("个人助理")}</strong><ContentButton type="button" className="icon-button" aria-label={t("收起个人助理")} onClick={close}><X size={18} /></ContentButton></header>{error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => void load()}>{t("检查状态")}</ContentButton></p> : <p role="status">{t("正在载入…")}</p>}</div>}
+        {visited && resources ? <PersonalAssistant key={`${resources.user.user_id}:${resources.user.workspace_id}`} {...resources} revision={revision} memoryRevision={memoryRevision} onOpenMemory={openMemory} onMemoryChanged={assistantMemoriesChanged} active={open} onClose={close} onActivity={activity} onDelegated={() => { setDelegatedRevision(value => value + 1); tasksChanged(); }} /> : <div className="personal-dock-loading"><header><strong>{t("个人助理")}</strong><ContentButton type="button" className="icon-button" aria-label={t("收起个人助理")} onClick={close}><X size={18} /></ContentButton></header>{error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => void load()}>{t("检查状态")}</ContentButton></p> : <p><LoadingStatus label={t("正在载入…")} /></p>}</div>}
       </LayerDepthProvider>
     </dialog>
     {memoryVisited || memoryHost ? <PersonalMemoryManager open={memoryOpen} host={memoryHost} revision={memorySourceRevision} onClose={closeMemory} onChanged={memoriesChanged} /> : null}

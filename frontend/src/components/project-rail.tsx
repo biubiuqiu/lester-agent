@@ -186,7 +186,7 @@ export function ProjectRail({
               aria-label={t("项目名称")}
               onChange={(e) => setName(e.target.value)} />
           <div>
-            <ActionButton label={t("保存")} variant="ghost" isDisabled={!!busy || !name.trim()} type="submit" />
+            <ActionButton label={t("保存")} isLoading={busy === (editing || "new")} loadingLabel={t("保存中…")} variant="ghost" isDisabled={!!busy || !name.trim()} type="submit" />
             <ActionButton label={t("取消")} variant="ghost" type="button" isDisabled={!!busy} onClick={finishEditing} />
           </div>
         </form>

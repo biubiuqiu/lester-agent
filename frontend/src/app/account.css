@@ -232,7 +232,7 @@
 .identity-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:center; gap:var(--lester-space-2-5); flex-shrink:0; }
 .identity-actions .secondary-button { min-height:34px; padding:0 var(--lester-space-2-5); font-size:11px; }
 .identity-actions .text-button { font-size:11px; }
-.account-security button:disabled { opacity:.5; cursor:not-allowed; }
+.account-security button:disabled:not([aria-busy="true"]) { opacity:.5; cursor:not-allowed; }
 @media(max-width:550px) {
   .login-page { padding:var(--lester-space-4) var(--lester-space-3); }
   .login-card { width:100%; max-width:420px; padding:var(--lester-space-6) var(--lester-space-6); }

@@ -3,7 +3,7 @@ import { NativeSelect } from "@/components/ui/native-select";
 import { Card } from "@astryxdesign/core/Card";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { usePopover } from "@astryxdesign/core/Popover";
-import { Spinner } from "@astryxdesign/core/Spinner";
+import { ActivityMark, LoadingStatus } from "@/components/activity-mark";
 
 import { ChatDraftInput, DraftSendButton } from "./chat-draft-input";
 import { FormField } from "@/components/form-field";
@@ -131,16 +131,21 @@ export function PersonalAssistant({ user, projects, deployments, revision, memor
     }
   };
   async function check() {
-    if (checking || !pending) return;
-    setChecking(true); setError("");
+    if (checking) return;
+    setChecking(true);
     try {
+      if (!pending) {
+        await refresh();
+        if (mounted.current) setError("");
+        return;
+      }
       const turn = await api<PersonalTurn>(`/api/v1/personal/messages/${pending}`);
       accept(turn);
       if (turn.status === "pending") setError("Lester 仍在回复，可以稍后检查状态。");
-      else { await refresh(); onDelegated(); }
+      else { setError(""); await refresh(); onDelegated(); }
     } catch (reason) {
       if (!mounted.current) return;
-      if (reason instanceof ApiError && reason.status === 404) { updateView(key, { personalPending: "" }); setPending(""); setError("服务器未收到这条消息，草稿已保留，请重新发送。"); }
+      if (pending && reason instanceof ApiError && reason.status === 404) { updateView(key, { personalPending: "" }); setPending(""); setError("服务器未收到这条消息，草稿已保留，请重新发送。"); }
       else setError(reason instanceof Error ? reason.message : "个人助理加载失败，请稍后检查状态");
     } finally { if (mounted.current) setChecking(false); }
   }
@@ -200,8 +205,8 @@ export function PersonalAssistant({ user, projects, deployments, revision, memor
       <ContentButton type="button" aria-label={t("收起个人助理")} title={t("收起个人助理")} onClick={onClose}><Minus size={17} /></ContentButton></div></div>
     {state ? <PersonalInbox snapshot={state.inbox} active={active} /> : null}
     <ChatLayout scrollButton={null} density="balanced" className="personal-scroll" ref={scroll} onScroll={event => { const node = event.currentTarget; follow.current = node.scrollHeight - node.scrollTop - node.clientHeight < 80; }} composer={<>
-      {error ? <p className="personal-error" role="alert">{t(error)}<ContentButton type="button" disabled={checking || busy} onClick={() => pending ? void check() : void refresh().then(() => setError("")).catch(reason => setError(reason.message))}>{t("检查状态")}</ContentButton></p> : null}
-      {pending && !busy ? <p className="personal-pending" role="status">{t("这条消息的回复状态待确认。")}<ContentButton type="button" disabled={checking} onClick={() => void check()}>{t("检查状态")}</ContentButton></p> : null}
+      {error ? <p className="personal-error" role="alert">{t(error)}<ContentButton type="button" disabled={checking || busy} isLoading={checking} loadingLabel={t("正在加载…")} onClick={() => void check()}>{t("检查状态")}</ContentButton></p> : null}
+      {pending && !busy && !error ? <p className="personal-pending" role="status">{t("这条消息的回复状态待确认。")}<ContentButton type="button" disabled={checking} isLoading={checking} loadingLabel={t("正在加载…")} onClick={() => void check()}>{t("检查状态")}</ContentButton></p> : null}
       {!deployments.length ? <p className="personal-setup"><Link href="/app/settings/models?returnTo=%2Fapp">{t("配置第一个模型")}</Link></p> : null}
       <form className="personal-composer" onSubmit={submit}>
         <ChatComposer value={text} onChange={draft} onSubmit={() => input.current?.closest("form")?.requestSubmit()}
@@ -211,19 +216,19 @@ export function PersonalAssistant({ user, projects, deployments, revision, memor
       </form>
     </>}>
       <div className="personal-transcript" aria-busy={busy}>
-        {state?.has_more ? <ContentButton type="button" className="personal-history" disabled={historyBusy} onClick={() => void older()}>{t(historyBusy ? "正在载入…" : "查看更早的对话")}</ContentButton> : null}
-        {!state && !error ? <p role="status">{t("正在载入…")}</p> : null}
+        {state?.has_more ? <ContentButton type="button" className="personal-history" disabled={historyBusy} isLoading={historyBusy} loadingLabel={t("正在载入…")} onClick={() => void older()}>{t("查看更早的对话")}</ContentButton> : null}
+        {!state && !error ? <p><LoadingStatus label={t("正在载入…")} /></p> : null}
         {state && !state.turns.length ? <div className="personal-welcome"><span className="personal-monogram" aria-hidden="true"><BrandMark /></span><h2>{t("随时接着聊。")}</h2><p>{t("我会记住重要的事，帮你安排接下来的工作。")}</p><div className="personal-suggestions"><ContentButton type="button" disabled={busy || !!pending} onClick={() => prepare("帮我新建一个任务会话，完成：")}>{t("安排新任务")}</ContentButton><ContentButton type="button" disabled={busy || !!pending} onClick={() => prepare("帮我看看哪些会话有新回复，但我还没看。")}>{t("查看未读回复")}</ContentButton></div></div> : null}
         <ChatMessageList align="top" className="personal-message-list" isStreaming={busy}>{state?.turns.map(turn => <div className="personal-turn" id={`personal-${turn.id}`} key={turn.id}>
           <ChatMessage sender="user"><ChatMessageBubble variant="filled" className="personal-user">{turn.content}</ChatMessageBubble></ChatMessage>
           {turn.reply ? <ChatMessage sender="assistant"><ChatMessageBubble variant="ghost"><MessageContent content={turn.reply} /></ChatMessageBubble></ChatMessage> : null}
-          {turn.status === "failed" || turn.status === "interrupted" ? <ChatSystemMessage className="personal-turn-notice" role="status">{t("这次回复未完成，未自动重试。你可以重新发送。")}</ChatSystemMessage> : turn.status === "pending" ? <ChatSystemMessage className="personal-turn-notice">{t("Lester 正在回复…")}</ChatSystemMessage> : null}
+          {turn.status === "failed" || turn.status === "interrupted" ? <ChatSystemMessage className="personal-turn-notice" role="status">{t("这次回复未完成，未自动重试。你可以重新发送。")}</ChatSystemMessage> : turn.status === "pending" && (turn.id !== pending || busy) ? <ChatSystemMessage className="personal-turn-notice" role="status" icon={<ActivityMark />}>{t("Lester 正在回复…")}</ChatSystemMessage> : null}
           {turn.memory_notice ? <ChatSystemMessage className="personal-turn-notice" role="status">{t(turn.memory_notice)}</ChatSystemMessage> : null}
           {turn.changes.length ? <div className="personal-memory-receipts">{turn.changes.map(change => <MemoryReceipt key={change.id} change={change} onUndo={() => undo(change.id)} onInspect={async () => accept(await api<PersonalTurn>(`/api/v1/personal/messages/${encodeURIComponent(turn.id)}`))} />)}</div> : null}
           {turn.memory_context?.length ? <Collapsible className="personal-memory-context" defaultIsOpen={false} trigger={t("本次参考 {0} 条记忆", [turn.memory_context.length])}><ul>{turn.memory_context.map(memory => <li key={`${memory.id}:${memory.revision}`}><span>{memory.topic}</span><small>{t("版本 {0}", [memory.revision])} · {memory.project_id ? projects.find(project => project.id === memory.project_id)?.name ?? t("项目不可用") : t("个人范围")}</small></li>)}</ul></Collapsible> : null}
           {turn.task ? <TaskCard delegation={turn.task} live={state.tasks.find(task => task.id === turn.task!.conversation_id)} projectName={projects.find(item => item.id === turn.task!.project_id)?.name} onInspect={async () => { const receipt = await api<PersonalTurn>(`/api/v1/personal/messages/${turn.id}`); accept(receipt); await refresh(); if (mounted.current && receipt.task) onDelegated(); }} /> : null}
         </div>)}</ChatMessageList>
-        {busy ? <ChatSystemMessage className="personal-working" role="status" icon={<Spinner size="sm" shade="subtle" aria-hidden />}>{t("Lester 正在回复…")}</ChatSystemMessage> : null}
+        {busy && pending && !state?.turns.some(turn => turn.id === pending) ? <ChatSystemMessage className="personal-working" role="status" icon={<ActivityMark />}>{t("Lester 正在回复…")}</ChatSystemMessage> : null}
         {state?.tasks.length ? <Collapsible className="personal-recent" defaultIsOpen={false} chevronPosition="start" trigger={`${t("最近的工作")} · ${state.tasks.length}`}><ul>{state.tasks.slice(0, 8).map(task => <li key={task.id}><Link href={`/app/c/${task.id}`}><span><strong>{task.title}</strong><small>{task.project_name}</small></span><span>{t(taskStatus(task.status))}<ArrowUpRight size={14} /></span></Link></li>)}</ul></Collapsible> : null}
       </div>
     </ChatLayout>
@@ -233,12 +238,12 @@ export function PersonalAssistant({ user, projects, deployments, revision, memor
 function MemoryReceipt({ change, onUndo, onInspect }: { change: PersonalTurn["changes"][number]; onUndo: () => Promise<void>; onInspect: () => Promise<void> }) {
   const { t } = useI18n(), [busy, setBusy] = useState(false), [error, setError] = useState(""), [uncertain, setUncertain] = useState(false);
   const running = useRef(false);
-  return <span className="personal-memory-receipt"><Brain size={13} /><span>{t(change.undone ? "已撤销记忆更新" : change.deleted ? "已忘记：{0}" : "已记住：{0}", [change.topic])}</span>{!change.undone ? <ContentButton type="button" disabled={busy} aria-label={t(uncertain ? "检查状态" : "撤销记忆 {0}", [change.topic])} title={t(uncertain ? "检查状态" : "撤销")} onClick={async () => { if (running.current) return; running.current = true; setBusy(true); setError(""); try { if (uncertain) await onInspect(); else await onUndo(); } catch (reason) { if (uncertain || !(reason instanceof ApiError) || reason.status >= 500) { setUncertain(true); setError("操作结果未确认，请检查状态；不会自动重试。"); } else setError(reason instanceof Error ? reason.message : "操作失败"); } finally { running.current = false; setBusy(false); } }}>{uncertain ? t("检查状态") : <Undo2 size={13} />}</ContentButton> : null}{error && !change.undone ? <span role="alert">{t(error)}</span> : null}</span>;
+  return <span className="personal-memory-receipt"><Brain size={13} /><span>{t(change.undone ? "已撤销记忆更新" : change.deleted ? "已忘记：{0}" : "已记住：{0}", [change.topic])}</span>{!change.undone ? <ContentButton type="button" disabled={busy} isLoading={busy} loadingLabel={t("处理中…")} aria-label={t(uncertain ? "检查状态" : "撤销记忆 {0}", [change.topic])} title={t(uncertain ? "检查状态" : "撤销")} onClick={async () => { if (running.current) return; running.current = true; setBusy(true); setError(""); try { if (uncertain) await onInspect(); else await onUndo(); } catch (reason) { if (uncertain || !(reason instanceof ApiError) || reason.status >= 500) { setUncertain(true); setError("操作结果未确认，请检查状态；不会自动重试。"); } else setError(reason instanceof Error ? reason.message : "操作失败"); } finally { running.current = false; setBusy(false); } }}>{uncertain ? t("检查状态") : <Undo2 size={13} />}</ContentButton> : null}{error && !change.undone ? <span role="alert">{t(error)}</span> : null}</span>;
 }
 function taskStatus(status: string) { return ({ running: "进行中", cancelling: "正在停止", completed: "已完成", awaiting_input: "等待你确认", failed: "执行失败", cancelled: "已停止", idle: "尚未开始" } as Record<string, string>)[status] ?? "状态待确认"; }
 function TaskCard({ delegation, live, projectName, onInspect }: { delegation: NonNullable<PersonalTurn["task"]>; live?: PersonalTask; projectName?: string; onInspect: () => Promise<void> }) {
   const { t } = useI18n();
   const [checking, setChecking] = useState(false), [error, setError] = useState("");
   const confirmed = delegation.status === "started" || delegation.status === "queued";
-  return <Card className="personal-task-card" padding={3}><span className="personal-task-icon"><ArrowUpRight size={18} /></span><div><strong>{delegation.title}</strong><small>{live?.project_name ?? projectName ?? t("项目不可用")} · {t(live?.status === "awaiting_input" ? "等待你确认" : delegation.status === "queued" ? "已加入会话队列" : delegation.status === "failed" ? "任务未接受" : !confirmed ? "委派结果待确认" : live ? taskStatus(live.status) : "已交给任务会话")}</small>{confirmed && live?.reply && live.status === "completed" ? <Collapsible className="personal-task-reply" defaultIsOpen={false} trigger={t("查看最新回复")}><MessageContent content={live.reply} /></Collapsible> : null}</div>{confirmed ? <Link href={`/app/c/${delegation.conversation_id}`} aria-label={t("打开任务 {0}", [delegation.title])}>{t("查看任务")}<ArrowUpRight size={14} /></Link> : delegation.status !== "failed" ? <ContentButton type="button" className="personal-task-inspect" disabled={checking} onClick={async () => { if (checking) return; setChecking(true); setError(""); try { await onInspect(); } catch (reason) { setError(reason instanceof Error ? reason.message : "任务进展同步失败，请检查状态"); } finally { setChecking(false); } }}>{t("检查状态")}</ContentButton> : null}{error ? <p role="alert">{t(error)}</p> : null}</Card>;
+  return <Card className="personal-task-card" padding={3}><span className="personal-task-icon"><ArrowUpRight size={18} /></span><div><strong>{delegation.title}</strong><small>{live?.project_name ?? projectName ?? t("项目不可用")} · {t(live?.status === "awaiting_input" ? "等待你确认" : delegation.status === "queued" ? "已加入会话队列" : delegation.status === "failed" ? "任务未接受" : !confirmed ? "委派结果待确认" : live ? taskStatus(live.status) : "已交给任务会话")}</small>{confirmed && live?.reply && live.status === "completed" ? <Collapsible className="personal-task-reply" defaultIsOpen={false} trigger={t("查看最新回复")}><MessageContent content={live.reply} /></Collapsible> : null}</div>{confirmed ? <Link href={`/app/c/${delegation.conversation_id}`} aria-label={t("打开任务 {0}", [delegation.title])}>{t("查看任务")}<ArrowUpRight size={14} /></Link> : delegation.status !== "failed" ? <ContentButton type="button" className="personal-task-inspect" disabled={checking} isLoading={checking} loadingLabel={t("正在加载…")} onClick={async () => { if (checking) return; setChecking(true); setError(""); try { await onInspect(); } catch (reason) { setError(reason instanceof Error ? reason.message : "任务进展同步失败，请检查状态"); } finally { setChecking(false); } }}>{t("检查状态")}</ContentButton> : null}{error ? <p role="alert">{t(error)}</p> : null}</Card>;
 }

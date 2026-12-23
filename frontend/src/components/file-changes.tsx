@@ -2,6 +2,7 @@
 import { sourceLanguage } from "@/lib/source-language";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { LoadingStatus } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "@/lib/api";
@@ -18,12 +19,26 @@ export function FileChanges({ conversationId, running, visible, onRestored }: {
   const { storageKey } = useFileWorkspace();
   const [expanded, setExpanded] = useState(false);
   const [changes, setChanges] = useState<Change[]>([]), [error, setError] = useState("");
-  const refresh = useRef<() => void>(() => {});
+  const [retrying, setRetrying] = useState(false);
+  const refresh = useRef<(retry?: boolean) => void>(() => {});
   useEffect(() => {
     if (!visible) return;
     let alive = true, pending = false;
-    const load = async () => { if (pending) return; pending = true; try { const value = await api<{ changes: Change[] }>(`/api/v1/conversations/${conversationId}/file-changes`); if (alive) { setChanges(value.changes || []); setError(""); } } catch { if (alive) setError("文件审阅加载失败，请重试。"); } finally { pending = false; } };
-    refresh.current = () => { void load(); }; void load();
+    const load = async (retry = false) => {
+      if (retry) setRetrying(true);
+      if (pending) return;
+      pending = true;
+      try {
+        const value = await api<{ changes: Change[] }>(`/api/v1/conversations/${conversationId}/file-changes`);
+        if (alive) { setChanges(value.changes || []); setError(""); }
+      } catch {
+        if (alive) setError("文件审阅加载失败，请重试。");
+      } finally {
+        pending = false;
+        if (alive) setRetrying(false);
+      }
+    };
+    refresh.current = retry => { void load(retry); }; void load();
     const reloadVisible = () => { if (!document.hidden) void load(); };
     const timer = running ? window.setInterval(reloadVisible, 5000) : undefined;
     document.addEventListener("visibilitychange", reloadVisible);
@@ -32,7 +47,7 @@ export function FileChanges({ conversationId, running, visible, onRestored }: {
   if (!changes.length && !error) return null;
   return <>
     {error ? <p className="conversation-records-error" role="alert">
-      {t(error)}<ContentButton type="button" onClick={() => refresh.current()}>{t("重试")}</ContentButton>
+      {t(error)}<ContentButton type="button" disabled={retrying} isLoading={retrying} loadingLabel={t("正在加载…")} onClick={() => refresh.current(true)}>{t("重试")}</ContentButton>
     </p> : null}
     {changes.length ? <Collapsible className="file-changes" isOpen={expanded} onOpenChange={setExpanded} chevronPosition="start" trigger={`${t("文件修改审阅")} · ${changes.length}`}>
       <p>{t("记录 Agent 写入和编辑工具的实际文件变化；不包含命令或外部操作的撤销。")}</p>
@@ -141,13 +156,13 @@ function ChangeCard({ change, conversationId, active, visible, receiptKey, onRef
     {!full.before_exists ? <p>{t("新文件暂不支持撤回删除。")}</p> : null}
     {!uncertain && current.rollback_status === "completed" ? <p role="status">{t("已恢复修改前的文件内容")}</p> : null}
     {!uncertain && current.rollback_status === "conflict" ? <p role="status">{t("文件已再次修改，未执行恢复。")}</p> : null}
-    {busy ? <p role="status">{t("正在加载")}</p> : null}
     {canRestore ? <ContentButton type="button" disabled={active || busy || loading} onClick={() => setConfirm(true)} title={active ? t("请先结束当前任务，再恢复文件。") : undefined}>{t("撤回此文件修改")}</ContentButton> : null}
     {confirm && canRestore ? <div className="file-restore-confirm"><p>{t("只恢复此文件的原始内容；文件再次修改时会拒绝，不会撤销命令、网络操作或其他文件。")}</p><ContentButton type="button" disabled={busy || loading || active} onClick={() => void restoreOrCheck(false)}>{t("确认恢复")}</ContentButton><ContentButton type="button" disabled={busy} onClick={() => setConfirm(false)}>{t("取消")}</ContentButton></div> : null}
-    </> : loading ? <p>{t("正在加载")}</p> : null}
+    </> : null}
+    {busy || (loading && !full && !error && !uncertain) ? <p><LoadingStatus label={t("正在加载…")} /></p> : null}
     {!busy && (error || uncertain) ? <p role="alert">
       {t(error || "恢复结果未确认；不会重复执行，也不会根据相同内容推断成功。")}
-      <ContentButton type="button" disabled={loading} onClick={() => void restoreOrCheck(true)}>{t("检查状态")}</ContentButton>
+      <ContentButton type="button" disabled={loading} isLoading={loading} loadingLabel={t("正在加载…")} onClick={() => void restoreOrCheck(true)}>{t("检查状态")}</ContentButton>
     </p> : null}
   </Collapsible>;
 }

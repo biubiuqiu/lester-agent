@@ -1,6 +1,7 @@
 "use client";
 
 import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { LoadingStatus } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
@@ -54,14 +55,14 @@ export function PersonalInbox({ snapshot, active }: { snapshot?: InboxSnapshot; 
       <Inbox size={14} aria-hidden="true" /><span>{t("未读回复")}</span>{inbox ? <span className="personal-inbox-count">{inbox.total}</span> : null}<ChevronDown size={13} aria-hidden="true" />
     </ContentButton>
     {open ? <div id={listId} className="personal-inbox-content" aria-busy={pending}>
-      {error ? <p className="personal-inbox-error" role="alert">{t(error)}<ContentButton type="button" disabled={pending} onClick={() => void load(!!inbox?.next_cursor)}>{t("重试")}</ContentButton></p> : null}
-      {!inbox && pending ? <p className="personal-inbox-empty" role="status">{t("正在载入…")}</p> : null}
+      {!inbox && pending ? <p className="personal-inbox-empty"><LoadingStatus label={t("正在载入…")} /></p> : null}
       {inbox && !inbox.tasks.length && !error ? <p className="personal-inbox-empty">{t("暂无未读回复")}</p> : null}
       {inbox?.tasks.length ? <ul>{inbox.tasks.map(task => <li key={task.id}>
         <Link href={`/app/c/${task.id}`} aria-label={t("打开会话 {0}", [task.title])}><span><strong>{task.title}</strong><small><span className="personal-inbox-project" title={task.project_name}>{task.project_name}</span>{task.reply_at && Number.isFinite(Date.parse(task.reply_at)) ? <time dateTime={task.reply_at}>{new Date(task.reply_at).toLocaleString(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</time> : null}</small></span><ArrowUpRight size={14} aria-hidden="true" /></Link>
         {task.reply ? <Collapsible defaultIsOpen={false} trigger={<>{t("预览回复")}</>}><p>{task.reply}</p></Collapsible> : null}
       </li>)}</ul> : null}
-      {inbox?.next_cursor ? <ContentButton type="button" className="personal-inbox-more" disabled={pending} onClick={() => void load(true)}>{t(pending ? "正在载入…" : "加载更多回复")}</ContentButton> : null}
+      {error ? <p className="personal-inbox-error" role="alert">{t(error)}<ContentButton type="button" disabled={pending} onClick={() => void load(!!inbox?.next_cursor)}>{t("重试")}</ContentButton></p> : null}
+      {inbox?.next_cursor && !error ? <ContentButton type="button" className="personal-inbox-more" isLoading={pending} loadingLabel={t("正在载入…")} disabled={pending} onClick={() => void load(true)}>{t("加载更多回复")}</ContentButton> : null}
     </div> : null}
   </section>;
 }

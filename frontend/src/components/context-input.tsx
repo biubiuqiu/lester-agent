@@ -1,5 +1,6 @@
 "use client";
 
+import { LoadingStatus } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ChatComposer, ChatComposerDrawer } from "@astryxdesign/core/Chat";
@@ -48,6 +49,7 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
   const [previewError, setPreviewError] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false), [previewRetry, setPreviewRetry] = useState(0);
   const [query, setQuery] = useState<string | null>(null);
+  const [resultsHeight, setResultsHeight] = useState<number>();
   const [focusSearch, setFocusSearch] = useState(false);
   const [kind, setKind] = useState<PickerPage>("menu");
   const [result, setResult] = useState<{ key: string; items: MentionItem[]; error: string }>({ key: "", items: [], error: "" });
@@ -127,12 +129,18 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
       if (target) target.focus(); else input.current?.focus();
     });
   }
+  function search(next: string) {
+    // Keep the input anchored above the composer as new matches arrive.
+    const list = document.getElementById(listId);
+    if (list) setResultsHeight(list.offsetHeight);
+    setQuery(next);
+  }
   function track(text: string, caret: number) {
     const match = mentionAtCaret(text, caret, dismissedStarts.current);
     mention.current = match;
     if (match) {
       if (!open) setResult({ key: "", items: [], error: "" });
-      setFocusSearch(false); setKind(match.kind); setQuery(match.query); closePreview();
+      setFocusSearch(false); setKind(match.kind); search(match.query); closePreview();
       if (!pickerLayer.isOpen) pickerLayer.show({ skipAutoFocus: true });
     } else closePicker();
     setIndex(0); setSelectionError("");
@@ -216,7 +224,7 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
     }}>
     {previewLayer.render(previewReference && <div className="context-reference-preview">
       <header><strong>{preview?.title || previewReference.title}</strong><ContentButton type="button" aria-label={t("关闭引用预览")} onClick={closePreview}><X size={15} /></ContentButton></header>
-      {previewLoading ? <p role="status">{t("正在加载…")}</p> : previewError ? <p role="alert">{t(previewError)}<ContentButton type="button" onClick={() => { setPreviewLoading(true); setPreviewError(""); setPreviewRetry(value => value + 1); }}>{t("重试")}</ContentButton></p> : preview ? <>
+      {previewLoading ? <p><LoadingStatus label={t("正在加载…")} /></p> : previewError ? <p role="alert">{t(previewError)}<ContentButton type="button" onClick={() => { setPreviewLoading(true); setPreviewError(""); setPreviewRetry(value => value + 1); }}>{t("重试")}</ContentButton></p> : preview ? <>
         {preview.version ? <small>{t("当前版本 · v{0}", [preview.version])}</small> : null}
         {preview.description ? <p>{preview.source === "builtin" ? t(preview.description) : preview.description}</p> : null}
         {preview.content !== undefined ? <CodeBlock code={preview.content} size="sm" width="100%" isWrapped hasLanguageLabel={false} hasLineNumbers={false} hasCopyButton={false} maxHeight={170} /> : null}
@@ -253,9 +261,9 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
               value={query ?? ""} maxLength={80} onKeyDown={pickerKey}
               role="combobox" aria-expanded={open} aria-controls={!loading && !error ? listId : undefined}
               aria-activedescendant={!error && matches[index] ? `${listId}-${index}` : undefined}
-              onChange={event => { setQuery(event.target.value); setIndex(0); setSelectionError(""); }} />}
+              onChange={event => { search(event.target.value); setIndex(0); setSelectionError(""); }} />}
         </header>
-        {error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => { setSelectionError(""); setRetry(value => value + 1); }}>{t("重试")}</ContentButton></p> : loading ? <p role="status">{t("正在加载…")}</p> : <div id={listId} role="listbox" aria-label={t("引用对象")}>{matches.map((item, i) => <Item role="option" id={`${listId}-${i}`} key={referenceKey(item)} isSelected={i === index}
+        {error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => { setSelectionError(""); setRetry(value => value + 1); }}>{t("重试")}</ContentButton></p> : loading ? <p style={{ height: result.items.length ? resultsHeight : undefined }}><LoadingStatus label={t("正在加载…")} /></p> : <div id={listId} role="listbox" aria-label={t("引用对象")}>{matches.map((item, i) => <Item role="option" id={`${listId}-${i}`} key={referenceKey(item)} isSelected={i === index}
           label={item.title} description={item.source === "builtin" ? t(item.description) : item.description || undefined}
           startContent={<ReferenceIcon kind={item.type} />} endContent={kind === "all" ? <Badge label={item.type === "conversation" ? t("会话") : "Skill"} variant="neutral" /> : undefined}
           onMouseDown={event => event.preventDefault()} onClick={() => choose(item)} />)}</div>}

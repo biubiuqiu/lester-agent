@@ -2,7 +2,8 @@
 
 import { ActionButton } from "@/components/action-button";
 import { formatMessage } from "@/lib/i18n";
-import { T, useT } from "@/components/i18n";
+import { LoadingStatus } from "@/components/activity-mark";
+import { useT } from "@/components/i18n";
 
 
 import { useEffect, useRef, useState } from "react";
@@ -24,7 +25,8 @@ export function StandaloneHTMLPreview({ conversationId }: { conversationId: stri
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => { if (validPath(path)) document.title = formatMessage("{0} · Lester 预览", [path.split("/").at(-1)]); }, [path]);
   const [attempt, setAttempt] = useState(0);
-  const [preview, setPreview] = useState({ path: "", content: "", error: "" });
+  const request = JSON.stringify([conversationId, path, attempt]);
+  const [preview, setPreview] = useState<{ request: string; content: string; error: string } | null>(null);
   useEffect(() => {
     const controller = new AbortController();
     const load = async () => {
@@ -32,11 +34,11 @@ export function StandaloneHTMLPreview({ conversationId }: { conversationId: stri
       const source = await readConversationFile(conversationId, path, controller.signal);
       if (source.length > 768 * 1024) throw new Error("HTML 文件过大，请下载查看。");
       const content = await buildHTMLPreview(conversationId, path, source, controller.signal);
-      if (!controller.signal.aborted) setPreview({ path, content, error: "" });
+      if (!controller.signal.aborted) setPreview({ request, content, error: "" });
     };
-    void load().catch(error => { if (!controller.signal.aborted) setPreview({ path, content: "", error: error instanceof Error ? error.message : "预览加载失败" }); });
+    void load().catch(error => { if (!controller.signal.aborted) setPreview({ request, content: "", error: error instanceof Error ? error.message : "预览加载失败" }); });
     return () => controller.abort();
-  }, [conversationId, path, attempt]);
+  }, [conversationId, path, request]);
   useEffect(() => {
     let active = true;
     const controller = new AbortController();
@@ -55,6 +57,13 @@ export function StandaloneHTMLPreview({ conversationId }: { conversationId: stri
     window.addEventListener("message", navigate);
     return () => { active = false; controller.abort(); window.removeEventListener("message", navigate); };
   }, [conversationId, path, router]);
-  const ready = preview.path === path;
-  return <main className="standalone-preview"><AuthSessionKeeper />{ready && preview.content ? <iframe ref={frame} title={t("HTML 预览：{0}", [path])} srcDoc={preview.content} sandbox="allow-scripts" /> : <div className="standalone-preview-state" role={ready && preview.error ? "alert" : "status"}>{ready && preview.error ? <><p>{t(preview.error)}</p><ActionButton label={t("重新加载")} variant="secondary" type="button" onClick={() => setAttempt(value => value + 1)} /></> : <p><T>{"正在加载 HTML 预览…"}</T></p>}</div>}</main>;
+  return <main className="standalone-preview">
+    <AuthSessionKeeper />
+    {preview?.request !== request ? <div className="standalone-preview-state"><LoadingStatus label={t("正在加载 HTML 预览…")} /></div>
+      : preview.error ? <div className="standalone-preview-state" role="alert">
+        <p>{t(preview.error)}</p>
+        <ActionButton label={t("重新加载")} variant="secondary" type="button" onClick={() => setAttempt(value => value + 1)} />
+      </div>
+      : <iframe ref={frame} title={t("HTML 预览：{0}", [path])} srcDoc={preview.content} sandbox="allow-scripts" />}
+  </main>;
 }

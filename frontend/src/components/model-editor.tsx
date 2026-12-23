@@ -56,6 +56,6 @@ export function ModelEditor({ item, connections, onClose, onSaved }: { item: Con
         <FormTextArea label="Provider config JSON" name="config" rows={4} defaultValue={JSON.stringify(connection.config || {}, null, 2)} />
       </>}
     </FormLayout>
-    <footer><ContentButton type="button" disabled={busy} onClick={onClose}><T>{"取消"}</T></ContentButton><ActionButton label={busy ? t("保存中…") : t("保存")} variant="primary" isDisabled={busy || Boolean(deployment && !connections.some(item => item.id === connectionId))} isLoading={busy} type="submit" /></footer>
+    <footer><ContentButton type="button" disabled={busy} onClick={onClose}><T>{"取消"}</T></ContentButton><ActionButton label={t("保存")} loadingLabel={t("保存中…")} variant="primary" isDisabled={busy || Boolean(deployment && !connections.some(item => item.id === connectionId))} isLoading={busy} type="submit" /></footer>
   </form></Dialog>;
 }

@@ -33,7 +33,7 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
   useEffect(() => () => abortCheck.current?.abort(), []);
 
   async function verify() {
-    if (pendingCheck.current || item.enabled === false || deviceOffline) return;
+    if (pendingCheck.current || pendingSave.current || item.enabled === false || deviceOffline) return;
     pendingCheck.current = true;
     setChecking(true); setNotice(""); setError("");
     const controller = new AbortController();
@@ -56,7 +56,7 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pendingSave.current || !canEditBudget) return;
+    if (pendingSave.current || pendingCheck.current || !canEditBudget) return;
     const form = new FormData(event.currentTarget);
     const budget = Object.fromEntries(["context_window", "output_reserve", "policy_window"].map(name => [name, form.get(name) ? Number(form.get(name)) : NaN]));
     if (Object.values(budget).some(value => !Number.isSafeInteger(value) || value < 0 || value > 2147483647)) {
@@ -66,14 +66,13 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
     setSaving(true); setNotice(""); setError("");
     try {
       await api(`${base}/model-deployments/${item.id}`, { method: "PATCH", body: JSON.stringify(budget) });
-      setNotice("模型预算已保存。");
-      try { await onSaved(); } catch { setError("预算已保存，但列表刷新失败。请刷新配置。"); }
+      try { await onSaved(); setNotice("模型预算已保存。"); } catch { setError("预算已保存，但列表刷新失败。请刷新配置。"); }
     } catch { setError("模型预算保存失败，请稍后重试。"); }
     finally { pendingSave.current = false; setSaving(false); }
   }
 
   return <div className="model-deployment-controls">
-    <ActionButton label={checking ? t("正在验证文本调用…") : t("验证连接")} variant="ghost" type="button" className="text-button" isDisabled={checking || item.enabled === false || deviceOffline} onClick={verify} />
+    <ActionButton label={t("验证连接")} isLoading={checking} loadingLabel={t("正在验证文本调用…")} variant="ghost" type="button" className="text-button" isDisabled={checking || saving || item.enabled === false || deviceOffline} onClick={verify} />
     <small className="field-help"><T>{"会向服务商发送一次短文本请求，可能产生费用。"}</T></small>
     {item.source === "device" ? <small className="field-help"><T>{"请在桌面客户端管理此模型。"}</T></small> : null}
     {notice && <p role="status" className="field-help">{t(notice)}</p>}
@@ -84,7 +83,7 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
         <BudgetField label={t("输出预留（tokens）")} name="output_reserve" defaultValue={item.output_reserve || 0} disabled={saving} />
         <BudgetField label={t("本地上下文策略（tokens）")} name="policy_window" defaultValue={item.policy_window || 0} disabled={saving} />
         <p className="field-help"><T>{"0 表示窗口未知、自动预留或默认 64k 策略。策略预算不代表模型上限，预留不会限制普通回复长度。"}</T></p>
-        <ActionButton label={saving ? t("保存中…") : t("保存预算")} variant="ghost" type="submit" className="text-button" isDisabled={saving} />
+        <ActionButton label={t("保存预算")} isLoading={saving} loadingLabel={t("保存中…")} variant="ghost" type="submit" className="text-button" isDisabled={saving || checking} />
       </form>
     </Collapsible>}
   </div>;

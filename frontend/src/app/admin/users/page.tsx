@@ -1,4 +1,5 @@
 "use client";
+import { LoadingStatus } from "@/components/activity-mark";
 import { Banner } from "@astryxdesign/core/Banner";
 
 import { NativeSelect } from "@/components/ui/native-select";
@@ -73,7 +74,7 @@ export default function UsersPage() {
       <Table className="admin-table" aria-label={t("人员管理")} density="balanced" hasHover><TableHeader><TableRow><TableHeaderCell><T>{"成员"}</T></TableHeaderCell><TableHeaderCell><T>{"角色"}</T></TableHeaderCell><TableHeaderCell><T>{"状态"}</T></TableHeaderCell><TableHeaderCell><T>{"加入时间"}</T></TableHeaderCell><TableHeaderCell><span className="sr-only"><T>{"操作"}</T></span></TableHeaderCell></TableRow></TableHeader><TableBody>
         {filtered.map((u) => <TableRow key={u.id}><TableCell><strong>{u.display_name}{u.id === self && <small><T>{"（你）"}</T></small>}</strong><small>{u.email}</small></TableCell><TableCell>{u.role === "admin" ? t("管理员") : t("成员")}</TableCell><TableCell><Badge variant={u.disabled ? "neutral" : "success"} label={u.disabled ? t("已停用") : t("正常")} /></TableCell><TableCell>{new Date(u.created_at).toLocaleDateString(locale)}</TableCell><TableCell><ContentButton className="admin-edit" onClick={() => edit(u)} aria-label={t("编辑 {0}", [u.display_name])}><Pencil size={14} /><T>{"编辑"}</T></ContentButton></TableCell></TableRow>)}
       </TableBody></Table>
-      {!filtered.length && !error && <p className="muted-block" role="status">{loading ? t("正在加载人员…") : query ? t("没有匹配的人员。") : t("暂无人员。")}</p>}
+      {!filtered.length && !error && (loading ? <LoadingStatus className="muted-block" label={t("正在加载人员…")} /> : <p className="muted-block" role="status">{query ? t("没有匹配的人员。") : t("暂无人员。")}</p>)}
     </section>
     <Dialog className="admin-dialog" isOpen={!!editing} purpose="form" width={520} maxHeight="calc(100dvh - 24px)" aria-label={selected ? t("编辑人员") : t("新增人员")} onOpenChange={open => { if (!open) close(); }}>
       {editing && <form key={selected?.id || "new"} onSubmit={save}><header><div><p className="eyebrow">Account</p><h2>{selected ? t("编辑人员") : t("新增人员")}</h2></div><ContentButton type="button" aria-label={t("关闭")} disabled={busy} onClick={close}><X size={20} /></ContentButton></header>
@@ -84,7 +85,7 @@ export default function UsersPage() {
         <FormTextInput fieldClassName="field" label={selected ? t("重置密码（留空保留原密码）") : t("初始密码")} name="password" type="password" minLength={10} maxLength={1024} required={!selected} autoComplete="new-password" placeholder={t("至少 10 个字符")} />
         {selected && <FormCheckbox label={t("停用此账号")} name="disabled" defaultChecked={selected.disabled} disabled={selected.id === self} />}
         <p className="admin-help">{selected ? t("停用、重置密码或调整角色会使该账号的已有登录失效。") : t("新成员会获得独立的工作区和默认项目。请通过安全渠道交付初始密码。")}</p>
-        <footer><ContentButton type="button" disabled={busy} onClick={close}><T>{"取消"}</T></ContentButton><ActionButton label={busy ? t("保存中…") : t("保存")} variant="primary" isDisabled={busy} type="submit" /></footer>
+        <footer><ContentButton type="button" disabled={busy} onClick={close}><T>{"取消"}</T></ContentButton><ActionButton label={t("保存")} isLoading={busy} loadingLabel={t("保存中…")} variant="primary" isDisabled={busy} type="submit" /></footer>
       </form>}
     </Dialog>
   </>;

@@ -1,9 +1,10 @@
 "use client";
 
 import { FormTextArea } from "@/components/form-field";
+import { ActivityMark } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useId, useState, type ReactNode, type RefObject } from "react";
-import { Check, Copy, LoaderCircle, Mic, Square, X } from "lucide-react";
+import { Check, Copy, Mic, Square, X } from "lucide-react";
 import { useT } from "./i18n";
 import { useSpeech } from "./speech-provider";
 
@@ -42,7 +43,7 @@ export function SpeechComposer({ draftKey, inputRef, onText, disabled = false, a
   return <>
     {shown && own && view.phase !== "idle" ? <div className={`speech-feedback speech-${view.phase}`} aria-label={t("语音输入")}>
       <div className="speech-status-row">
-        {view.phase === "completed" ? <Check size={15} aria-hidden="true" /> : transcribing || view.phase === "permission" ? <LoaderCircle size={15} className="speech-spinner" aria-hidden="true" /> : recording ? <span className="speech-recording-dot" aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
+        {view.phase === "completed" ? <Check size={15} aria-hidden="true" /> : transcribing || view.phase === "permission" ? <ActivityMark size={15} /> : recording ? <span className="speech-recording-dot" aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
         <span role={view.phase === "error" ? "alert" : "status"}>{t(view.phase === "permission" ? "正在请求麦克风…" : recording ? "正在录音" : transcribing ? "正在转写…" : view.message)}</span>
         {recording ? <span className="speech-elapsed" aria-hidden="true">{Math.floor(view.seconds / 60)}:{String(view.seconds % 60).padStart(2, "0")}</span> : null}
         <div className="speech-status-actions">

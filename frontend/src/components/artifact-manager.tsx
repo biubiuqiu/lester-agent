@@ -5,6 +5,7 @@ import { Dialog } from "@astryxdesign/core/Dialog";
 import { NativeSelect } from "@/components/ui/native-select";
 import { FormTextInput } from "@/components/form-field";
 import { Card } from "@astryxdesign/core/Card";
+import { LoadingStatus } from "@/components/activity-mark";
 import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useI18n, useT } from "@/components/i18n";
 
@@ -12,12 +13,11 @@ import { T, useI18n, useT } from "@/components/i18n";
 import { ProductGlyph } from "./product-glyph";
 import { ArtifactIcon, ProjectIcon } from "./workspace-icons";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   Copy,
   ExternalLink,
-  LoaderCircle,
   MoreHorizontal,
   Eye,
   Plus,
@@ -199,8 +199,9 @@ export function DeployDialog({
           <p className="deployment-note">
             <T>{"单文件会收集其本地引用；目录会包含静态资源。支持图片、视频、CSS 和 JavaScript。单文件上限 25 MiB，站点上限 100 MiB / 256 个文件。"}</T></p>
           <ActionButton type="submit" variant="primary"
-            label={busy ? t("正在收集资源并部署…") : choice.artifact ? t("更新并发布") : t("部署并生成链接")}
-            icon={busy ? <LoaderCircle className="spin" size={16} /> : <ArtifactIcon size={16} />}
+            label={choice.artifact ? t("更新并发布") : t("部署并生成链接")}
+            isLoading={busy} loadingLabel={t("正在收集资源并部署…")}
+            icon={<ArtifactIcon size={16} />}
             isDisabled={busy || !conversation || !source.trim() || !name.trim()} />
         </form>
       )}
@@ -256,34 +257,41 @@ export function ArtifactManager({
 
   const [items, setItems] = useState<Artifact[]>([]);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   const [error, setError] = useState("");
+  const publishedDuringRead = useRef(new Set<string>());
   const [busy, setBusy] = useState("");
   const [search, setSearch] = useState("");
   const [project, setProject] = useState(() => projects.some(item => item.id === initialProject) ? initialProject : "");
   const [choice, setChoice] = useState<PublishChoice | null>(null);
   const [copied, setCopied] = useState("");
   const [preview, setPreview] = useState<Artifact | null>(null);
-  const refresh = useCallback(async () => {
-    try {
-      const data = await api<{ artifacts: Artifact[] }>("/api/v1/artifacts");
-      setItems(data.artifacts);
-      setError("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "产物加载失败");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  // A slow catalogue must not block a deployment or overwrite a newer publication.
   useEffect(() => {
-    let active = true;
-    api<{ artifacts: Artifact[] }>("/api/v1/artifacts")
-      .then((data) => { if (active) { setItems(data.artifacts); setError(""); } })
-      .catch((e: unknown) => { if (active) setError(e instanceof Error ? e.message : "产物加载失败"); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, []);
+    const controller = new AbortController();
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(20000)]);
+    const published = new Set<string>();
+    publishedDuringRead.current = published;
+    api<{ artifacts: Artifact[] }>("/api/v1/artifacts", { signal })
+      .then(({ artifacts }) => {
+        if (controller.signal.aborted) return;
+        setItems(prev => [
+          ...prev.filter(item => published.has(item.id)),
+          ...artifacts.filter(item => !published.has(item.id)),
+        ]);
+        setError("");
+      })
+      .catch(() => { if (!controller.signal.aborted) setError("产物加载失败"); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => controller.abort();
+  }, [attempt]);
+  function refresh() {
+    if (loading || busy || choice) return;
+    setLoading(true);
+    setAttempt(value => value + 1);
+  }
   async function unpublish(a: Artifact) {
-    if (busy) return;
+    if (busy || loading) return;
     setBusy(a.id);
     setError("");
     try {
@@ -299,6 +307,7 @@ export function ArtifactManager({
   }
   const sourceConversations = conversations.filter(c => !project || c.project_id === project);
   const scopedItems = items.filter(item => !project || item.project_id === project);
+  const awaitingList = loading && !items.length && !error;
   const filtered = scopedItems.filter(
     (a) =>
       a.name.toLocaleLowerCase().includes(search.toLocaleLowerCase()),
@@ -311,7 +320,7 @@ export function ArtifactManager({
           <h1><T>{"已发布站点"}</T></h1>
           <p><T>{"把对话中的成果变成可分享的页面。"}</T></p>
         </div>
-        <ActionButton label={t("部署站点")} variant="primary" icon={<Plus size={16} />} isDisabled={!sourceConversations.length} onClick={() =>
+        <ActionButton label={t("部署站点")} variant="primary" icon={<Plus size={16} />} isDisabled={!!busy || !sourceConversations.length} onClick={() =>
             setChoice({
               conversationId: "",
               sourcePath: "index.html",
@@ -319,9 +328,9 @@ export function ArtifactManager({
           } />
       </header>
       <div className="artifact-summary" aria-label={t("部署概况")}>
-        <span><strong>{scopedItems.length}</strong> <T>{"全部站点"}</T></span>
-        <span><i /> <strong>{scopedItems.filter(a => a.status === "published").length}</strong> <T>{"已发布"}</T></span>
-        <span><strong>{scopedItems.filter(a => a.status === "unpublished").length}</strong> <T>{"已下线"}</T></span>
+        <span><strong>{awaitingList ? "–" : scopedItems.length}</strong> <T>{"全部站点"}</T></span>
+        <span><i /> <strong>{awaitingList ? "–" : scopedItems.filter(a => a.status === "published").length}</strong> <T>{"已发布"}</T></span>
+        <span><strong>{awaitingList ? "–" : scopedItems.filter(a => a.status === "unpublished").length}</strong> <T>{"已下线"}</T></span>
       </div>
       <div className="artifact-filters">
         <FormTextInput label={t("搜索已发布站点")} isLabelHidden placeholder={t("搜索站点名称")} value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -339,8 +348,9 @@ export function ArtifactManager({
         </NativeSelect>
         <ContentButton
           className="icon-button"
-          aria-label={t("刷新站点")}
-          onClick={() => void refresh()}
+          aria-label={t("刷新站点")} disabled={loading || !!busy}
+          isLoading={loading && !error && !awaitingList} loadingLabel={t("正在载入产物…")}
+          onClick={refresh}
         >
           <RefreshCw />
         </ContentButton>
@@ -348,14 +358,12 @@ export function ArtifactManager({
       {error ? (
         <p role="alert" className="workspace-error">
           {t(error)}
-          <ContentButton onClick={() => void refresh()}><T>{"重试"}</T></ContentButton>
+          <ContentButton disabled={loading || !!busy} isLoading={loading} loadingLabel={t("正在载入产物…")} onClick={refresh}><T>{"重试"}</T></ContentButton>
         </p>
       ) : null}
-      {loading ? (
-        <div className="artifact-empty">
-          <LoaderCircle />
-          <T>{"正在载入产物…"}</T></div>
-      ) : !filtered.length ? (
+      {awaitingList ? (
+        <div className="artifact-page-loading"><LoadingStatus label={t("正在载入已发布站点…")} /></div>
+      ) : error && !items.length ? null : !filtered.length ? (
         <div className="artifact-empty">
           <ProductGlyph kind="publish" size={42} />
           <h2>{scopedItems.length ? t("没有匹配的站点") : t("让成果拥有自己的链接")}</h2>
@@ -370,7 +378,7 @@ export function ArtifactManager({
             <Card role="article" className="published-site-card" key={a.id}>
               <div className={`artifact-cover ${a.status}`}>
                 <span className="artifact-cover-icon"><ArtifactIcon size={30} /></span>
-                <span className={`site-status ${a.status}`}>{a.status === "published" ? t("已发布") : t("已下线")}</span>
+                <span className={`site-status ${a.status}`}>{busy === a.id ? <LoadingStatus label={t("正在下线…")} /> : a.status === "published" ? t("已发布") : t("已下线")}</span>
                 {a.status === "published" ? <ContentButton className="artifact-preview-button" onClick={() => setPreview(a)} aria-label={t("预览 {0}", [a.name])}><Eye size={15} /><T>{"预览页面"}</T></ContentButton> : <span className="artifact-offline-note"><T>{"站点已下线"}</T></span>}
               </div>
               <div className="artifact-card-body">
@@ -402,10 +410,10 @@ export function ArtifactManager({
                     button={{ label: t("{0} 的更多操作", [a.name]), isIconOnly: true, icon: <MoreHorizontal size={18} />, variant: "ghost", size: "sm" }}
                     footer={<small className="artifact-file-detail">{a.source_path}<br />{a.file_count} <T>{"个文件 ·"}</T>{formatSize(a.size_bytes)}</small>}>
                     <DropdownMenuItem label={t("来源会话")} href={`/app/c/${a.conversation_id}`} />
-                    <DropdownMenuItem label={a.status === "published" ? t("更新部署") : t("重新部署")} isDisabled={!!busy}
+                    <DropdownMenuItem label={a.status === "published" ? t("更新部署") : t("重新部署")} isDisabled={loading || !!busy}
                       onClick={() => setChoice({ conversationId: a.conversation_id, sourcePath: a.source_path, name: a.name, artifact: a })} />
                     {a.status === "published" ? <DropdownMenuItem label={busy === a.id ? t("正在下线…") : t("下线")} variant="destructive"
-                      isDisabled={!!busy} onClick={() => void unpublish(a)} /> : null}
+                      isDisabled={loading || !!busy} onClick={() => void unpublish(a)} /> : null}
                   </DropdownMenu>
                 </div>
               </div>
@@ -421,9 +429,10 @@ export function ArtifactManager({
           choice={choice}
           conversations={choice.artifact ? conversations : sourceConversations}
           onClose={() => setChoice(null)}
-          onPublished={(a) =>
-            setItems((prev) => [a, ...prev.filter((i) => i.id !== a.id)])
-          }
+          onPublished={(a) => {
+            if (loading) publishedDuringRead.current.add(a.id);
+            setItems(prev => [a, ...prev.filter(item => item.id !== a.id)]);
+          }}
         />
       ) : null}
     </div>
@@ -437,10 +446,12 @@ function formatSize(n: number) {
 
 function ArtifactPreview({ artifact, onClose }: { artifact: Artifact; onClose: () => void }) {
   const t = useT();
+  const [loaded, setLoaded] = useState(false);
 
   return <Dialog className="artifact-preview-dialog" isOpen purpose="info" padding={0} width="min(1120px, 96vw)" maxHeight="92dvh"
     aria-label={t("{0} 的预览", [artifact.name])} onOpenChange={open => { if (!open) onClose(); }}>
     <header><strong>{artifact.name}</strong><a href={artifact.url} target="_blank" rel="noopener noreferrer"><T>{"打开页面"}</T><ExternalLink size={14} /></a><ContentButton className="icon-button" aria-label={t("关闭预览")} onClick={onClose}><X /></ContentButton></header>
-    <iframe src={artifact.url} title={t("{0} 的预览", [artifact.name])} sandbox="allow-scripts" referrerPolicy="no-referrer" />
+    {!loaded ? <div className="artifact-preview-loading"><LoadingStatus label={t("正在加载 HTML 预览…")} /></div> : null}
+    <iframe onLoad={() => setLoaded(true)} src={artifact.url} title={t("{0} 的预览", [artifact.name])} sandbox="allow-scripts" referrerPolicy="no-referrer" />
   </Dialog>;
 }

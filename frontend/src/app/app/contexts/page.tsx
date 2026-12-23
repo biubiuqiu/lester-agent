@@ -1,4 +1,5 @@
 "use client";
+import { LoadingStatus } from "@/components/activity-mark";
 import { Banner } from "@astryxdesign/core/Banner";
 
 import { FormTextInput, FormTextArea } from "@/components/form-field";
@@ -20,7 +21,8 @@ export default function ContextLibrary() {
   const [entries, setEntries] = useState<ContextEntry[]>([]);
   const [query, setQuery] = useState(""); const [editing, setEditing] = useState<ContextEntry | "new" | null>(null);
   const [error, setError] = useState(""); const [notice, setNotice] = useState("");
-  const [loading, setLoading] = useState(false); const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false); const [action, setAction] = useState<"save" | "delete" | null>(null);
+  const busy = action !== null;
   const [listLoading, setListLoading] = useState(true), [listError, setListError] = useState("");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [dirty, setDirty] = useState(false);
@@ -56,19 +58,19 @@ export default function ContextLibrary() {
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault(); if (pending.current || !editing) return;
     const data = new FormData(event.currentTarget); const item = editing;
-    pending.current = true; setBusy(true); setError(""); setNotice("");
+    pending.current = true; setAction("save"); setError(""); setNotice("");
     try {
       const result = await api<ContextEntry>(`/api/v1/contexts${item === "new" ? "" : `/${item.id}`}`, { method: item === "new" ? "POST" : "PATCH", body: JSON.stringify({ title: data.get("title"), description: data.get("description"), content: data.get("content"), version: item === "new" ? 0 : item.version }) });
       setDirty(false); setEditing(result); setNotice("词条已保存。下次引用时将使用最新版本。"); await load();
     } catch (e) { setError(e instanceof Error ? e.message : "保存失败"); }
-    finally { pending.current = false; setBusy(false); }
+    finally { pending.current = false; setAction(null); }
   }
   async function remove() {
     if (pending.current || !editing || editing === "new") return;
-    pending.current = true; setBusy(true); setError("");
+    pending.current = true; setAction("delete"); setError("");
     try { await api(`/api/v1/contexts/${editing.id}`, { method: "DELETE", body: JSON.stringify({ version: editing.version }) }); setDirty(false); setEditing(null); setConfirmDelete(false); setNotice("词条已删除，历史消息中的引用快照保留。"); await load(); }
     catch (e) { setError(e instanceof Error ? e.message : "删除失败"); }
-    finally { pending.current = false; setBusy(false); }
+    finally { pending.current = false; setAction(null); }
   }
   const selected = editing && editing !== "new" ? editing : null;
   const visible = entries.filter((e) => `${e.title} ${e.description}`.toLowerCase().includes(query.trim().toLowerCase()));
@@ -79,7 +81,7 @@ export default function ContextLibrary() {
       {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}{notice && <Banner className="success-banner" status="success" role="status" title={t(notice)} />}
       {listError ? <Banner className="settings-error context-list-error" status="error" role="alert" title={t(listError)} endContent={<ActionButton label={t("重试")} variant="ghost" type="button" className="text-button" isDisabled={listLoading || busy} onClick={() => void load()} />} /> : null}
       <div className="context-library-grid">
-        <aside className="context-library-list"><FormTextInput fieldClassName="admin-search-field" isLabelHidden label={t("搜索上下文")} type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t("搜索名称或简介…")} /><p className="context-list-count">{listLoading ? t("正在加载…") : listError ? t("加载失败") : <>{entries.length} <T>{"个词条 · 仅自己可见"}</T></>}</p>
+        <aside className="context-library-list"><FormTextInput fieldClassName="admin-search-field" isLabelHidden label={t("搜索上下文")} type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={t("搜索名称或简介…")} /><p className="context-list-count">{listLoading && !entries.length ? <LoadingStatus label={t("正在加载…")} /> : listError ? t("加载失败") : <>{entries.length} <T>{"个词条 · 仅自己可见"}</T></>}</p>
           {visible.map((entry) => <ContentButton type="button" key={entry.id} disabled={busy} className={selected?.id === entry.id ? "active" : ""} onClick={() => void open(entry.id)}><strong>{entry.title}</strong><small>{entry.description || t("无简介")}</small></ContentButton>)}
           {!visible.length && !listLoading && !listError ? <p className="muted-block">{entries.length ? t("没有匹配的词条") : t("还没有词条。可以从团队术语、产品介绍或输出格式开始。")}</p> : null}
         </aside>
@@ -90,9 +92,9 @@ export default function ContextLibrary() {
             <FormTextInput fieldClassName="field" label={t("简介")} disabled={busy} name="description" defaultValue={selected?.description || ""} maxLength={240} placeholder={t("用一句话说明何时使用")} />
             <FormTextArea fieldClassName="field" label={t("正文")} disabled={busy} name="content" defaultValue={selected?.content || ""} required maxLength={20000} rows={14} placeholder={t("输入需要提供给 Agent 的背景、术语定义或要求…")} />
             <p className="admin-help"><T>{"发送消息时会保存词条的完整快照。每条正文最多 20,000 字，每次最多引用 8 条，合计最多 40,000 字。"}</T></p>
-            <footer>{selected && <ContentButton type="button" disabled={busy} className="context-delete" onClick={() => setConfirmDelete(true)}><T>{"删除词条"}</T></ContentButton>}<ActionButton label={busy ? t("保存中…") : t("保存词条")} variant="primary" isDisabled={busy} type="submit" /></footer>
-            {confirmDelete && <div className="context-delete-confirm" role="alert"><p><T>{"删除“"}</T>{selected?.title}<T>{"”？此操作无法撤销，历史消息快照会保留。"}</T></p><ContentButton type="button" disabled={busy} onClick={() => setConfirmDelete(false)}><T>{"取消"}</T></ContentButton><ContentButton type="button" disabled={busy} onClick={() => void remove()}><T>{"确认删除"}</T></ContentButton></div>}
-          </form> : <div className="context-library-empty"><ProductGlyph kind="context" size={42} /><h2>{loading ? t("正在加载…") : t("选择一个词条，或新建上下文")}</h2><p><T>{"只在聊天中主动引用的词条，才会提供给 Agent。"}</T></p></div>}
+            <footer>{selected && <ContentButton type="button" disabled={busy} className="context-delete" onClick={() => setConfirmDelete(true)}><T>{"删除词条"}</T></ContentButton>}<ActionButton label={t("保存词条")} isLoading={action === "save"} loadingLabel={t("保存中…")} variant="primary" isDisabled={busy} type="submit" /></footer>
+            {confirmDelete && <div className="context-delete-confirm" role="alert"><p><T>{"删除“"}</T>{selected?.title}<T>{"”？此操作无法撤销，历史消息快照会保留。"}</T></p><ContentButton type="button" disabled={busy} onClick={() => setConfirmDelete(false)}><T>{"取消"}</T></ContentButton><ContentButton type="button" disabled={busy} isLoading={action === "delete"} loadingLabel={t("处理中…")} onClick={() => void remove()}><T>{"确认删除"}</T></ContentButton></div>}
+          </form> : <div className="context-library-empty">{loading ? <LoadingStatus label={t("正在加载…")} /> : <><ProductGlyph kind="context" size={42} /><h2>{t("选择一个词条，或新建上下文")}</h2><p><T>{"只在聊天中主动引用的词条，才会提供给 Agent。"}</T></p></>}</div>}
         </section>
       </div>
     </section>

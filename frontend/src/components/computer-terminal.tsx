@@ -1,4 +1,5 @@
 "use client";
+import { ActivityMark } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
@@ -120,7 +121,7 @@ export function ComputerTerminal({ conversationId, autoConnect = true }: { conve
   useEffect(() => { terminal.current?.textarea?.setAttribute("aria-label", t("交互式终端输入")); }, [t, connection]);
   return <section className="terminal-shell" aria-label={t("会话终端")} onKeyDown={event => event.stopPropagation()}>
     <div className="terminal-toolbar">
-      <span className={`terminal-connection ${connection}`} role="status">{t(labels[connection])}</span>
+      <span className={`terminal-connection ${connection}`} role="status">{connection === "connecting" ? <ActivityMark size={14} /> : null}{t(labels[connection])}</span>
       <ContentButton type="button" disabled={!selected} onClick={() => void copySelection()} title={t("复制选中内容（Ctrl+Shift+C / ⌘C）")}><T>{"复制"}</T></ContentButton>
       <ContentButton type="button" disabled={connection !== "connected"} onClick={() => { terminal.current?.clear(); terminal.current?.focus(); }} title={t("清除终端显示，保留 Shell 与命令历史")}><T>{"清屏"}</T></ContentButton>
       {connection === "error" || connection === "disconnected" ? <ContentButton type="button" onClick={() => { setConnection("connecting"); setNotice(""); setSelected(false); setAttempt(value => value + 1); }}>{t(attempt < 0 ? "连接终端" : "重新连接")}</ContentButton> : null}

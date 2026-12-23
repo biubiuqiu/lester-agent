@@ -21,7 +21,6 @@ import { mentionPayload } from "@/lib/mentions";
 import { defaultChatPermission } from "@/lib/message-submission";
 import { startConversation } from "@/lib/start-conversation";
 import { PermissionMode } from "./permission-mode";
-import { BrandMark } from "./brand";
 import { AgentGlyph } from "./product-glyph";
 
 export function NewConversationComposer({ deployments, user, projectId, initialAgentSlug }: { deployments: Deployment[]; user: UserProfile; projectId?:string; initialAgentSlug?: string }) {
@@ -131,7 +130,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
           <DropdownMenu placement="below" button={{ label: t("试试一个任务"), icon: <Lightbulb size={16} />, isIconOnly: true, variant: "ghost", size: "sm", isDisabled: busy }}
             items={examples} />
         </>} sendButton={<DraftSendButton aria-label={t("发送消息")}
-          sendIcon={busy ? <BrandMark writing /> : undefined}
+          pending={busy}
           disabled={busy || !model || (!text.trim() && !files.length)} />} tools={<>
 
           <div hidden><FileInput ref={input} label={t("添加附件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div>

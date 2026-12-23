@@ -26,6 +26,7 @@ type FileWorkspaceValue = FileState & {
   conversationId: string;
   storageKey: string;
   loading: boolean;
+  refreshing: boolean;
   running: boolean;
   runOutcome?: "failed" | "cancelled";
   deliverables: Deliverable[];
@@ -90,6 +91,7 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
   });
   const [state, setState] = useState<FileState>(emptyState);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [deliverables, setDeliverables] = useState<Deliverable[]>([]);
   const [deliverablesError, setDeliverablesError] = useState("");
   const [tabs, setTabs] = useState<FileEntry[]>(() => [...new Set([...readView(storageKey).tabs, ...(requestedPreview ? [requestedPreview] : [])])].slice(-8).map((path) => ({ path, name: path.split("/").at(-1) ?? path, is_dir: false, size: 0, modified_at: "" })));
@@ -184,7 +186,7 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     updateView(storageKey, { modes: next }); setModes(next);
   }, [storageKey]);
   const [observed, setObserved] = useState<{ runId?: string; changes: Change[] }>({ changes: [] });
-  const refreshRef = useRef<() => void>(() => {});
+  const refreshRef = useRef<(manual?: boolean) => void>(() => {});
   const watchedDirectories = useRef(new Set<string>([...readView(storageKey).directories, ...[...tabs.map(file => file.path), ...closedTabs].map(path => path.split("/").slice(0, -1).join("/"))].slice(-63)));
   const watchDirectory = useCallback((path: string) => {
     const watched = watchedDirectories.current;
@@ -257,12 +259,16 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     const controller = new AbortController();
     let stopped = false;
     let pending = false;
-    let queued = false;
+    let queued = false, manualQueued = false;
     let previous: FileState | null = null;
     let timer: ReturnType<typeof setTimeout>;
-    const scan = async () => {
+    const scan = async (manual = false) => {
       if (stopped || document.hidden) return;
+      // Only an explicit refresh should animate. If a background scan was
+      // already in flight, keep the feedback until the queued read finishes.
+      if (manual) { setRefreshing(true); manualQueued = true; }
       if (pending) { queued = true; return; }
+      manualQueued = false;
       clearTimeout(timer);
       pending = true;
       const owner = runRef.current;
@@ -328,6 +334,7 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
         pending = false;
         if (!stopped) {
           setLoading(false);
+          if (!manualQueued) setRefreshing(false);
           timer = setTimeout(() => {
             void scan();
           }, queued ? 350 : runningRef.current ? 5000 : 15000);
@@ -335,7 +342,7 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
         }
       }
     };
-    refreshRef.current = () => { void scan(); };
+    refreshRef.current = manual => { void scan(manual); };
     const onVisible = () => { if (!document.hidden) void scan(); };
     document.addEventListener("visibilitychange", onVisible);
     void scan();
@@ -348,7 +355,7 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     return () => clearTimeout(timer);
   }, [revision]);
 
-  const refresh = useCallback(() => refreshRef.current(), []);
+  const refresh = useCallback(() => refreshRef.current(true), []);
   const loadDirectory = useCallback(async (path: string) => {
     if (!conversationId) return;
     watchDirectory(path);
@@ -414,7 +421,7 @@ export function FileWorkspaceProvider({ conversationId, storageKey, events, live
     ?? null;
   const closedFile = [...closedTabs].reverse().map(path => state.files.find(file => file.path === path) ?? Object.values(state.directories).flatMap(directory => directory.entries).find(file => file.path === path && !file.is_dir)).find(file => file && !tabs.some(tab => tab.path === file.path));
   const reopenClosed = () => { if (closedFile) open(closedFile); };
-  return <Context.Provider value={{ ...state, storageKey, conversationId: conversationId ?? "", loading, running, runOutcome, deliverables, deliverablesError, modes, fileRevisions, setPreviewMode, tabs, workspaceTabs: workspace.tabs, activeWorkspaceTab: workspace.active, selectWorkspaceTab, addWorkspaceTab, closeWorkspaceTab, freshTerminalIds, selected, changes, reference, referenceRevision, expanded, treeOpen, setTreeOpen, panelOpen, panelTab, setPanelTab, open, close, unreadFiles, markFileRead, canReopenClosed: Boolean(closedFile), reopenClosed, quoteRevision, quoteSelection, refresh, loadDirectory, setExpanded, setPanelOpen, setReference }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ ...state, storageKey, conversationId: conversationId ?? "", loading, refreshing, running, runOutcome, deliverables, deliverablesError, modes, fileRevisions, setPreviewMode, tabs, workspaceTabs: workspace.tabs, activeWorkspaceTab: workspace.active, selectWorkspaceTab, addWorkspaceTab, closeWorkspaceTab, freshTerminalIds, selected, changes, reference, referenceRevision, expanded, treeOpen, setTreeOpen, panelOpen, panelTab, setPanelTab, open, close, unreadFiles, markFileRead, canReopenClosed: Boolean(closedFile), reopenClosed, quoteRevision, quoteSelection, refresh, loadDirectory, setExpanded, setPanelOpen, setReference }}>{children}</Context.Provider>;
 }
 
 export function OpenFilesButton({ menu = false }: { menu?: boolean }) {
@@ -450,6 +457,7 @@ export function FileDownload({ conversationId, file, label }: { conversationId: 
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   async function download() {
+    if (pending) return;
     setPending(true); setError("");
     try {
       const bytes = await readConversationFileBytes(conversationId, file.path);
@@ -460,5 +468,6 @@ export function FileDownload({ conversationId, file, label }: { conversationId: 
     } catch (reason) { setError(reason instanceof Error ? reason.message : "下载失败"); }
     finally { setPending(false); }
   }
-  return <span className="file-download"><ContentButton type="button" disabled={pending} onClick={() => void download()} aria-label={t("下载 {0}", [file.name])} title={t("下载")}><Download />{label ? <span>{pending ? t("下载中…") : label}</span> : null}</ContentButton>{error ? <span role="alert">{t(error)}</span> : null}</span>;
+  return <span className="file-download"><ContentButton type="button" disabled={pending} isLoading={pending} loadingLabel={t("下载中…")} onClick={() => void download()} aria-label={t("下载 {0}", [file.name])} title={pending ? t("下载中…") : t("下载")}>
+    <Download />{label ? <span>{label}</span> : null}</ContentButton>{error ? <span role="alert">{t(error)}</span> : null}</span>;
 }

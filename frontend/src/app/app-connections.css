@@ -14,7 +14,7 @@
 .app-connection-account { overflow: hidden; margin: 0 0 16px; color: var(--ink); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
 .app-connection-card > footer { display: flex; align-items: center; gap: 18px; min-height: 38px; }
 .app-connection-card .secondary-button { min-height: 35px; font-size: 12px; }
-.app-connection-card button:disabled { opacity: .45; cursor: not-allowed; }
+.app-connection-card button:disabled:not([aria-busy="true"]) { opacity: .45; cursor: not-allowed; }
 .app-connection-scopes { margin-top: 16px; color: var(--muted); font-size: 11px; }
 .app-connection-scopes p { margin: 10px 0 0; overflow-wrap: anywhere; line-height: 1.8; }
 .app-connections-hint { margin: 22px 0; color: var(--muted); font-size: 12px; line-height: 1.8; }

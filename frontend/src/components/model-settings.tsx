@@ -1,4 +1,5 @@
 "use client";
+import { LoadingStatus } from "@/components/activity-mark";
 
 import { Banner } from "@astryxdesign/core/Banner";
 
@@ -13,7 +14,7 @@ import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
-import { FormEvent, Fragment, useEffect, useRef, useState } from "react";
+import { FormEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
 import { ModelEditor } from "@/components/model-editor";
@@ -65,7 +66,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
   const configInput = useRef<HTMLTextAreaElement>(null);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState<"connection" | "deployment" | "">("");
+  const [busy, setBusy] = useState<"connection" | "deployment" | "refresh" | "">("");
   const [loading, setLoading] = useState(true);
 
   function showSetup(next: "connection" | "model") {
@@ -84,30 +85,42 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
     requestAnimationFrame(() => addModelButton.current?.focus());
   }
 
-  async function load() {
-    const [c, d] = await Promise.all([
-      api<{ connections: Connection[] }>(`${base}/model-connections`),
-      api<{ deployments: Deployment[] }>(`${base}/model-deployments`),
-    ]);
+  const load = useCallback((initial = false, signal?: AbortSignal) => Promise.all([
+    api<{ connections: Connection[] }>(`${base}/model-connections`, { signal }),
+    api<{ deployments: Deployment[] }>(`${base}/model-deployments`, { signal }),
+  ]).then(([c, d]) => {
+    if (signal?.aborted) return;
     setConnections(c.connections);
     setDeployments(d.deployments);
-  }
+    // Only the first successful read chooses the setup step. Later refreshes keep the draft open.
+    if (initial) {
+      setStep(d.deployments.some(item => item.enabled !== false) ? "list" : c.connections.length ? "model" : "connection");
+      setLoading(false);
+    }
+  }), [base]);
 
   useEffect(() => {
-    let active = true;
-    void Promise.all([
-      api<{ connections: Connection[] }>(`${base}/model-connections`),
-      api<{ deployments: Deployment[] }>(`${base}/model-deployments`),
-    ]).then(([c, d]) => {
-      if (!active) return;
-      setConnections(c.connections);
-      setDeployments(d.deployments);
-      setStep(d.deployments.some(item => item.enabled !== false) ? "list" : c.connections.length ? "model" : "connection");
-    }).catch((reason: unknown) => {
-      if (active) setError(reason instanceof Error ? reason.message : "模型配置加载失败");
-    }).finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [base]);
+    const request = new AbortController();
+    void load(true, request.signal).catch((reason: unknown) => {
+      if (!request.signal.aborted) setError(reason instanceof Error ? reason.message : "模型配置加载失败");
+    });
+    return () => request.abort();
+  }, [load]);
+
+  async function refreshConfiguration() {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy("refresh");
+    try {
+      await load(loading);
+      setError("");
+    } catch {
+      setError("配置刷新失败，请稍后重试。");
+    } finally {
+      pending.current = false;
+      setBusy("");
+    }
+  }
 
   async function addConnection(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -171,9 +184,9 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
         }),
       });
       setDeploymentRevision(revision => revision + 1);
-      setMessage("模型已保存，可以返回工作区开始任务。");
       try {
         await load();
+        setMessage("模型已保存，可以返回工作区开始任务。");
         if (!admin) showList();
       } catch {
         setError("模型已保存，但列表刷新失败。请刷新配置，无需再次提交。");
@@ -196,7 +209,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
         <Collapsible className="saved-connections" defaultIsOpen={admin} trigger={<>{t("服务商连接")} ({connections.length})</>}>
         <div className="provider-list">
           {connections.length === 0 ? (
-            <p className="muted-block">{loading ? t("正在载入…") : t("还没有配置模型连接。")}</p>
+            <p className="muted-block">{t("还没有配置模型连接。")}</p>
           ) : (
             connections.map((item) => (
               <article key={item.id}>
@@ -244,7 +257,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
         <Banner className="success-banner" status="success" role="status" title={t(message)}
           endContent={onReturn && step === "list" && hasAvailableModel ? <ActionButton type="button" variant="secondary" label={t("返回工作区")} onClick={onReturn} /> : undefined} />
       )}
-      {error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} endContent={<ActionButton label={t("刷新配置")} variant="ghost" type="button" className="text-button" isDisabled={busy !== ""} onClick={async () => { setError(""); try { await load(); } catch { setError("配置刷新失败，请稍后重试。"); } }} />} /> : null}
+      {error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} endContent={<ActionButton label={t("刷新配置")} isLoading={busy === "refresh"} loadingLabel={t("正在加载模型配置…")} variant="ghost" type="button" className="text-button" isDisabled={busy !== ""} onClick={refreshConfiguration} />} /> : null}
       {!admin && <>
         {step !== "list" && !loading ? <div className="model-setup-navigation">
         <Stepper className="model-setup-steps" label={t("模型配置步骤")} density="compact"
@@ -263,7 +276,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
         </div> : null}
         {hasAvailableModel && step === "list" && !onReturn && <div className="model-ready"><div><strong><T>{"可以开始任务了"}</T></strong><p><T>{"配置已保存；实际调用将在任务运行时确认。"}</T></p></div><Link className="primary-button" href={returnTo}><T>{"返回工作区"}</T><ArrowRight size={16} /></Link></div>}
       </>}
-      {loading && <p role="status" className="field-help"><T>{"正在加载模型配置…"}</T></p>}
+      {loading && !error && <LoadingStatus className="field-help" label={t("正在加载模型配置…")} />}
       <section className={admin ? "settings-grid" : "settings-grid model-setup-grid"}>
         <form key={`connection-${connectionRevision}`} className="model-setup-form" onSubmit={addConnection} hidden={loading || (!admin && step !== "connection")} aria-label={t("服务商连接")} aria-busy={busy === "connection"}>
           <Card padding={5}><FormLayout>
@@ -296,7 +309,7 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
                 </FormLayout>
               </Collapsible>
             </Fragment>
-            <footer><ActionButton isLoading={busy === "connection"} label={busy === "connection" ? t("保存中…") : admin ? t("保存连接") : t("保存连接，继续")} variant="primary" icon={<Plus />} isDisabled={busy !== "" || loading} type="submit" /></footer>
+            <footer><ActionButton isLoading={busy === "connection"} label={admin ? t("保存连接") : t("保存连接，继续")} loadingLabel={t("保存中…")} variant="primary" icon={<Plus />} isDisabled={busy !== "" || loading} type="submit" /></footer>
           </FormLayout></Card>
         </form>
         <form key={`deployment-${deploymentRevision}`} className="model-setup-form" onSubmit={addDeployment} hidden={loading || (!admin && step !== "model")} aria-label={t("添加模型")} aria-busy={busy === "deployment"}>
@@ -310,16 +323,16 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
             <FormTextInput label="Model ID" ref={modelInput} name="model" required maxLength={240} disabled={busy !== "" || loading} placeholder={t("填写服务商提供的模型标识")} description={t("从服务商控制台复制模型标识。Azure OpenAI 使用部署名称；它与上面的显示名称不同。")} />
             <FormCheckbox key={deployments.length === 0 ? "first-model" : "additional-model"} name="default"
               label={admin ? t("设为系统默认模型") : t("设为个人默认模型")} defaultChecked={deployments.length === 0} disabled={busy !== "" || loading} />
-            <footer><ActionButton isLoading={busy === "deployment"} label={busy === "deployment" ? t("保存中…") : t("保存模型")} variant="primary" icon={<Plus />} isDisabled={busy !== "" || loading || connections.length === 0} type="submit" /></footer>
+            <footer><ActionButton isLoading={busy === "deployment"} label={t("保存模型")} loadingLabel={t("保存中…")} variant="primary" icon={<Plus />} isDisabled={busy !== "" || loading || connections.length === 0} type="submit" /></footer>
           </FormLayout></Card>
         </form>
       </section>
-      <section className={`saved-section ${admin ? "" : "personal-model-list"}`}>
+      {!loading && <section className={`saved-section ${admin ? "" : "personal-model-list"}`}>
         <header className="model-list-toolbar"><h2>{admin ? t("已保存的配置") : t("已保存的模型")}</h2>{!admin && step === "list" ? <ActionButton label={t("添加模型")} variant="primary" icon={<Plus size={16} />} type="button" isDisabled={loading || busy !== ""} ref={addModelButton} onClick={() => showSetup(connections.length ? "model" : "connection")} /> : null}</header>
         {admin ? savedConnections : null}
         {savedDeployments}
         {!admin ? savedConnections : null}
-      </section>
+      </section>}
       {editing && <ModelEditor item={editing} connections={connections} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); setMessage("配置已更新"); try { await load(); } catch (reason) { setError(reason instanceof Error ? reason.message : "刷新失败"); } }} />}
     </>
   );

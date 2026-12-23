@@ -5,7 +5,7 @@ import { fileExtension, imageExtensions, textExtensions } from "@/lib/file-kind"
 import { useTreeFocus } from "@astryxdesign/core/hooks";
 import { Badge } from "@astryxdesign/core/Badge";
 import { usePopover } from "@astryxdesign/core/Popover";
-import { Spinner } from "@astryxdesign/core/Spinner";
+import { ActivityMark, LoadingStatus } from "@/components/activity-mark";
 import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/SegmentedControl";
 import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
@@ -21,7 +21,6 @@ import {
   Code2,
   Eye,
   ExternalLink,
-  LoaderCircle,
   RefreshCw,
   MessageSquare,
 } from "lucide-react";
@@ -61,13 +60,13 @@ const SourcePreview = dynamic(
   () => import("@/components/source-preview").then((module) => module.SourcePreview),
   {
     ssr: false,
-    loading: () => <div className="file-preview-state"><LoaderCircle /><T>{"正在加载代码预览…"}</T></div>,
+    loading: () => <div className="file-preview-state" role="status"><ActivityMark /><T>{"正在加载代码预览…"}</T></div>,
   },
 );
 
 export function FileExplorer({ conversationId, view = "preview", filePath, active = true }: { conversationId: string; view?: "browser" | "preview"; filePath?: string; active?: boolean }) {
   const t = useT();
-  const { storageKey, directories, signature, running, selected: lastSelected, changes, files, loading, error, limited, open, markFileRead, panelOpen, refresh, loadDirectory, setExpanded, setReference, setPanelOpen, modes, fileRevisions, setPreviewMode: setWorkspacePreviewMode } = useFileWorkspace();
+  const { storageKey, directories, signature, running, selected: lastSelected, changes, files, loading, refreshing, error, limited, open, markFileRead, panelOpen, refresh, loadDirectory, setExpanded, setReference, setPanelOpen, modes, fileRevisions, setPreviewMode: setWorkspacePreviewMode } = useFileWorkspace();
   const selected = view === "browser" ? null : filePath ? files.find(file => file.path === filePath) ?? Object.values(directories).flatMap(directory => directory.entries).find(file => !file.is_dir && file.path === filePath) ?? null : lastSelected;
   const [expanded, setTreeExpanded] = useState<Set<string>>(() => new Set(readView(storageKey).directories));
   const { triggerRef, triggerProps, toggle, isOpen: changesOpen, hide: hideChanges, render: renderChanges } = usePopover({
@@ -114,7 +113,7 @@ export function FileExplorer({ conversationId, view = "preview", filePath, activ
         : content)
       .then((content) => { if (!controller.signal.aborted) setPreview((previous) => ({ key: previewKey, identity, content, error: "", updatedAt: previous.identity === identity && previous.key !== previewKey ? Date.now() : undefined })); })
       .catch((reason: Error) => {
-        if (reason.name !== "AbortError") setPreview({ key: previewKey, content: "", error: reason.message });
+        if (!controller.signal.aborted && reason.name !== "AbortError") setPreview({ key: previewKey, content: "", error: reason.message });
       });
     return () => controller.abort();
   }, [conversationId, identity, needsTextContent, previewAttempt, previewKey, previewMode, previewTooLarge, selectedPath, selectedKind]);
@@ -162,17 +161,21 @@ export function FileExplorer({ conversationId, view = "preview", filePath, activ
           </div>, { placement: "below", alignment: "start", offset: 4, style: { width: "min(340px, calc(100vw - 24px))" } })}
         </> : null}
         <span className="file-sync-label" title={t("工具执行后同步；运行时每 5 秒、空闲时每 15 秒检查")}><T>{"自动同步"}</T></span>
-        <ContentButton type="button" onClick={refresh} title={t("刷新文件")} aria-label={t("刷新文件")}><RefreshCw /></ContentButton>
+        <ContentButton type="button" onClick={refresh} disabled={loading || refreshing} isLoading={refreshing} loadingLabel={t("正在同步文件…")} title={t("刷新文件")} aria-label={t("刷新文件")}><RefreshCw /></ContentButton>
       </header>
       <div className="file-tree-scroll">
         <FileChanges key={conversationId} conversationId={conversationId} running={running} visible={active && panelOpen} onRestored={refresh} />
         <div role="tree" aria-label={t("文件")} ref={treeRef} onKeyDown={handleKeyDown} onFocus={handleFocus}>
-          {loading ? <div className="file-tree-status" role="status"><Spinner size="sm" shade="subtle" aria-hidden /><T>{"正在同步文件…"}</T></div> : <FileTreeItems directoryPath="" depth={0} directories={directories} expanded={expanded} selectedPath={lastSelected?.path || ""} onToggle={toggleDirectory} onSelect={selectFile} />}
+          {loading ? <LoadingStatus className="file-tree-status" label={t("正在同步文件…")} /> : error && !directories[""] ? null : <FileTreeItems directoryPath="" depth={0} directories={directories} expanded={expanded} selectedPath={lastSelected?.path || ""} onToggle={toggleDirectory} onSelect={selectFile} />}
         </div>
       </div>
     </section> : null}
-    {error ? <FileError detail={t(error)} onRetry={refresh} /> : null}
-    {view === "preview" ? <div className="file-tab-panel">{filePath && !selected && !loading && !error ? <FileError detail={t("文件不存在或已删除")} onRetry={refresh} /> : <FilePreview active={active && panelOpen} key={`${selected?.path ?? "empty"}:${previewMode}`} onRetry={() => { setPreview((value) => ({ ...value, key: "", error: "" })); setPreviewAttempt((value) => value + 1); }} storageKey={storageKey} conversationId={conversationId} file={selected} kind={selectedKind} mode={previewMode} preview={activePreview} onModeChange={setPreviewMode} onReference={() => { if (selected) setReference(selected.path); setExpanded(false); setPanelOpen(false); }} />}</div> : null}
+    {error && !refreshing ? <FileError detail={t(error)} onRetry={refresh} /> : null}
+    {view === "preview" ? <div className="file-tab-panel">
+      {filePath && !selected ? (loading || refreshing
+        ? <div className="file-preview-state"><LoadingStatus label={t("正在读取文件…")} /></div>
+        : error ? null : <FileError detail={t("文件不存在或已删除")} onRetry={refresh} />)
+        : <FilePreview active={active && panelOpen} key={`${selected?.path ?? "empty"}:${previewMode}`} onRetry={() => { setPreview((value) => ({ ...value, key: "", error: "" })); setPreviewAttempt((value) => value + 1); }} storageKey={storageKey} conversationId={conversationId} file={selected} kind={selectedKind} mode={previewMode} preview={activePreview} onModeChange={setPreviewMode} onReference={() => { if (selected) setReference(selected.path); setExpanded(false); setPanelOpen(false); }} />}</div> : null}
   </div>;
 }
 
@@ -194,7 +197,7 @@ function FileTreeItems({
   onSelect: (file: FileEntry) => void;
 }) {
   const state = directories[directoryPath];
-  if (!state || state.loading) return <div className="file-tree-status" role="status" style={{ paddingInlineStart: 12 + depth * 14 }}><Spinner size="sm" shade="subtle" aria-hidden /><T>{"正在读取…"}</T></div>;
+  if (!state || state.loading) return <div className="file-tree-status" role="status" style={{ paddingInlineStart: 12 + depth * 14 }}><ActivityMark size={14} /><T>{"正在读取…"}</T></div>;
   if (state.error) return <div className="file-tree-status error" style={{ paddingLeft: 12 + depth * 14 }}>{state.error}</div>;
   if (state.entries.length === 0) return <div className="file-tree-status" style={{ paddingLeft: 12 + depth * 14 }}><T>{"空目录"}</T></div>;
 
@@ -260,6 +263,7 @@ function FilePreview({
 
   const markdownScroll = usePreviewScroll(storageKey, `markdown:${file?.path}`, active && !preview.loading && !preview.error);
   const iframe = useRef<HTMLIFrameElement>(null);
+  const [loadedMedia, setLoadedMedia] = useState("");
   const { files, open } = useFileWorkspace();
   useEffect(() => {
     if (!active || kind !== "html" || mode !== "preview") return;
@@ -283,12 +287,13 @@ function FilePreview({
       <div className="file-preview-actions">{preview.updatedAt ? <RecentFileUpdate key={preview.updatedAt} /> : null}<ContentButton type="button" className="file-ask-agent" onClick={onReference} title={t("让 Agent 修改此文件")} aria-label={t("让 Agent 修改此文件")}><MessageSquare /><span><T>{"修改"}</T></span></ContentButton>{kind === "html" ? <PublishFileButton conversationId={conversationId} path={file.path}/> : null}<FileDownload conversationId={conversationId} file={file} />{kind === "html" ? <a href={`/preview/${conversationId}?path=${encodeURIComponent(file.path)}`} target="_blank" rel="noopener noreferrer" title={t("在新页面打开 HTML 预览")} aria-label={t("在新页面预览 {0}", [file.name])}><ExternalLink /></a> : null}</div>
     </header>
     <div ref={kind === "markdown" && mode === "preview" ? markdownScroll : undefined} className={`file-preview-body ${kind}`}>
-      {preview.loading && preview.content ? <span className="preview-syncing" role="status"><T>{"正在同步最新版本…"}</T></span> : null}
-      {preview.loading && !preview.content ? <div className="file-preview-state"><LoaderCircle /><T>{"正在读取文件…"}</T></div> : null}
+      {(kind === "image" || kind === "pdf") && loadedMedia !== url ? <LoadingStatus className="preview-syncing" label={t("正在读取文件…")} /> : null}
+      {preview.loading && preview.content ? <LoadingStatus className="preview-syncing" label={t("正在同步最新版本…")} /> : null}
+      {preview.loading && !preview.content ? <div className="file-preview-state"><LoadingStatus label={t("正在读取文件…")} /></div> : null}
       {preview.error ? <FileError detail={preview.error} onRetry={onRetry} /> : null}
       {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "html" && mode === "preview" ? <iframe ref={iframe} title={`${file.name} preview`} srcDoc={preview.content} sandbox="allow-scripts" /> : null}
-      {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "image" ? <img src={url} alt={file.name} /> : null}
-      {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "pdf" ? <iframe title={`${file.name} PDF preview`} src={url} /> : null}
+      {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "image" ? <img src={url} alt={file.name} onLoad={() => setLoadedMedia(url)} onError={() => setLoadedMedia(url)} /> : null}
+      {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "pdf" ? <iframe title={`${file.name} PDF preview`} src={url} onLoad={() => setLoadedMedia(url)} onError={() => setLoadedMedia(url)} /> : null}
       {(!preview.loading || Boolean(preview.content)) && !preview.error && (kind === "text" || ((kind === "html" || kind === "markdown") && mode === "source")) ? <SourcePreview active={active} key={file.path} content={preview.content} fileName={file.name} filePath={file.path} storageKey={storageKey} /> : null}
       {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "markdown" && mode === "preview" ? <div className="file-markdown"><MessageContent content={preview.content} quoteSource={file.path} /></div> : null}
       {(!preview.loading || Boolean(preview.content)) && !preview.error && kind === "unsupported" ? <div className="file-preview-state"><ProductGlyph kind="document" size={28} /><strong><T>{"暂不支持预览"}</T></strong><span>{formatBytes(file.size)} <T>{"· 可在 Terminal 中打开"}</T></span></div> : null}

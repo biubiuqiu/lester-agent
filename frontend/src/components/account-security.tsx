@@ -1,4 +1,5 @@
 "use client";
+import { LoadingStatus } from "@/components/activity-mark";
 import { Banner } from "@astryxdesign/core/Banner";
 
 import { FormTextInput } from "@/components/form-field";
@@ -18,6 +19,7 @@ export function AccountSecurity({ profile, unsaved, onPasswordSet, onProviderAva
   const t = useT();
   const native = useSyncExternalStore(subscribeNativeShell, nativeShellSnapshot, nativeShellServerSnapshot);
 
+  const [reading, setReading] = useState(true);
   const [identities, setIdentities] = useState<AuthIdentity[]>([]);
   const [options, setOptions] = useState<AuthOptions | null>(null);
   const [error, setError] = useState("");
@@ -44,7 +46,8 @@ export function AccountSecurity({ profile, unsaved, onPasswordSet, onProviderAva
         if (authError) setError(oauthErrors[authError] || oauthErrors.provider_error);
         if (url.searchParams.get("auth") === "linked") setNotice("第三方登录已绑定。");
       }
-    }).catch(reason => { if (active) setError(authError ? oauthErrors[authError] || oauthErrors.provider_error : reason instanceof Error ? reason.message : "登录方式读取失败，请刷新重试"); });
+    }).catch(reason => { if (active) setError(authError ? oauthErrors[authError] || oauthErrors.provider_error : reason instanceof Error ? reason.message : "登录方式读取失败，请刷新重试"); })
+      .finally(() => { if (active) setReading(false); });
     return () => { active = false; };
   }, []);
 
@@ -76,10 +79,10 @@ export function AccountSecurity({ profile, unsaved, onPasswordSet, onProviderAva
         const configured = options.providers.includes(provider);
         const lastMethod = profile?.has_password === false && identities.filter(item => item.provider !== provider && options.providers.includes(item.provider)).length === 0 && Boolean(identity);
         return <div className="identity-row" key={provider}><div className="identity-info"><AuthProviderIcon provider={provider} /><div><strong>{provider === "google" ? "Google" : "GitHub"}</strong><small>{identity ? identity.email : configured ? t("尚未绑定") : t("此部署尚未配置")}</small></div></div><div className="identity-actions">{identity ? <>
-          {identity.has_avatar && <ActionButton label={t("使用其头像")} variant="ghost" type="button" className="text-button" isDisabled={Boolean(action) || !profile} onClick={() => void run(`avatar-${provider}`, async () => { await onProviderAvatar(provider); setNotice("已使用第三方头像。"); })} />}
-          <ActionButton label={action === `unlink-${provider}` ? t("处理中…") : t("解除绑定")} variant="secondary" type="button" isDisabled={Boolean(action) || !profile || lastMethod} tooltip={lastMethod ? t("先设置密码或绑定另一种登录方式") : undefined} onClick={() => void run(`unlink-${provider}`, async () => { await api(`/api/v1/me/identities/${provider}`, { method: "DELETE" }); setIdentities(items => items.filter(item => item.provider !== provider)); setNotice("已解除绑定，其他设备的登录已退出。"); })} />
-        </> : <ActionButton label={action === `link-${provider}` ? t("前往授权…") : t("绑定账号")} variant="secondary" type="button" isDisabled={native || !configured || Boolean(action) || !profile || unsaved} onClick={() => void run(`link-${provider}`, async () => { const result = await api<{ url: string }>(`/api/v1/me/identities/${provider}/link`, { method: "POST" }); window.location.assign(result.url); })} />}</div></div>;
-      })}</div> : <p className="profile-help"><T>{"正在读取登录方式…"}</T></p>}
+          {identity.has_avatar && <ActionButton label={t("使用其头像")} isLoading={action === `avatar-${provider}`} loadingLabel={t("处理中…")} variant="ghost" type="button" className="text-button" isDisabled={Boolean(action) || !profile} onClick={() => void run(`avatar-${provider}`, async () => { await onProviderAvatar(provider); setNotice("已使用第三方头像。"); })} />}
+          <ActionButton label={t("解除绑定")} isLoading={action === `unlink-${provider}`} loadingLabel={t("处理中…")} variant="secondary" type="button" isDisabled={Boolean(action) || !profile || lastMethod} tooltip={lastMethod ? t("先设置密码或绑定另一种登录方式") : undefined} onClick={() => void run(`unlink-${provider}`, async () => { await api(`/api/v1/me/identities/${provider}`, { method: "DELETE" }); setIdentities(items => items.filter(item => item.provider !== provider)); setNotice("已解除绑定，其他设备的登录已退出。"); })} />
+        </> : <ActionButton label={t("绑定账号")} isLoading={action === `link-${provider}`} loadingLabel={t("前往授权…")} variant="secondary" type="button" isDisabled={native || !configured || Boolean(action) || !profile || unsaved} onClick={() => void run(`link-${provider}`, async () => { const result = await api<{ url: string }>(`/api/v1/me/identities/${provider}/link`, { method: "POST" }); window.location.assign(result.url); })} />}</div></div>;
+      })}</div> : reading ? <LoadingStatus className="profile-help" label={t("正在读取登录方式…")} /> : null}
       {native ? <p className="profile-help">{t("第三方账号绑定请在网页版完成；App 支持使用已绑定的登录方式。")}</p> : null}
       <p className="profile-help"><T>{"至少保留一种可用登录方式；解除绑定会退出其他设备。"}</T>{unsaved ? t("绑定会离开本页，请先保存资料更改。") : t("相同邮箱不会自动合并账户。")}</p>
     </section>
@@ -94,7 +97,7 @@ export function AccountSecurity({ profile, unsaved, onPasswordSet, onProviderAva
           status={mismatch ? { type: "error" } : undefined} aria-describedby={mismatch ? mismatchId : undefined} />
         {mismatch && <div id={mismatchId}><Banner status="error" role="alert" title={t("两次输入的密码不一致")} /></div>}
         <p className="profile-help"><T>{"至少 10 个字符。第三方登录账号设置密码后，也可以使用账号邮箱登录。"}</T></p>
-        <ActionButton label={action === "password" ? t("保存中…") : t("保存密码")} variant="primary" isDisabled={Boolean(action) || !profile} type="submit" />
+        <ActionButton label={t("保存密码")} isLoading={action === "password"} loadingLabel={t("保存中…")} variant="primary" isDisabled={Boolean(action) || !profile} type="submit" />
       </form>
     </section>
     {error && <Banner className="settings-error" status="error" role="alert" title={t(error)} />}

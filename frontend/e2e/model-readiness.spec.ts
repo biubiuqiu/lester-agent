@@ -36,6 +36,43 @@ test("verification is explicit and proves only the returned text-call scope", as
   await page.screenshot({ path: info.outputPath("model-text-verification.png") });
 });
 
+test("slow verification stays in its button and restores the original action on failure", async ({ page, context }) => {
+  let release!: () => void;
+  const response = new Promise<void>(resolve => { release = resolve; });
+  let calls = 0;
+  await context.route("**/api/v1/model-deployments/fixture-model/test", async route => {
+    calls++;
+    await response;
+    return route.fulfill({ json: { ok: false, verified: false, status: "failed", error_kind: "authentication" } });
+  });
+  await page.goto("/app/settings/models");
+  const verify = page.getByRole("button", { name: "验证连接", exact: true });
+  await expect(verify).toBeEnabled();
+  const size = () => verify.evaluate(button => {
+    const { width, height } = button.getBoundingClientRect();
+    return [width, height];
+  });
+  const before = await size();
+  try {
+    await verify.click();
+    await expect(verify).toHaveAttribute("aria-busy", "true");
+    await expect(verify).toBeDisabled();
+    await expect(verify).toHaveCSS("opacity", "1");
+    await expect(verify.locator(".activity-mark > span")).toHaveCount(3);
+    await expect.poll(() => verify.locator(".activity-mark").evaluate(el => getComputedStyle(el).opacity)).toBe("1");
+    expect(await size()).toEqual(before);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => verify.evaluate(node => node.querySelector(".activity-mark")!.getAnimations({ subtree: true }).length)).toBe(0);
+    expect(await size()).toEqual(before);
+    await verify.evaluate(button => (button as HTMLButtonElement).click());
+    await expect.poll(() => calls).toBe(1);
+  } finally { release(); }
+  await expect(page.getByRole("alert").filter({ hasText: "验证失败" })).toBeVisible();
+  await expect(verify).toBeEnabled();
+  await expect(verify.locator(".activity-mark")).toHaveCount(0);
+  expect(calls).toBe(1);
+});
+
 test("a saved configuration cannot be rendered as verified provider access", async ({ page, context }) => {
   await context.route("**/api/v1/model-deployments/fixture-model/test", route => route.fulfill({ json: { ok: true, verified: false, status: "configuration_saved", capability_scope: "text_call_only" } }));
   await page.goto("/app/settings/models");

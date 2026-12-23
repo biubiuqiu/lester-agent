@@ -2,11 +2,24 @@
 
 import { useId, type ComponentPropsWithRef } from "react";
 import { Button, type ButtonProps } from "@astryxdesign/core/Button";
+import { PendingSlot } from "./activity-mark";
+
+type PendingProps = { isLoading?: boolean; loadingLabel?: string };
 
 // Lester forms and focus restoration both use the native disabled state.
-export function ActionButton(props: ButtonProps) {
-  const nativeState = { disabled: props.isDisabled };
-  return <Button {...props} {...nativeState} />;
+export function ActionButton({ isLoading, loadingLabel, ...props }: ButtonProps & PendingProps) {
+  const nativeState = { disabled: isLoading || props.isDisabled };
+  if (!isLoading) return <Button {...props} {...nativeState} />;
+
+  // Leave the label visible when there is an icon to replace. Native disabled
+  // blocks repeat submissions even during the short delay before the swap.
+  const slot = props.icon
+    ? { icon: <PendingSlot>{props.icon}</PendingSlot> }
+    : props.endContent
+      ? { endContent: <PendingSlot>{props.endContent}</PendingSlot> }
+      : { children: <PendingSlot>{props.children ?? props.label}</PendingSlot> };
+  return <Button {...props} {...nativeState} {...slot} aria-busy="true"
+    aria-description={loadingLabel ?? props["aria-description"]} />;
 }
 
 // Composite actions (file rows, menu options and tabs) take their accessible
@@ -14,7 +27,7 @@ export function ActionButton(props: ButtonProps) {
 export function ContentButton({
   children, className, disabled, type = "submit", "aria-label": label,
   "aria-labelledby": labelledBy, ...props
-}: ComponentPropsWithRef<"button">) {
+}: ComponentPropsWithRef<"button"> & PendingProps) {
   const contentId = useId();
   const name = label ?? (typeof children === "string" ? children : undefined);
   return <ActionButton {...props} label={name ?? ""} isDisabled={disabled} type={type}

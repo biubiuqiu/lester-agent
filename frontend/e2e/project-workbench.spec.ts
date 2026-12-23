@@ -114,3 +114,64 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
     } finally { await api.close(); }
   });
 }
+
+test("changing a result filter cancels a pending source preview", async ({ context, page }) => {
+  const api = await fixture(context);
+  let release!: () => void, reads = 0;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await context.route("**/api/v1/projects/fixture-project/deliverables?*", route =>
+    route.fulfill({ json: { deliverables: [sample(0)], next_cursor: "" } }));
+  await context.route(`**/api/v1/conversations/${conversationId}/files?*`, async route => {
+    reads++;
+    await hold;
+    return route.fallback();
+  });
+  try {
+    await page.goto("/app/p/fixture-project/overview");
+    const preview = page.getByRole("button", { name: "预览项目成果 新版官网", exact: true });
+    await preview.click();
+    await expect(preview).toHaveAttribute("aria-busy", "true");
+    await expect.poll(() => reads).toBe(1);
+    const filtered = page.waitForResponse(response => new URL(response.url()).searchParams.get("q") === "新版");
+    await page.getByRole("textbox", { name: "搜索项目成果", exact: true }).fill("新版");
+    await filtered;
+    await expect(preview).toBeEnabled();
+    await preview.click();
+    await expect.poll(() => reads).toBe(2);
+    await page.getByRole("combobox", { name: "成果类型", exact: true }).selectOption("html");
+    await expect(preview).toBeEnabled();
+    release();
+    await expect(page).toHaveURL(/\/overview$/);
+    await expect(page.locator(".project-workbench-error")).toHaveCount(0);
+    expect(api.mutations).toEqual([]);
+  } finally { release(); await api.close(); }
+});
+
+test("a slow published-site list leaves deployment available and retains a newly published site", async ({ context, page }) => {
+  const api = await fixture(context);
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  await context.route("**/api/v1/artifacts", async route => {
+    await hold;
+    return route.fulfill({ json: { artifacts: [] } });
+  });
+  await context.route(`**/api/v1/conversations/${conversationId}/artifacts`, route =>
+    route.fulfill({ json: { id: "new-site", conversation_id: conversationId, project_id: "fixture-project", name: "新版官网", source_path: "index.html", entry_path: "index.html", version: "v1", status: "published", url: "https://fixture.invalid/new", file_count: 1, size_bytes: 100, created_at: "2026-12-01T00:00:00Z", updated_at: "2026-12-01T00:00:00Z" } }));
+  try {
+    await page.goto("/app/artifacts?project=fixture-project");
+    const refresh = page.getByRole("button", { name: "刷新站点" });
+    await expect(refresh).toBeDisabled();
+    await expect(page.locator(".artifact-empty")).toHaveCount(0);
+    await page.getByRole("button", { name: "部署站点", exact: true }).click();
+    await page.getByRole("combobox", { name: "来源会话" }).selectOption(conversationId);
+    await page.getByRole("textbox", { name: "站点名称", exact: true }).fill("新版官网");
+    await page.getByRole("button", { name: "部署并生成链接" }).click();
+    await expect(page.getByRole("heading", { name: "站点已部署" })).toBeVisible();
+    await page.getByRole("button", { name: "关闭部署窗口" }).click();
+    release();
+    await expect(refresh).toBeEnabled();
+    await expect(page.locator(".published-site-card")).toHaveCount(1);
+    await expect(page.locator(".published-site-card")).toContainText("新版官网");
+    expect(api.unexpected).toEqual([]);
+  } finally { release(); await api.close(); }
+});

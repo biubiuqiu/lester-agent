@@ -12,6 +12,7 @@
 .file-tree-name { font-size: 13px; }
 .file-tree-row small { color: var(--lester-color-text-muted); font-size: 11px; }
 .file-tree-status, .file-preview.empty p { font-size: 13px; color: var(--lester-color-text-muted); }
+.file-preview-body .file-preview-state, .file-tab-panel > .file-preview-state { width: 100%; font-size: 13px; }
 .file-preview.empty strong { font-size: 15px; color: var(--lester-color-text); }
 .file-explorer-toolbar { position: relative; height: 44px; gap: 4px; padding: 0 8px; border-bottom: 0; }
 .file-explorer-toolbar > button:first-child { display: flex; width: auto; gap: 5px; padding: 0 6px; align-items: center; }
@@ -25,6 +26,7 @@
 .file-error button { padding: 6px 10px; border: 1px solid var(--lester-color-border-strong); border-radius: 7px; background: var(--lester-color-surface); color: inherit; }
 .file-error details { margin-top: 10px; font-size: 12px; }
 .file-error pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 180px; overflow: auto; }
+.file-preview-body > .preview-syncing { pointer-events: none; max-width: calc(100% - 16px); }
 .file-preview-body:has(> .file-error) { overflow: auto; }
 .file-browser-changes-trigger { margin-inline-end: auto; }
 .file-changes-popover { display: grid; gap: var(--spacing-2); max-height: min(360px, 50dvh); overflow: auto; }
@@ -52,6 +54,9 @@
 .file-preview-actions .file-ask-agent { width: auto; gap: 5px; padding: 0 8px; font-size: 12px; background: var(--lester-color-surface-subtle); color: var(--lester-color-text-muted); }
 .file-preview-actions button:hover, .file-download button:hover, .file-preview-actions a:hover { background: var(--lester-color-surface-subtle); color: var(--lester-color-brand-text); }
 .file-preview-actions svg, .file-download svg { width: 16px; height: 16px; flex-shrink: 0; }
+.file-preview-header .file-download :is(.pending-slot, .pending-original, .activity-mark),
+.file-preview-state > :is(.loading-status, .activity-mark) { display: inline-flex; }
+.file-explorer-toolbar button .pending-slot { min-width: 16px; min-height: 16px; overflow: visible; }
 .file-download { position: relative; display: inline-flex; }
 .file-download > span { position: absolute; top: 100%; right: 0; z-index: 10; width: 220px; border: 1px solid #e7d6d0; border-radius: 8px; background: #fff7f4; padding: 8px; color: #a14436; font-size: 12px; overflow-wrap: anywhere; white-space: normal; }
 .file-markdown { padding: 24px; overflow-wrap: anywhere; font-size: 15px; line-height: 1.8; }

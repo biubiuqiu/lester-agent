@@ -47,6 +47,40 @@ test("login waits for hydration before accepting credentials", async ({ page, ap
   } finally { release(); }
 });
 
+test("a pending sign-in leaves the form still and does not submit twice", async ({ page, context, api }) => {
+  let release!: () => void;
+  const hold = new Promise<void>(resolve => { release = resolve; });
+  let attempts = 0;
+  await context.route("**/api/v1/auth/login", async route => {
+    attempts++;
+    await hold;
+    return route.fallback();
+  });
+  await page.goto("/login");
+  await page.getByLabel("邮箱", { exact: true }).fill("browser@example.test");
+  await page.getByLabel("密码", { exact: true }).fill("wrong-password");
+  const submit = page.getByRole("button", { name: "登录", exact: true });
+  const size = () => submit.evaluate(button => {
+    const { width, height } = button.getBoundingClientRect();
+    return [width, height];
+  });
+  const before = await size();
+  try {
+    await submit.click();
+    await expect(submit).toHaveAttribute("aria-busy", "true");
+    await expect(submit).toBeDisabled();
+    await expect(submit.locator(".pending-slot .activity-mark > span")).toHaveCount(3);
+    await expect.poll(() => submit.locator(".pending-original").evaluate(el => getComputedStyle(el).opacity)).toBe("0");
+    expect(await size()).toEqual(before);
+    await submit.evaluate(button => button.closest("form")?.requestSubmit());
+    await expect.poll(() => attempts).toBe(1);
+  } finally { release(); }
+  await expect(page.locator(".login-card").getByRole("alert")).toHaveText("邮箱或密码不正确");
+  await expect(submit).toBeEnabled();
+  await expect(submit.locator(".activity-mark")).toHaveCount(0);
+  expect(api.mutations.filter(item => item.path === "/api/v1/auth/login")).toHaveLength(1);
+});
+
 test("login, explicit first task, live file tabs and independent HTML preview", async ({ page, context, api }, testInfo) => {
   test.slow();
   const errors: string[] = [];

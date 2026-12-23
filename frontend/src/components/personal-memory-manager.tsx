@@ -5,11 +5,12 @@ import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@astryxdesign/core/Switch";
 import { FormField, FormTextInput, FormTextArea } from "@/components/form-field";
+import { LoadingStatus } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { ProductGlyph } from "./product-glyph";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, LoaderCircle, Pause, Pencil, Play, Plus, Trash2, Undo2, X } from "lucide-react";
+import { Check, Pause, Pencil, Play, Plus, Trash2, Undo2, X } from "lucide-react";
 import { api, ApiError, type Project, type UserProfile } from "@/lib/api";
 import { createPersonalMemory, editPersonalMemory, forgetPersonalMemory, readPersonalMemories, readPersonalMemory, readPersonalMemoryHistory, setPersonalMemoryAvailability, type PersonalMemory, type PersonalMemoryCollection, type PersonalMemoryHistory, type PersonalMemoryInput, type PersonalMemoryReceipt } from "@/lib/personal";
 import { randomId } from "@/lib/random-id";
@@ -62,7 +63,7 @@ export function PersonalMemoryManager({ open, host, revision, onClose, onChanged
     const owner = data.owner, epoch = viewStateEpoch();
     await api("/api/v1/personal/settings", { method: "PATCH", body: JSON.stringify({ auto_memory: enabled }) });
     if (mounted.current && epoch === viewStateEpoch()) { setData(previous => previous?.owner === owner ? { ...previous, auto_memory: enabled } : previous); onChanged(); }
-  }} /> : <MemorySurface open={open} host={host} onClose={onClose}><MemoryHeading page={!!host} onClose={onClose} /><p className="personal-memory-notice" role={error ? "alert" : "status"}>{t(error || "正在载入…")}{error ? <ContentButton type="button" onClick={() => void refresh().catch(() => {})}>{t("重试")}</ContentButton> : null}</p></MemorySurface>;
+  }} /> : <MemorySurface open={open} host={host} onClose={onClose}><MemoryHeading page={!!host} onClose={onClose} />{error ? <p className="personal-memory-notice" role="alert">{t(error)}<ContentButton type="button" onClick={() => { setError(""); void refresh().catch(() => {}); }}>{t("重试")}</ContentButton></p> : <p className="personal-memory-notice"><LoadingStatus label={t("正在载入…")} /></p>}</MemorySurface>;
 }
 
 function MemorySurface({ open, host, onClose, children }: { open: boolean; host: HTMLElement | null; onClose: () => void; children: ReactNode }) {
@@ -116,7 +117,8 @@ function MemoryEditor({ open, host, memories, projects, automatic, locale, loadE
   }
   async function operation(id: string, execute: (signal: AbortSignal) => Promise<void>) {
     if (running.current) return;
-    running.current = true; setBusy(id); setError(""); setNotice("");
+    running.current = true; setBusy(id); setNotice("");
+    if (id !== "check" && id !== "refresh") setError("");
     const active = new AbortController(); controller.current = active;
     try { await execute(active.signal); }
     catch (reason) { if (mounted.current && !active.signal.aborted) setError(reason instanceof Error ? reason.message : "操作失败"); }
@@ -124,7 +126,7 @@ function MemoryEditor({ open, host, memories, projects, automatic, locale, loadE
   }
   async function write(attempt: Pending, execute: (signal: AbortSignal) => Promise<PersonalMemoryReceipt>) {
     if (pending) return;
-    await operation(attempt.id, async signal => {
+    await operation(attempt.kind + ":" + attempt.id, async signal => {
       let result: PersonalMemoryReceipt;
       try { result = await execute(signal); }
       catch (reason) {
@@ -150,7 +152,7 @@ function MemoryEditor({ open, host, memories, projects, automatic, locale, loadE
     });
   }
   async function checkPending() {
-    if (!pending) { await operation("refresh", async () => { const accepted = await onRefresh(); if (mounted.current && accepted) { setOverrides({}); setAutomaticOverride(null); setUncertain(false); if (uncertain) onChanged(); } }); return; }
+    if (!pending) { await operation("refresh", async () => { const accepted = await onRefresh(); if (mounted.current && accepted) { setError(""); setOverrides({}); setAutomaticOverride(null); setUncertain(false); if (uncertain) onChanged(); } }); return; }
     const attempt = pending;
     await operation("check", async signal => {
       let current: PersonalMemory;
@@ -163,7 +165,7 @@ function MemoryEditor({ open, host, memories, projects, automatic, locale, loadE
       setObserved(current); setOverrides(previous => ({ ...previous, [current.id]: current }));
       const matches = matchesAttempt(current, attempt);
       setNotice(matches ? "当前记忆已与本次内容一致。" : "");
-      if (!matches) setError("记忆已有其他更新，已保留你的草稿。");
+      setError(matches ? "" : "记忆已有其他更新，已保留你的草稿。");
       // A current-state read cannot prove the original mutation receipt.
       // Leave the pending identity until the user explicitly accepts this state.
       try { const accepted = await onRefresh(); if (mounted.current && accepted) setOverrides({}); } catch { if (mounted.current) setError("列表刷新失败，请检查状态。"); }
@@ -190,9 +192,9 @@ function MemoryEditor({ open, host, memories, projects, automatic, locale, loadE
     <div className="personal-auto-memory"><Switch label={t("自动记住重要信息")} description={t("关闭后仍可明确说“记住这个”。")} labelPosition="start" labelSpacing="spread" width="100%" value={automaticValue} isDisabled={!!busy || mutationLocked} onChange={enabled => { setAutomaticOverride(enabled); void operation("settings", async () => { try { await onAutomatic(enabled); } catch (reason) { if (mounted.current) { if (!(reason instanceof ApiError) || reason.status >= 500) { setUncertain(true); throw new Error("操作结果未确认，请检查状态；不会自动重试。"); } setAutomaticOverride(null); } throw reason; } if (mounted.current) { await refresh(); setAutomaticOverride(null); } }); }} /></div>
     <div className="personal-memory-tools"><FormTextInput label={t("搜索记忆")} isLabelHidden className="personal-memory-search" type="search" placeholder={t("搜索记忆")} value={query} onChange={event => setQuery(event.target.value)} /><ContentButton className="personal-memory-add" type="button" disabled={!!busy || mutationLocked} onClick={() => start()}><Plus size={15} />{t("新增记忆")}</ContentButton></div>
     <div className="personal-memory-filters"><NativeSelect aria-label={t("筛选记忆范围")} value={scope} onChange={event => setScope(event.target.value)}><option value="all">{t("全部范围")}</option><option value="personal">{t("个人记忆")}</option>{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</NativeSelect><NativeSelect aria-label={t("筛选记忆分类")} value={kind} onChange={event => setKind(event.target.value)}><option value="all">{t("全部分类")}</option><option value="preference">{t("个人偏好")}</option><option value="project">{t("项目事实")}</option><option value="work">{t("工作脉络")}</option></NativeSelect><NativeSelect aria-label={t("筛选记忆状态")} value={availability} onChange={event => setAvailability(event.target.value)}><option value="all">{t("全部状态")}</option><option value="active">{t("启用中")}</option><option value="paused">{t("已暂停")}</option></NativeSelect></div>
-    {error || loadError ? <p className="personal-error" role="alert">{t(error || loadError)}<ContentButton type="button" disabled={!!busy} onClick={() => void checkPending()}>{t("检查状态")}</ContentButton></p> : null}
+    {error || loadError ? <p className="personal-error" role="alert">{t(error || loadError)}<ContentButton type="button" disabled={!!busy} isLoading={busy === "check" || busy === "refresh"} loadingLabel={t("正在加载…")} onClick={() => void checkPending()}>{t("检查状态")}</ContentButton></p> : null}
     {notice ? <p className="personal-memory-notice" role="status">{t(notice)}</p> : null}
-    {pending && !error ? <p className="personal-pending">{t("保存结果待确认，草稿已保留。")}<ContentButton type="button" disabled={!!busy} onClick={() => void checkPending()}>{t("检查状态")}</ContentButton></p> : null}
+    {pending && !error && !loadError ? <p className="personal-pending">{t("保存结果待确认，草稿已保留。")}<ContentButton type="button" disabled={!!busy} isLoading={busy === "check" || busy === "refresh"} loadingLabel={t("正在加载…")} onClick={() => void checkPending()}>{t("检查状态")}</ContentButton></p> : null}
     {pending ? <div className="personal-memory-observed">{observedMatches ? <ContentButton type="button" disabled={!!busy} onClick={acceptObserved}>{t("保留当前记忆")}</ContentButton> : null}<ContentButton type="button" disabled={!!busy} onClick={() => { setPending(null); setObserved(null); setError(""); setNotice("草稿已保留"); }}>{t("返回编辑")}</ContentButton><small>{t("返回编辑不会撤销已经接受的操作。")}</small></div> : null}
     <div className="personal-memory-list">
       {editor ? <form className="personal-memory-editor" aria-label={t(editor.mode === "create" ? "新增记忆" : "编辑记忆")} onSubmit={event => {
@@ -208,17 +210,17 @@ function MemoryEditor({ open, host, memories, projects, automatic, locale, loadE
           <div className="personal-memory-editor-options"><FormField label={t("记忆分类")}><NativeSelect aria-label={t("记忆分类")} value={editor.kind} onChange={event => patchEditor({ kind: event.target.value as PersonalMemory["kind"] })}><option value="preference">{t("个人偏好")}</option><option value="project">{t("项目事实")}</option><option value="work">{t("工作脉络")}</option></NativeSelect></FormField><FormField label={t("适用范围")}><NativeSelect aria-label={t("适用范围")} value={editor.project_id ?? ""} onChange={event => patchEditor({ project_id: event.target.value || null })}><option value="">{t("个人记忆")}</option>{editor.project_id && !projectNames.has(editor.project_id) ? <option value={editor.project_id} disabled>{t("项目不可用")}</option> : null}{projects.map(project => <option key={project.id} value={project.id}>{project.name}</option>)}</NativeSelect></FormField></div>
         </fieldset>
         <p className="personal-memory-field-hint">{t(invalidProject ? "项目事实需要选择一个项目。" : "记忆主题最多 80 个字符，内容最多 600 个字符。")}</p>
-        <div className="personal-memory-editor-actions">{latest && !latest.deleted && (latest.revision !== editor.revision || pending) ? <ContentButton type="button" disabled={!!busy} onClick={() => loadLatest(latest)}>{t("载入最新版本")}</ContentButton> : null}<span /><ContentButton type="button" disabled={!!busy || mutationLocked} onClick={() => { setEditor(null); setNotice("草稿已保留"); }}>{t("取消")}</ContentButton><ContentButton className="personal-memory-save" disabled={!!busy || mutationLocked || !validEditor}>{busy === editor.id ? <LoaderCircle size={14} className="personal-spinner" /> : <Check size={14} />}{t("保存")}</ContentButton></div>
+        <div className="personal-memory-editor-actions">{latest && !latest.deleted && (latest.revision !== editor.revision || pending) ? <ContentButton type="button" disabled={!!busy} onClick={() => loadLatest(latest)}>{t("载入最新版本")}</ContentButton> : null}<span /><ContentButton type="button" disabled={!!busy || mutationLocked} onClick={() => { setEditor(null); setNotice("草稿已保留"); }}>{t("取消")}</ContentButton><ContentButton className="personal-memory-save" disabled={!!busy || mutationLocked || !validEditor} isLoading={busy === editor.mode + ":" + editor.id} loadingLabel={t("保存中…")}><Check size={14} />{t("保存")}</ContentButton></div>
       </form> : null}
       {matching.map(memory => <article key={memory.id}>
         <div className="personal-memory-heading"><strong>{memory.topic}</strong><small>{memory.paused ? <span className="personal-memory-paused">{t("已暂停")} · </span> : null}{memory.project_id ? projectNames.get(memory.project_id) ?? t("项目不可用") : t("个人范围")}</small></div>
         <p>{memory.content}</p>
         <MemoryDetails memory={memory} locale={locale} projectNames={projectNames} />
-        <div className="personal-memory-actions"><ContentButton type="button" disabled={!!busy || mutationLocked} onClick={() => start(memory)}><Pencil size={13} />{t("编辑")}</ContentButton><ContentButton type="button" disabled={!!busy || mutationLocked} title={t("暂停后不再作为新回复或新任务的参考，原记录仍保留。")} onClick={() => void write({ id: memory.id, revision: memory.revision, kind: "availability", paused: !memory.paused }, signal => setPersonalMemoryAvailability(memory.id, memory.revision, !memory.paused, signal))}>{memory.paused ? <Play size={13} /> : <Pause size={13} />}{t(memory.paused ? "恢复使用" : "暂停使用")}</ContentButton><ContentButton type="button" disabled={!!busy || mutationLocked} onClick={() => void write({ id: memory.id, revision: memory.revision, kind: "forget" }, signal => forgetPersonalMemory(memory.id, memory.revision, signal))}><Trash2 size={13} />{t("忘记")}</ContentButton></div>
+        <div className="personal-memory-actions"><ContentButton type="button" disabled={!!busy || mutationLocked} onClick={() => start(memory)}><Pencil size={13} />{t("编辑")}</ContentButton><ContentButton type="button" disabled={!!busy || mutationLocked} isLoading={busy === "availability:" + memory.id} loadingLabel={t("处理中…")} title={t("暂停后不再作为新回复或新任务的参考，原记录仍保留。")} onClick={() => void write({ id: memory.id, revision: memory.revision, kind: "availability", paused: !memory.paused }, signal => setPersonalMemoryAvailability(memory.id, memory.revision, !memory.paused, signal))}>{memory.paused ? <Play size={13} /> : <Pause size={13} />}{t(memory.paused ? "恢复使用" : "暂停使用")}</ContentButton><ContentButton type="button" disabled={!!busy || mutationLocked} isLoading={busy === "forget:" + memory.id} loadingLabel={t("处理中…")} onClick={() => void write({ id: memory.id, revision: memory.revision, kind: "forget" }, signal => forgetPersonalMemory(memory.id, memory.revision, signal))}><Trash2 size={13} />{t("忘记")}</ContentButton></div>
       </article>)}
       {!matching.length && !editor ? <p className="personal-memory-empty" role="status">{t(items.length ? "没有匹配的记忆，试试其他关键词。" : "还没有记忆。聊天时告诉我“记住这个”就好。")}</p> : null}
     </div>
-    <footer>{lastChange ? <ContentButton type="button" disabled={!!busy || mutationLocked} onClick={() => void operation("undo", async signal => { try { await api(`/api/v1/personal/changes/${encodeURIComponent(lastChange)}/undo`, { method: "POST", body: "{}", signal }); } catch (reason) { if (mounted.current && !signal.aborted && (!(reason instanceof ApiError) || reason.status >= 500)) { setLastChange(""); setUncertain(true); throw new Error("操作结果未确认，请检查状态；不会自动重试。"); } throw reason; } if (mounted.current) { setLastChange(""); onChanged(); await refresh(); } })}><Undo2 size={13} />{t("撤销这次记忆修改")}</ContentButton> : null}{t("忘记不会删除原聊天记录或已委派的任务。")}</footer>
+    <footer>{lastChange ? <ContentButton type="button" disabled={!!busy || mutationLocked} isLoading={busy === "undo"} loadingLabel={t("处理中…")} onClick={() => void operation("undo", async signal => { try { await api(`/api/v1/personal/changes/${encodeURIComponent(lastChange)}/undo`, { method: "POST", body: "{}", signal }); } catch (reason) { if (mounted.current && !signal.aborted && (!(reason instanceof ApiError) || reason.status >= 500)) { setLastChange(""); setUncertain(true); throw new Error("操作结果未确认，请检查状态；不会自动重试。"); } throw reason; } if (mounted.current) { setLastChange(""); onChanged(); await refresh(); } })}><Undo2 size={13} />{t("撤销这次记忆修改")}</ContentButton> : null}{t("忘记不会删除原聊天记录或已委派的任务。")}</footer>
   </MemorySurface>;
 }
 
@@ -248,10 +250,10 @@ function MemoryDetails({ memory, locale, projectNames }: { memory: PersonalMemor
     <small>{t(kindLabel(memory.kind))} · {t("版本 {0}", [memory.revision])}{memory.source_turn_id ? <> · {t(memory.automatic ? "自动提炼，可撤销" : "由你明确记住或更正")}</> : null}</small>
     {memory.paused ? <p className="personal-memory-pause-note">{t("暂停后不再作为新回复或新任务的参考，原记录仍保留。")}</p> : null}
     <div className="personal-memory-history" aria-busy={busy}>
-      {error ? <p role="alert">{t(error)} <ContentButton type="button" disabled={busy} onClick={() => void load()}>{t("重试")}</ContentButton></p> : null}
       {history?.changes.map(change => <div className="personal-memory-version" key={change.id}><div><strong>{t("版本 {0}", [change.revision])}</strong><time dateTime={change.created_at}>{formatter.format(new Date(change.created_at))}</time></div><small>{change.undo_of ? t("撤销了先前的修改") : change.after.deleted ? t("已忘记") : change.before && !!change.before.paused !== !!change.after.paused ? t(change.after.paused ? "由你暂停" : "由你恢复") : t("已保存的修改")}{change.undone ? <> · {t("已撤销记忆更新")}</> : null} · {change.after.project_id ? projectNames.get(change.after.project_id) ?? t("项目不可用") : t("个人范围")}</small><strong className="personal-memory-history-topic">{change.after.topic}</strong>{change.before && change.before.content !== change.after.content ? <p><span>{t("更新前")}</span>{change.before.content}</p> : null}{!change.after.deleted ? <p><span>{t("更新后")}</span>{change.after.content}</p> : null}</div>)}
-      {busy ? <p role="status">{t("正在载入…")}</p> : history && !history.changes.length ? <p>{t("暂无已保存的修改记录。")}</p> : null}
-      {history?.has_more ? <ContentButton type="button" disabled={busy} onClick={() => void load(true)}>{t("加载更多历史")}</ContentButton> : null}
+      {busy && !history ? <p><LoadingStatus label={t("正在载入…")} /></p> : history && !history.changes.length && !error ? <p>{t("暂无已保存的修改记录。")}</p> : null}
+      {error ? <p role="alert">{t(error)} <ContentButton type="button" disabled={busy} onClick={() => void load(!!history?.has_more && revision.current === memory.revision)}>{t("重试")}</ContentButton></p> : null}
+      {history?.has_more && !error ? <ContentButton type="button" disabled={busy} isLoading={busy} loadingLabel={t("正在载入…")} onClick={() => void load(true)}>{t("加载更多历史")}</ContentButton> : null}
     </div>
   </Collapsible>;
 }
