@@ -17,7 +17,12 @@ export function ActionButton({ isLoading, loadingLabel, ...props }: ButtonProps 
     ? { icon: <PendingSlot>{props.icon}</PendingSlot> }
     : props.endContent
       ? { endContent: <PendingSlot>{props.endContent}</PendingSlot> }
-      : { children: <PendingSlot>{props.children ?? props.label}</PendingSlot> };
+      // Astryx uses label as the accessible name when children customize the
+      // visible content. Keep the caller’s more specific name during the swap.
+      : {
+          label: props["aria-label"] ?? props.label,
+          children: <PendingSlot>{props.children ?? props.label}</PendingSlot>,
+        };
   return <Button {...props} {...nativeState} {...slot} aria-busy="true"
     aria-description={loadingLabel ?? props["aria-description"]} />;
 }

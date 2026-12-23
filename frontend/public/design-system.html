@@ -388,7 +388,7 @@
 .secondary-button:not(:disabled):hover { background: var(--lester-color-surface-subtle); }
 .primary-button:focus-visible,.secondary-button:focus-visible { outline: var(--lester-focus-width) solid var(--lester-color-focus); outline-offset: 3px; }
 .secondary-button:disabled { background: var(--lester-color-disabled); color: var(--lester-color-disabled-text); cursor: not-allowed; }
-/* Shared activity feedback for inline reads and in-place actions. */
+/* Hallmark · component: activity feedback · genre: modern-minimal · theme: Graphite */
 .activity-mark {
   display: inline-flex;
   flex: none;
@@ -434,7 +434,8 @@
 .pending-slot > .activity-mark { position: absolute; inset: 0; margin: auto; }
 .pending-slot > .pending-original { opacity: 0; }
 /* Busy actions keep their contrast. Disabled siblings still recede. */
-button[aria-busy="true"]:disabled { cursor: progress; opacity: 1; }
+button[aria-busy="true"] { opacity: 1; }
+button[aria-busy="true"]:disabled { cursor: progress; }
 
 @media (prefers-reduced-motion: no-preference) {
   .activity-mark > span { animation: activity-wave 1.8s ease-in-out -1s infinite; }
