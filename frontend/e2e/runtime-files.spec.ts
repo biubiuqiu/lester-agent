@@ -135,6 +135,7 @@ test("an unread image survives a decode error, retries once and reloads even if 
     api.files = [file(name)];
     await expect.poll(() => urls.length).toBe(3);
     await expect(image).toHaveJSProperty("naturalWidth", 1);
+    await expect(badge).toHaveCount(0);
     expect(new Set(urls).size).toBe(3);
     expect(api.mutations).toEqual([]);
     expect(api.unexpected).toEqual([]);

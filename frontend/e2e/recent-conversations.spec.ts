@@ -120,11 +120,11 @@ test("sidebar run marks keep their size and stop moving when reduced motion is e
   await expect(running).toHaveAccessibleName("正在工作");
   await expect(stopping).toBeVisible();
   await expect(stopping).toHaveAccessibleName("正在停止");
-  const size = () => running.evaluate(node => {
-    const { width, height } = node.getBoundingClientRect();
-    return [width, height];
-  });
+  // The mobile drawer translates on entry. Measure the mark's layout box
+  // independently of subpixel rounding in the animated ancestor.
+  const size = () => running.evaluate(node => [(node as HTMLElement).offsetWidth, (node as HTMLElement).offsetHeight]);
   const initial = await size();
+  expect(initial).toEqual([20, 20]);
   const bars = running.locator(":scope > span");
   await expect(bars).toHaveCount(3);
   const motion = () => bars.evaluateAll(nodes => nodes.flatMap(node =>

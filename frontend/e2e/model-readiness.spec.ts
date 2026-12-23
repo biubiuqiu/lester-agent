@@ -107,7 +107,9 @@ test("a budget save can retry the failed list read without replaying the write",
   await page.getByRole("button", { name: "刷新配置", exact: true }).click();
   await expect(page.getByText("已刷新模型", { exact: true })).toBeVisible();
   await expect(page.getByText("模型预算已保存。", { exact: true })).toBeVisible();
-  await expect(page.locator(".model-deployment-controls").getByRole("alert")).toHaveCount(0);
+  // Each numeric field keeps an empty live region mounted for validation.
+  await expect(page.locator(".model-deployment-controls .settings-error")).toHaveCount(0);
+  await expect(page.locator(".model-deployment-controls").getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
   expect(writes).toBe(1);
   expect(refreshes).toBe(2);
 });

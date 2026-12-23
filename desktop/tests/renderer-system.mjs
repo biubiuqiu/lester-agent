@@ -394,6 +394,7 @@ try {
   await expect(profilePage.locator('#messages')).toContainText('项目导航');
   await expect(profilePage.locator('#approval')).toBeVisible();
   await expect(permission).toBeDisabled();
+  await expect(permission).toContainText('完全访问');
   await expect(profilePage.locator('#composer-hint')).toContainText('完全访问');
   await profilePage.locator('#workspace-toggle').click();
   await profilePage.locator('#workspace-body').getByText('index.html', { exact: true }).click();
@@ -425,7 +426,7 @@ try {
   await profilePage.evaluate(() => window.__rendererFixture.releaseSend({ run: { id: 'old-run' } }));
   await expect(profilePage.locator('#prompt')).toHaveText('New account draft');
   await expect(profilePage.locator('#send')).toBeEnabled();
-  await expect(profilePage.locator('#composer-hint')).toContainText('操作前询问');
+  await expect(permission).toContainText('操作前询问');
   await profilePage.locator('#workspace-toggle').click();
   await expect(profilePage.locator('#workspace-body .file-row')).toHaveCount(2);
   await expect(profilePage.locator('.preview-frame')).toHaveCount(0);
