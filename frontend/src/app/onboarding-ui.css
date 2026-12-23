@@ -39,7 +39,9 @@
 .new-chat-composer:focus-within .new-chat-hint { visibility: visible; }
 .settings-card[hidden] { display: none; }
 .settings-card .field { font-size: 13px; font-weight: 550; }
-.settings-card .field :is(input, select) { min-height: 44px; font-size: 14px; }
+.settings-card .field :is(input, select) { font-size: 14px; }
+.settings-card .field :is(input:where(:not(.astryx-text-input *)), select) { min-height: 44px; }
+.settings-card .field .astryx-text-input input { height: 100%; }
 .settings-card .field textarea { font-size: 14px; line-height: 1.6; }
 .settings-card header p, .check-field, .provider-list small, .deployment-list small { color: var(--lester-color-text-muted); font-size: 12px; line-height: 1.5; }
 .settings-card .primary-button { min-height: 44px; }
@@ -57,6 +59,7 @@
   .model-setup-navigation .model-setup-steps { width: 100%; margin-bottom: 8px; }
   .model-list-toolbar { flex-wrap: wrap; gap: 8px; }
   .model-list-toolbar > button { flex-shrink: 0; max-width: 100%; }
+  .settings-card .field .astryx-text-input { min-height: 44px; }
   .settings-card .field :is(input, select, textarea) { font-size: 16px; }
   .conversation-header .conversation-model-selector, .conversation-header:has(.agent-heading) > .workspace-artifacts-link { display: none; }
   .conversation-header-leading { flex: 1; overflow: hidden; }

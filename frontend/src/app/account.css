@@ -145,7 +145,7 @@
 .profile-identity h2 { font-size: var(--lester-font-size-xl); }
 .profile-identity p { margin-top: var(--lester-space-1); color: var(--muted); font-size: 10px; }
 .profile-card { gap: var(--lester-space-4); }
-.profile-card .field input[readonly] { background: var(--lester-color-surface-subtle); color: var(--lester-color-text-subtle); cursor: default; }
+.profile-card .field input[readonly] { color: var(--lester-color-text-subtle); cursor: default; }
 .profile-help { margin: calc(-1 * var(--lester-space-inline)) 0 0; color: var(--faint); font-size: 9px; }
 
 .avatar-picker {

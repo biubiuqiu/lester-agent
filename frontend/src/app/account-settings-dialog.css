@@ -42,7 +42,6 @@
 .account-settings-content .settings-heading p:not(.eyebrow) { font-size: 13px; line-height: 1.55; }
 .account-settings-content .settings-card { max-width: 100%; min-width: 0; box-shadow: none; }
 .account-settings-content .profile-settings { gap: var(--lester-space-4); }
-.account-settings-content .profile-card .field input[readonly] { background: transparent; }
 .account-settings-content .profile-help { font-size: 12px; line-height: 1.5; }
 .account-settings-content .profile-identity { gap: 12px; padding: 0 0 4px; }
 .account-settings-content .profile-identity h2 { font-size: 15px; }

@@ -9,6 +9,21 @@ test("settings navigation remains compact and reachable on narrow screens", asyn
     if (info.project.name === "mobile") await page.setViewportSize({ width: 320, height: 740 });
     await page.goto("/app/settings/profile");
     await expect(page.getByRole("heading", { name: "个人资料与账号", exact: true })).toBeVisible();
+    const email = page.getByLabel("账号邮箱", { exact: true });
+    await expect(email).toHaveValue("browser@example.test");
+    await expect(email).toHaveJSProperty("readOnly", true);
+    await expect(email).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    const fields = page.locator(".profile-settings .astryx-text-input");
+    await expect(fields).toHaveCount(2);
+    for (const field of await fields.all()) {
+      const { height, contained } = await field.evaluate(wrapper => {
+        const frame = wrapper.getBoundingClientRect();
+        const input = wrapper.querySelector("input")!.getBoundingClientRect();
+        return { height: frame.height, contained: input.top >= frame.top && input.bottom <= frame.bottom };
+      });
+      expect(contained).toBe(true);
+      if (info.project.name === "mobile") expect(height).toBeGreaterThanOrEqual(44);
+    }
     const navigation = page.locator(".settings-sidebar nav");
     for (const [label, route] of [["模型", "models"], ["Computer", "sandbox"], ["Skill 广场", "skills"], ["个人资料", "profile"]]) {
       await navigation.getByRole("button", { name: label, exact: true }).click();
