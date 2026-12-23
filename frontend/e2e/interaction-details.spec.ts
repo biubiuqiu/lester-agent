@@ -43,15 +43,17 @@ async function selectText(locator: Locator) {
 test("composer expands and bounds long drafts; typing active-run follow-ups never submits", async ({ page, api }, info) => {
   await login(page);
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
-  const empty = (await input.boundingBox())!.height;
+  // Compare layout heights, independent of the workspace entrance transform.
+  const height = () => input.evaluate(node => node.clientHeight);
+  const empty = await height();
+  expect(empty).toBeGreaterThan(0);
   await input.fill("第一行\n第二行\n第三行\n第四行\n第五行");
-  await expect.poll(async () => (await input.boundingBox())!.height).toBeGreaterThan(empty);
+  await expect.poll(height).toBeGreaterThan(empty);
   await input.fill(Array.from({ length: 30 }, (_, i) => `第 ${i + 1} 行`).join("\n"));
   expect(await input.evaluate(node => node.scrollHeight > node.clientHeight && node.clientHeight < 240)).toBe(true);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await input.fill("");
-  // Chromium may differ by a fraction of a CSS pixel after layout/animation.
-  await expect.poll(async () => (await input.boundingBox())!.height).toBeCloseTo(empty, 1);
+  await expect.poll(height).toBe(empty);
   await start(page, api);
   await input.fill("请稍后继续处理这份材料");
   await expect(page.getByRole("button", { name: "发送到队列", exact: true })).toBeEnabled();
