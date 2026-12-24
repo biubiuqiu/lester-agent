@@ -89,7 +89,7 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
   }
 
   return <div className="model-deployment-controls">
-    <ActionButton label={t("验证连接")} isLoading={checking} loadingLabel={t("正在验证文本调用…")} variant="ghost" type="button" className="text-button" isDisabled={checking || saving || item.enabled === false || deviceOffline} onClick={verify} />
+    <ActionButton label={t("验证连接")} isLoading={checking} loadingLabel={t("正在验证文本调用…")} variant={admin ? "ghost" : "secondary"} type="button" className="text-button" isDisabled={checking || saving || item.enabled === false || deviceOffline} onClick={verify} />
     <small className="field-help"><T>{"会向服务商发送一次短文本请求，可能产生费用。"}</T></small>
     {item.source === "device" ? <small className="field-help"><T>{"请在桌面客户端管理此模型。"}</T></small> : null}
     {notice && <p role="status" className="field-help">{t(notice)}</p>}

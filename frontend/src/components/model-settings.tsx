@@ -17,6 +17,7 @@ import { T, useT } from "@/components/i18n";
 import { FormEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
+import { ProductGlyph } from "@/components/product-glyph";
 import { ModelEditor } from "@/components/model-editor";
 import { ModelDeploymentControls } from "@/components/model-deployment-controls";
 import { api, Deployment } from "@/lib/api";
@@ -230,10 +231,13 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
         <div className="deployment-list">
           {deployments.map((item) => (
             <article key={item.id}>
-              <div>
-                <strong>{item.name}</strong>
-                <small>{item.model_id}</small>
-                {item.source === "device" ? <small>{item.device_name ? <>{item.device_name} · </> : null}{t(item.online ? "在线" : "离线")}</small> : null}
+              <div className="model-identity">
+                {!admin && <ProductGlyph kind="model" size={28} />}
+                <div>
+                  <strong>{item.name}</strong>
+                  <small>{item.model_id}</small>
+                  {item.source === "device" ? <small>{item.device_name ? <>{item.device_name} · </> : null}{t(item.online ? "在线" : "离线")}</small> : null}
+                </div>
               </div>
               <div className="admin-model-actions">{item.shared && !admin && <span><T>{"共享"}</T></span>}{item.is_default && <span><T>{"默认"}</T></span>}{item.enabled === false && <span><T>{"已停用"}</T></span>}{admin && !item.read_only && item.source !== "device" && <ContentButton type="button" className="admin-edit" onClick={() => setEditing(item)}><T>{"编辑模型"}</T></ContentButton>}</div>
               <ModelDeploymentControls key={[item.id,item.model_id,item.connection_id,item.enabled].join(":")} item={item} admin={admin} onSaved={load} />
@@ -246,7 +250,6 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
     <>
       <header className="settings-heading">
         <div>
-          <p className="eyebrow">{admin ? "Administration / Models" : "Settings / Models"}</p>
           <h1>{admin ? t("共享模型") : hasAvailableModel ? t("模型") : t("准备你的模型")}</h1>
           <p>{admin ? t("统一配置供所有成员使用的模型。密钥加密保存，不向成员公开。") : t("个人连接仅供自己使用，也可以直接选用管理员提供的共享模型。")}</p>
         </div>
@@ -274,7 +277,10 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
         </Stepper>
         {hasAvailableModel ? <ActionButton label={t("返回模型列表")} variant="ghost" type="button" className="text-button" isDisabled={busy !== ""} onClick={showList} /> : null}
         </div> : null}
-        {hasAvailableModel && step === "list" && !onReturn && <div className="model-ready"><div><strong><T>{"可以开始任务了"}</T></strong><p><T>{"配置已保存；实际调用将在任务运行时确认。"}</T></p></div><Link className="primary-button" href={returnTo}><T>{"返回工作区"}</T><ArrowRight size={16} /></Link></div>}
+        {hasAvailableModel && step === "list" && !onReturn && <div className="model-ready">
+          <p><T>{"配置已保存；实际调用将在任务运行时确认。"}</T></p>
+          <Link href={returnTo}><T>{"返回工作区"}</T><ArrowRight size={15} aria-hidden /></Link>
+        </div>}
       </>}
       {loading && !error && <LoadingStatus className="field-help" label={t("正在加载模型配置…")} />}
       <section className={admin ? "settings-grid" : "settings-grid model-setup-grid"}>

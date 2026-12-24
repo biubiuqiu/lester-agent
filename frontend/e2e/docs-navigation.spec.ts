@@ -176,3 +176,17 @@ test("compact chapter navigation returns focus on Escape and reselecting the cur
   expect(observed.apiCalls).toEqual([]);
   expect(observed.errors).toEqual([]);
 });
+
+test("the page contents follow reading position without changing the URL", async ({ page }) => {
+  await page.setViewportSize({ width: 1380, height: 710 });
+  await page.goto("/docs/models");
+  const links = page.locator(".site-docs-toc nav a");
+  await expect(links.first()).toHaveAttribute("aria-current", "location");
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(links.last()).toHaveAttribute("aria-current", "location");
+  await expect(links.first()).not.toHaveAttribute("aria-current", "location");
+  await expect(page).toHaveURL(`${origin}/docs/models`);
+  await links.first().click();
+  await expect(links.first()).toHaveAttribute("aria-current", "location");
+  await expect(page).toHaveURL(`${origin}/docs/models#connection`);
+});

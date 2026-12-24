@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type R
 import { ChatComposer, ChatComposerDrawer } from "@astryxdesign/core/Chat";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, History, Paperclip, Plus, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Plus, X } from "lucide-react";
 import { ProductGlyph } from "./product-glyph";
 import { useT } from "./i18n";
 import { usePopover } from "@astryxdesign/core/Popover";
@@ -236,7 +236,7 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
     {pickerLayer.render(open && <div className="context-picker mention-picker">
       {kind === "menu" ? <div className="mention-actions" role="group" aria-label={t("添加内容")}>
         {actions.map((action, i) => {
-          const Icon = action === "upload" ? Paperclip : action === "conversation" ? History : Sparkles;
+          const glyph = action === "upload" ? "document" : action;
           const label = action === "upload" ? t("上传文件") : t(kindLabels[action]);
           return <ContentButton key={action} type="button" aria-label={label} className="mention-action"
             data-active={i === index} onPointerEnter={() => setIndex(i)} onFocus={() => setIndex(i)}
@@ -248,7 +248,7 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
               } else if (event.key === "Escape") pickerKey(event);
             }}
             onClick={() => activate(action)}>
-            <Icon size={16} aria-hidden="true" /><span>{label}</span>
+            <ProductGlyph kind={glyph} size={20} /><span>{label}</span>
             {action !== "upload" && <ChevronRight size={14} aria-hidden="true" />}
           </ContentButton>;
         })}
@@ -301,7 +301,7 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
       if (open) pickerKey(event);
     }} />}
     footerActions={<SpeechComposer draftKey={draftKey} inputRef={input} onText={onText} disabled={props.disabled} maxLength={props.maxLength}
-      leading={<Button type="button" size="sm" variant="ghost" isIconOnly label={t("添加内容")} icon={<Plus size={18} />} isDisabled={props.disabled}
+      leading={<Button type="button" size="sm" variant="ghost" isIconOnly label={t("添加内容")} className="composer-attach" icon={<Plus size={19} />} isDisabled={props.disabled}
         {...pickerLayer.triggerProps} onClick={() => {
           if (open) { closePicker(); return; }
           mention.current = null; closePreview(); navigate("menu");

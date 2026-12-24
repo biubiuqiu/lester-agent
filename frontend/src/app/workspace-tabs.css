@@ -1,48 +1,68 @@
-/* One user-owned row for documents and tools; never shrink tabs into slivers. */
-.workspace-shell .computer-panel > .computer-panel-header { min-height: var(--workspace-header-height); height: var(--workspace-header-height); padding: 0 8px; gap: 4px; overflow: visible; }
+/* Hallmark · component: Computer tabs · genre: modern-minimal · theme: Graphite */
+/* Keep one quiet row. Active, hovered and unread tabs retain their own cues. */
+.workspace-shell .computer-panel > .computer-panel-header { min-height: var(--workspace-header-height); height: var(--workspace-header-height); padding: 0 8px 0 12px; gap: 4px; overflow: visible; background: var(--lester-color-canvas); }
 .workspace-tab-bar { display: flex; flex: 1; min-width: 0; height: 100%; align-items: center; gap: 4px; }
-.workspace-tabs { display: flex; flex: 0 1 auto; align-items: center; min-width: 0; max-width: 100%; overflow-x: auto; gap: 4px; padding: 6px 2px; scrollbar-width: thin; }
+.workspace-tabs { display: flex; flex: 0 1 auto; align-items: center; min-width: 0; max-width: 100%; overflow-x: auto; gap: 4px; padding: 4px 2px; scrollbar-width: thin; scrollbar-color: var(--lester-color-border-strong) transparent; }
 .workspace-tabs:focus-visible { border-radius: 8px; outline: var(--lester-focus-width) solid var(--lester-color-focus); outline-offset: -2px; }
-.workspace-tab { display: flex; flex: none; align-items: center; gap: 1px; min-width: 92px; max-width: 220px; padding: 0 3px; border: 1px solid transparent; border-radius: 8px; color: var(--lester-color-text-muted); }
-.workspace-tab.active { background: var(--lester-color-surface); color: var(--lester-color-brand-text); border-color: var(--lester-color-border); box-shadow: 0 1px 3px color-mix(in srgb, var(--lester-color-text) 2.35%, transparent); }
+.workspace-tab { display: flex; flex: none; align-items: center; gap: 1px; min-width: min(96px, 100%); max-width: min(220px, 100%); padding: 0 4px; border: 1px solid transparent; border-radius: var(--lester-radius-control); color: var(--lester-color-text-muted); }
+.workspace-tab:not(.active):is(:hover,:focus-within) { background: var(--lester-color-brand-soft); color: var(--lester-color-text); }
+.workspace-tab.active { background: var(--lester-color-surface); color: var(--lester-color-text); border-color: var(--lester-color-border); box-shadow: var(--lester-shadow-control); }
+.computer-panel-header .workspace-tab span { font-weight: inherit; }
+.computer-panel-header .workspace-tab .button-accessible-content { display: contents; }
 .workspace-tab > button { border: 0; background: transparent; color: inherit; cursor: pointer; }
-.workspace-tab > button[role=tab] { display: flex; flex: 1; align-items: center; gap: 7px; min-width: 0; height: 34px; padding: 0 6px; font-size: 12px; text-align: left; }
+.workspace-tab > button[role=tab] { display: flex; flex: 1; align-items: center; gap: var(--lester-space-inline); min-width: 0; height: 34px; padding: 0 var(--lester-space-1-5); font-size: var(--lester-font-size-md); font-weight: var(--lester-font-weight-regular); text-align: start; }
 .workspace-tab.active > button[role=tab] { font-weight: 550; }
 .workspace-tab-icon { display: flex; flex: none; align-items: center; color: var(--lester-color-text-muted); }
-.workspace-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.workspace-tab .file-unread-dot { flex: none; }
-.workspace-tab > .workspace-tab-close { display: grid; place-items: center; flex: none; width: 26px; height: 28px; padding: 0; border-radius: 5px; }
-.workspace-tab > .workspace-tab-close svg { width: 12px; height: 12px; }
-.workspace-tab > .workspace-tab-close:hover { background: var(--lester-color-brand-soft); }
+.computer-panel-header .workspace-tab-name { display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.computer-panel-header .workspace-tab .file-unread-dot { flex: none; width: 6px; height: 6px; margin: 0; background: var(--lester-color-success); box-shadow: none; }
+.workspace-tab > .workspace-tab-close { display: grid; place-items: center; flex: none; width: 26px; height: 26px; padding: 0; border-radius: var(--lester-radius-sm); color: var(--lester-color-text-muted); }
+.workspace-shell .workspace-tab > .workspace-tab-close svg:not(.product-glyph) { width: 14px; height: 14px; }
+.workspace-tab > .workspace-tab-close:hover { background: var(--lester-color-border); color: var(--lester-color-text); }
+.workspace-shell .computer-panel-header .workspace-tab :is(button[role=tab],.workspace-tab-close):focus-visible { outline-offset: -2px; }
 .workspace-shell .computer-panel-header :is(#workspace-tab-add,.workspace-expand-button,.close-files-panel) { display: inline-flex; align-items: center; justify-content: center; width: 30px; min-width: 30px; height: 32px; flex: none; border: 0; border-radius: 7px; padding: 0; background: transparent; color: var(--lester-color-text-muted); cursor: pointer; }
 .workspace-shell .computer-panel-header :is(#workspace-tab-add,.workspace-expand-button,.close-files-panel):hover { background: var(--lester-color-brand-soft); color: var(--lester-color-brand-text); }
+.workspace-shell .computer-panel-header #workspace-tab-add[aria-expanded=true] { background: var(--lester-color-brand-soft); color: var(--lester-color-text); }
+/* The Astryx label wrapper also contains the close/back icon. */
 .workspace-shell .computer-panel-header .close-files-panel span { display: none; }
-.workspace-add-menu { display: flex; flex-direction: column; }
-.workspace-add-menu > button { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 38px; padding: 8px 10px; text-align: left; border: 0; border-radius: 6px; background: transparent; color: var(--lester-color-text-muted); font-size: 12px; cursor: pointer; }
-.workspace-add-menu > button:hover:not(:disabled) { background: var(--lester-color-surface-subtle); color: var(--lester-color-brand-text); }
+.workspace-shell .computer-panel-header .close-files-panel span:has(svg) { display: contents; }
+.workspace-add-menu { display: flex; flex-direction: column; gap: var(--lester-space-0-5); }
+.workspace-add-menu > button[aria-current=true] { color: var(--lester-color-text); }
+.workspace-add-menu > button[aria-current=true] svg:last-child { margin-inline-start: auto; color: var(--lester-color-success); }
+.workspace-add-menu > button { display: flex; justify-content: flex-start; align-items: center; gap: var(--lester-space-2-5); width: 100%; min-height: 38px; padding: var(--lester-space-2) var(--lester-space-2-5); text-align: start; border: 0; border-radius: var(--lester-radius-md); background: transparent; color: var(--lester-color-brand-text); font-size: var(--lester-font-size-md); cursor: pointer; }
+.workspace-add-menu > button:is(:hover,:focus-visible):not(:disabled) { background: var(--lester-color-surface-subtle); color: var(--lester-color-brand-text); }
 .workspace-add-menu > button:disabled { color: var(--lester-color-disabled-text); cursor: default; }
 .workspace-add-menu > button.workspace-reopen { border-top: 1px solid var(--lester-color-border); margin-top: 4px; border-radius: 0 0 6px 6px; }
 .workspace-tab-content { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
 .workspace-tab-content[hidden] { display: none; }
 .workspace-file-browser .file-tree-pane { flex: 1; max-height: none; overflow: hidden; display: flex; flex-direction: column; background: var(--lester-color-surface); }
 .workspace-file-browser .file-tree-scroll { flex: 1; min-height: 0; overflow: auto; }
-.file-browser-heading { display: inline-flex; align-items: center; gap: 7px; padding: 0 6px; color: var(--lester-color-text-muted); }
 .workspace-file-preview > .file-tab-panel { flex: 1; }
-.workspace-tabs-empty { display: flex; flex: 1; min-height: 0; align-items: center; justify-content: center; flex-direction: column; padding: 24px; text-align: center; color: var(--lester-color-text-subtle); }
-.workspace-tabs-empty > svg { margin-bottom: 16px; stroke-width: 1.2; }
-.workspace-tabs-empty strong { color: var(--lester-color-text-muted); font-size: 14px; font-weight: 500; }
-.workspace-tabs-empty p { font-size: 12px; line-height: 1.7; }
-.workspace-tabs-empty button { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--lester-color-border); background: var(--lester-color-surface); border-radius: 8px; color: var(--lester-color-brand-text); padding: 8px 12px; margin-top: 8px; cursor: pointer; font-size: 12px; }
-.terminal-restore-note { padding: 16px 8px; line-height: 1.8; font-size: 12px; color: #aebeb0; }
+.workspace-tabs-empty { background: var(--lester-color-surface); display: flex; flex: 1; min-height: 0; align-items: center; justify-content: center; flex-direction: column; padding: 24px; text-align: center; color: var(--lester-color-text-subtle); }
+.workspace-tabs-empty > svg { margin-bottom: var(--lester-space-3); stroke-width: var(--lester-icon-stroke-width); }
+.workspace-tabs-empty strong { color: var(--lester-color-text); font-size: var(--lester-font-size-base); font-weight: var(--lester-font-weight-semibold); }
+.workspace-tabs-empty p { margin: 4px 0 12px; max-width: 32ch; text-wrap: balance; font-size: var(--lester-font-size-md); line-height: 1.7; }
+.workspace-tabs-empty button { display: inline-flex; align-items: center; gap: var(--lester-space-1-5); border: 1px solid var(--lester-color-border); background: var(--lester-color-surface); border-radius: 8px; color: var(--lester-color-brand-text); padding: 8px 12px; margin-top: 8px; cursor: pointer; font-size: var(--lester-font-size-md); }
+.workspace-tabs-empty button:hover { background: var(--lester-color-surface-subtle); }
+@media (min-width: 1001px) {
+  /* Fill the divider rather than inheriting a toolbar button's short hit area. */
+  .workspace-shell .computer-panel:not(.preview-expanded) .panel-resizer { height: 100%; width: 9px; padding: 0; border-radius: 0; }
+  .workspace-shell .panel-resizer::before { left: 0; }
+  .workspace-shell .panel-resizer svg { width: 12px; background: var(--lester-color-canvas); }
+  .workspace-shell .panel-resizer:is(:hover,:focus-visible,.active) svg { opacity: 1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .workspace-tab { transition: color var(--lester-duration-fast), background-color var(--lester-duration-fast), border-color var(--lester-duration-fast); }
+  .workspace-shell .workspace-tab > .workspace-tab-close { transition: opacity var(--lester-duration-fast), background-color var(--lester-duration-fast); }
+}
 @media (hover: hover) and (pointer: fine) {
   .workspace-tab:not(.active) > .workspace-tab-close { opacity: 0; }
   .workspace-tab:hover > .workspace-tab-close,.workspace-tab:focus-within > .workspace-tab-close { opacity: 1; }
 }
 @media (max-width: 700px) {
-  .workspace-shell .computer-panel > .computer-panel-header { padding: 0 6px; gap: 2px; }
-  .workspace-tab { min-width: 96px; max-width: 180px; }
+  .workspace-shell .computer-panel > .computer-panel-header { padding: 0 var(--lester-space-1-5); gap: 2px; }
+  .workspace-tab { max-width: min(180px, 100%); }
   .workspace-tab > button[role=tab] { height: 40px; }
   .workspace-tab > .workspace-tab-close { width: 32px; height: 36px; }
   .workspace-shell .computer-panel-header :is(#workspace-tab-add,.workspace-expand-button,.close-files-panel) { width: 34px; min-width: 34px; height: 40px; }
-  .workspace-add-menu > button { min-height: 42px; }
+  .workspace-add-menu > button { min-height: 44px; }
 }

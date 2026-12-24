@@ -29,7 +29,7 @@ export function SkillMarketplace() {
 
   return <>
     <header className="settings-heading">
-      <div><p className="eyebrow">Settings / Skills</p><h1><T>{"Skill 广场"}</T></h1><p><T>{"浏览可复用能力，并在具体会话的 Computer 面板中按需安装。"}</T></p></div>
+      <div><h1><T>{"Skill 广场"}</T></h1><p><T>{"浏览可复用能力，并在具体会话的 Computer 面板中按需安装。"}</T></p></div>
 
     </header>
     {error ? <p className="settings-error" role="alert"><T>{"加载失败："}</T>{t(error)} <ActionButton label={t("重试")} isLoading={loading} loadingLabel={t("正在加载 Skill")} isDisabled={loading} variant="ghost" type="button" className="text-button" onClick={() => { setLoading(true); setAttempt(value => value + 1); }} /></p> : null}

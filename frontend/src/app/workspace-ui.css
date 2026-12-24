@@ -18,18 +18,7 @@
 .workspace-shell button:not(:disabled), .workspace-shell summary { cursor: pointer; }
 /* Astryx outlines the rounded field itself, including its search icon. */
 .workspace-shell :is(button, input:where(:not(.astryx-text-input *)), select, summary, a):focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: 3px; }
-.conversation-sidebar { background: var(--workspace-surface); }
-.sidebar-top { padding: var(--lester-space-5) var(--lester-space-4) var(--lester-space-3); }
-.sidebar-brand-row { margin-bottom: 0; }
 .sidebar-top .new-button { min-height: 40px; border-color: var(--lester-color-border); border-radius: var(--lester-radius-control); box-shadow: 0 1px 2px color-mix(in srgb, var(--lester-color-text) 6.275%, transparent); font-size: var(--lester-font-size-base); font-weight: var(--lester-font-weight-medium); }
-.conversation-search { display: flex; align-items: center; gap: var(--lester-space-2); margin: 0 16px 12px; padding: 0 9px; min-height: 36px; border: 1px solid transparent; border-radius: var(--lester-radius-md); color: var(--lester-color-text-muted); }
-.conversation-search:focus-within { background: var(--lester-color-surface); border-color: var(--lester-color-focus); }
-.conversation-search > svg { width: 16px; height: 16px; flex-shrink: 0; }
-.conversation-search input { min-width: 0; width: 100%; border: 0; outline: 0!important; background: transparent; font-size: var(--lester-font-size-md); color: var(--lester-color-text); }
-.conversation-search input::placeholder { color: var(--lester-color-text-muted); }
-.conversation-search button { display: flex; align-items: center; justify-content: center; width: 26px; height: 26px; flex-shrink: 0; border: 0; border-radius: 5px; background: transparent; }
-.conversation-search button svg { width: 14px; height: 14px; }
-.conversation-list { padding: 0 var(--lester-space-2-5) var(--lester-space-3); }
 .conversation-item { padding: 11px var(--lester-space-3); gap: var(--lester-space-2); margin-bottom: 3px; border-radius: var(--lester-radius-control); }
 .conversation-item:hover { background: var(--lester-color-surface-subtle); }
 .conversation-item.active { background: var(--lester-color-brand-soft); }

@@ -74,6 +74,7 @@ export function AccountSecurity({ profile, unsaved, onPasswordSet, onProviderAva
   return <div className="account-security">
     <section className="settings-card profile-card">
       <header><span className="card-icon"><ProductGlyph kind="connections" size={28} /></span><div><h2><T>{"登录方式"}</T></h2><p><T>{"将 Google 或 GitHub 绑定到当前账号，使用任一已绑定方式登录。"}</T></p></div></header>
+      <p className="profile-help"><T>{"绑定第三方登录不会更改账号邮箱、已有项目或文件。"}</T></p>
       {options ? <div className="identity-list">{(["google", "github"] as const).map(provider => {
         const identity = identities.find(item => item.provider === provider);
         const configured = options.providers.includes(provider);

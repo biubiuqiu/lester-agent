@@ -3,7 +3,7 @@
 import { usePopover } from "@astryxdesign/core/Popover";
 import { ActionButton, ContentButton } from "@/components/action-button";
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { Plus, RotateCcw, X } from "lucide-react";
+import { Check, Plus, RotateCcw, X } from "lucide-react";
 import { ProductGlyph } from "./product-glyph";
 import { ArtifactIcon } from "./workspace-icons";
 import { useT } from "./i18n";
@@ -35,6 +35,7 @@ export function WorkspaceTabBar({ native, createdAgentId }: { native: boolean; c
   const visibleTabs = workspaceTabs.filter(tab => (!native || (tab.kind !== "terminal" && tab.kind !== "skills")) && (tab.kind !== "agent" || createdAgentId));
   const hasVisibleActive = visibleTabs.some(tab => tab.id === activeWorkspaceTab);
   const activeId = hasVisibleActive ? activeWorkspaceTab : visibleTabs[0]?.id ?? null;
+  const activeKind = visibleTabs.find(tab => tab.id === activeId)?.kind;
   const label = (tab: WorkspaceTab) => tab.kind === "file" ? tab.path.split("/").at(-1) || tab.path : tab.kind === "terminal" ? tab.serial === 1 ? t("终端") : t("终端 {0}", [tab.serial]) : t({ files: "文件", results: "成果", skills: "技能", agent: "智能体" }[tab.kind]);
 
   useEffect(() => {
@@ -100,12 +101,12 @@ export function WorkspaceTabBar({ native, createdAgentId }: { native: boolean; c
       size="sm" isIconOnly label={t("添加工作区标签")} icon={<Plus size={18} />} onClick={toggle} />
     {render(
     <div className="workspace-add-menu" onKeyDown={navigateChoices} role="group" aria-label={t("选择标签内容")}>
-        <ContentButton type="button" disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "files")} onClick={() => add("files")}><ProductGlyph kind="folder" size={16} />{t("文件")}</ContentButton>
+        <ContentButton type="button" aria-current={activeKind === "files" ? "true" : undefined} disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "files")} onClick={() => add("files")}><ProductGlyph kind="folder" size={16} />{t("文件")}{activeKind === "files" ? <Check size={15} aria-hidden="true" /> : null}</ContentButton>
         {!native ? <><ContentButton type="button" disabled={count >= MAX_TERMINAL_TABS || atCapacity} title={count >= MAX_TERMINAL_TABS ? t("最多同时打开 {0} 个终端", [MAX_TERMINAL_TABS]) : undefined} onClick={() => add("terminal")}><ProductGlyph kind="terminal" size={16} />{t("终端")}</ContentButton>
-          <ContentButton type="button" disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "skills")} onClick={() => add("skills")}><ProductGlyph kind="skill" size={16} />{t("技能")}</ContentButton>
+          <ContentButton type="button" aria-current={activeKind === "skills" ? "true" : undefined} disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "skills")} onClick={() => add("skills")}><ProductGlyph kind="skill" size={16} />{t("技能")}{activeKind === "skills" ? <Check size={15} aria-hidden="true" /> : null}</ContentButton>
         </> : null}
-        {createdAgentId ? <ContentButton type="button" disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "agent")} onClick={() => add("agent")}><ProductGlyph kind="agent" size={16} />{t("智能体")}</ContentButton> : null}
-        {canReopenClosed ? <ContentButton type="button" className="workspace-reopen" onClick={() => { reopenClosed(); hide(); }}><RotateCcw />{t("重新打开刚关闭的标签")}</ContentButton> : null}
+        {createdAgentId ? <ContentButton type="button" aria-current={activeKind === "agent" ? "true" : undefined} disabled={atCapacity && !workspaceTabs.some(tab => tab.kind === "agent")} onClick={() => add("agent")}><ProductGlyph kind="agent" size={16} />{t("智能体")}{activeKind === "agent" ? <Check size={15} aria-hidden="true" /> : null}</ContentButton> : null}
+        {canReopenClosed ? <ContentButton type="button" className="workspace-reopen" onClick={() => { reopenClosed(); hide(); }}><RotateCcw size={16} aria-hidden="true" />{t("重新打开刚关闭的标签")}</ContentButton> : null}
       </div>, { placement: "below", alignment: "end", style: { width: 210 } })}
   </div>;
 }

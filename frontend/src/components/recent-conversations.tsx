@@ -75,10 +75,10 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
     <SideNavItem ref={trigger} label={t("最近会话")} aria-label={t("最近会话")} icon={<History size={17} />}
       onClick={() => { setView("recent"); setOpen(true); }}
       endContent={attention > 0 ? <small className="rail-attention-count" aria-label={t("{0} 个任务需要处理", [attention])}>{attention > 99 ? "99+" : attention}</small> : undefined} />
-    {open ? createPortal(<Dialog ref={dialog} isOpen purpose="form" width={680} maxHeight="90dvh"
+    {open ? createPortal(<Dialog ref={dialog} isOpen purpose="form" padding={0} width={680} maxHeight="90dvh"
       className={`cloud-tasks-dialog ${taskOpen ? "" : "recent-conversations-dialog"}`} aria-label={t(taskOpen ? "任务状态" : "最近会话")}
       onOpenChange={next => { if (!next) close(); }}>
-      <header>{taskOpen ? <ContentButton type="button" className="recent-conversations-back" onClick={() => setView("recent")} aria-label={t("返回最近会话")}><ArrowLeft size={18} /></ContentButton> : null}<div><h2>{t(taskOpen ? "任务状态" : "最近会话")}</h2>{taskOpen ? <p>{t("每个会话的最近任务")}</p> : null}</div>{taskOpen ? <ContentButton type="button" onClick={refresh} aria-label={t("刷新任务")} disabled={loading || more} isLoading={refreshing && !!current} loadingLabel={t("正在加载…")}><RefreshCw size={17} /></ContentButton> : <ContentButton type="button" className="recent-task-status" onClick={() => setView("tasks")} aria-label={t("查看任务状态")}><Activity size={15} /><span>{t("任务状态")}</span></ContentButton>}<ContentButton type="button" onClick={close} aria-label={t("关闭会话面板")}><X size={19} /></ContentButton></header>
+      <header className="cloud-task-header">{taskOpen ? <ContentButton type="button" className="recent-conversations-back" onClick={() => setView("recent")} aria-label={t("返回最近会话")}><ArrowLeft size={18} /></ContentButton> : null}<div><h2>{t(taskOpen ? "任务状态" : "最近会话")}</h2>{taskOpen ? <p>{t("每个会话的最近任务")}</p> : null}</div>{taskOpen ? <ContentButton type="button" onClick={refresh} aria-label={t("刷新任务")} disabled={loading || more} isLoading={refreshing && !!current} loadingLabel={t("正在加载…")}><RefreshCw size={17} /></ContentButton> : <ContentButton type="button" className="recent-task-status" onClick={() => setView("tasks")} aria-label={t("查看任务状态")}><Activity size={15} /><span>{t("任务状态")}</span></ContentButton>}<ContentButton type="button" onClick={close} aria-label={t("关闭会话面板")}><X size={19} /></ContentButton></header>
       <RecentListActivity mode={taskOpen ? "hidden" : "visible"}>
         <RecentConversationList conversations={conversations} projects={projects} currentId={currentId} unread={unread} onOpen={id => { close(); onOpen(id); }} />
       </RecentListActivity>
@@ -98,7 +98,7 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
         {error === "more" ? <p role="alert">{t("任务列表暂不可用")} <ContentButton type="button" onClick={() => void loadMore()}>{t("重试")}</ContentButton></p> : null}
         {current?.next_cursor && !error ? <ContentButton type="button" className="cloud-task-more" disabled={loading || more} isLoading={more} loadingLabel={t("正在加载…")} onClick={() => void loadMore()}>{t("加载更多")}</ContentButton> : null}
       </div>
-      <footer><span>{t("查看任务不会启动执行；需要确认时请打开会话。")}</span><Link href="/app/settings/automations">{t("管理自动任务")}</Link></footer>
+      <footer className="cloud-task-footer"><span>{t("查看任务不会启动执行；需要确认时请打开会话。")}</span><Link href="/app/settings/automations">{t("管理自动任务")}</Link></footer>
       </>}
     </Dialog>, document.body) : null}
   </>;

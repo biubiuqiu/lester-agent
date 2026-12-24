@@ -1,22 +1,69 @@
-.terminal-shell { display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden; background: #151a16; color: #dce6dd; }
-.terminal-toolbar { display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 4px; border-bottom: 1px solid #303931; padding: 6px 8px; }
-.terminal-toolbar button, .terminal-keybar button { border: 1px solid #39463c; border-radius: 5px; padding: 4px 7px; background: #202a22; color: #dce6dd; font-size: 11px; cursor: pointer; }
-.terminal-toolbar button:hover, .terminal-keybar button:hover { background: #303f34; }
-.terminal-toolbar button:focus-visible, .terminal-keybar button:focus-visible { outline: 2px solid #a3c3a6; outline-offset: 2px; }
+/* Hallmark · component: terminal controls · genre: modern-minimal · theme: Graphite */
+/* Match the Shell's dark canvas. Only keys that send input look like keycaps. */
+:root {
+  --lester-terminal-surface: #151a16;
+  --lester-terminal-ink: #dce6dd;
+  --lester-terminal-muted: #aebeb0;
+  --lester-terminal-key: #202a22;
+  --lester-terminal-line: #303931;
+  --lester-terminal-hover: #303f34;
+  --lester-terminal-focus: #a3c3a6;
+  --lester-terminal-error: #e69891;
+}
+.terminal-shell {
+  display: flex; flex: 1; min-width: 0; min-height: 0; flex-direction: column; overflow: hidden;
+  background: var(--lester-terminal-surface); color: var(--lester-terminal-ink);
+}
+.terminal-toolbar {
+  display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: var(--lester-space-1);
+  border-bottom: 1px solid var(--lester-terminal-line); padding: var(--lester-space-1-5) var(--lester-space-2) var(--lester-space-1-5) var(--lester-space-4);
+}
+.terminal-toolbar button, .terminal-keybar button {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--lester-space-1-5);
+  min-width: var(--lester-control-size); height: var(--lester-control-size);
+  border: 0; border-radius: var(--lester-radius-md); padding: 0 8px;
+  background: transparent; color: var(--lester-terminal-ink); font-size: var(--lester-font-size-sm); cursor: pointer;
+}
+.terminal-toolbar .terminal-reconnect {
+  padding-inline: var(--lester-space-3); background: var(--lester-terminal-ink); color: var(--lester-terminal-surface);
+}
+.terminal-toolbar button[aria-expanded=true], .terminal-toolbar button:enabled:hover, .terminal-keybar button:enabled:hover {
+  background: var(--lester-terminal-hover); color: var(--lester-terminal-ink);
+}
+.terminal-toolbar .terminal-reconnect:enabled:hover { background: var(--lester-terminal-focus); color: var(--lester-terminal-surface); }
+.terminal-toolbar button:focus-visible, .terminal-keybar button:focus-visible { outline: 2px solid var(--lester-terminal-focus); outline-offset: 1px; }
 .terminal-toolbar button:disabled, .terminal-keybar button:disabled { opacity: .45; cursor: default; }
-.terminal-connection { display: flex; flex: 1; align-items: center; gap: 6px; font-size: 11px; }
-.terminal-connection:not(.connecting)::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #aeb5ad; }
-.terminal-connection.connected::before { background: #88bb8d; }
-.terminal-connection.error::before { background: #e69891; }
-.terminal-shell .terminal { flex: 1; min-height: 0; height: auto; padding: 10px 8px; overflow: hidden; }
+.terminal-connection { display: flex; flex: 1; align-items: center; gap: 8px; font-size: var(--lester-font-size-sm); color: var(--lester-terminal-muted); }
+.terminal-connection:not(.connecting)::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.terminal-connection.connected::before { background: var(--lester-terminal-focus); }
+.terminal-connection.error::before { background: var(--lester-terminal-error); }
+.terminal-shell .terminal { flex: 1; min-height: 0; height: auto; padding: 12px; background: var(--lester-terminal-surface); overflow: hidden; }
 .terminal-shell .xterm { height: 100%; }
-.terminal-notice { flex: 0 0 auto; margin: 0; border-top: 1px solid #303931; padding: 8px; color: #bed0c0; font-size: 11px; line-height: 1.5; }
-.terminal-keybar button { display: inline-flex; align-items: center; justify-content: center; }
-.terminal-keybar svg { flex: none; }
-.terminal-keybar { display: none; flex: 0 0 auto; flex-wrap: wrap; justify-content: space-between; gap: 5px; border-top: 1px solid #303931; padding: 8px; }
+.terminal-restore-note {
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: var(--lester-space-4);
+  min-height: 100%; margin: 0 auto; max-width: 32ch; text-align: center; text-wrap: balance;
+  font-size: var(--lester-font-size-md); line-height: var(--lester-line-height-body); color: var(--lester-terminal-muted);
+}
+.terminal-notice {
+  flex: 0 0 auto; max-height: 30%; overflow: auto; margin: 0; border-top: 1px solid var(--lester-terminal-line);
+  padding: var(--lester-space-2-5) var(--lester-space-4); color: var(--lester-terminal-ink); font-size: var(--lester-font-size-sm); line-height: var(--lester-line-height-body);
+}
+.terminal-keybar {
+  display: none; flex: 0 0 auto; grid-template-columns: repeat(4, minmax(0, 1fr)) repeat(2, minmax(0, 1.25fr));
+  gap: 4px; border-top: 1px solid var(--lester-terminal-line); padding: 8px;
+}
+.terminal-keybar button { min-width: 0; height: 42px; background: var(--lester-terminal-key); padding: 0 2px; }
+.terminal-toolbar svg, .terminal-keybar svg { flex: none; }
+@container (max-width: 520px) {
+  .terminal-toolbar .terminal-action-name { display: none; }
+  .terminal-toolbar { gap: 2px; padding-inline: 12px 4px; }
+}
 @media (max-width: 800px), (pointer: coarse) {
-  .terminal-keybar { display: flex; }
-  .terminal-keybar button { min-width: 38px; min-height: 38px; }
-  .terminal-toolbar button { min-height: 32px; }
+  .terminal-keybar { display: grid; }
+  .terminal-toolbar button { min-width: var(--lester-control-size-touch); height: var(--lester-control-size-touch); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .terminal-keybar button { transition: background-color var(--lester-duration-fast), transform var(--lester-duration-fast); }
+  .terminal-keybar button:enabled:active { transform: translateY(1px); }
 }
 .terminal-shell .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }

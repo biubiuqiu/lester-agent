@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import { FileInput } from "@astryxdesign/core/FileInput";
 import { DraftSendButton } from "./chat-draft-input";
 
@@ -121,13 +122,16 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
   }
 
   return <div className="new-chat-home"><div className="chat-landing-content">
+    <div className="welcome-computer" aria-hidden="true">
+      <Image src="/home/computer.webp" width={1254} height={1254} alt="" unoptimized />
+    </div>
     <form className="composer new-chat-composer" onSubmit={submit} aria-label={t("开始新对话")} aria-busy={busy}>
       <span role="status" className="visually-hidden">{busy ? t("正在创建会话并发送消息…") : null}</span>
       <div className="compose-box">
         {missing.length ? <p className="draft-attachment-notice" role="status"><T>{"请重新选择刷新前的附件："}</T>{missing.join("、")}<ActionButton label={t("知道了")} variant="ghost" type="button" onClick={() => { setMissing([]); updateView(storageKey, { missingFiles: [] }); }} /></p> : null}
         {attachmentNotice ? <p className="attachment-notice" role="status">{attachmentNotice}</p> : null}
         <ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={busy} onRemove={index => { changeFiles(files.filter((_, i) => i !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} inputRef={messageInput} references={contexts} onReferences={setContexts} autoFocus aria-label={t("消息输入框")} placeholder={t("有什么想交给 {0}？", [selectedAgent?.builtin ? t(selectedAgent.name) : selectedAgent?.name || "Lester"])} value={text} disabled={busy} onText={(value) => { setError(""); setText(value); updateView(storageKey, { text: value }); }} onFiles={addFiles} onUpload={() => input.current?.click()} menuTools={<><AgentPicker agents={agents} selected={agentSlug} disabled={busy} onSelect={value => { setAgentSlug(value); updateView(storageKey, { agentSlug: value }); }} />
-          <DropdownMenu placement="below" button={{ label: t("试试一个任务"), icon: <Lightbulb size={16} />, isIconOnly: true, variant: "ghost", size: "sm", isDisabled: busy }}
+          <DropdownMenu placement="below" button={{ label: t("试试一个任务"), children: t("试试一个任务"), className: "composer-examples", icon: <Lightbulb size={15} />, variant: "ghost", size: "sm", isDisabled: busy }}
             items={examples} />
         </>} sendButton={<DraftSendButton aria-label={t("发送消息")}
           pending={busy}

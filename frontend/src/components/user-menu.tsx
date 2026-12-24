@@ -7,7 +7,7 @@ import { DropdownMenu, DropdownMenuItem, DropdownMenuDivider } from "@astryxdesi
 
 import { useState, useRef } from "react";
 import dynamic from "next/dynamic";
-import { LogOut, MoreHorizontal, ShieldCheck, Settings } from "lucide-react";
+import { ChevronUp, LogOut, ShieldCheck, Settings } from "lucide-react";
 import { ProductGlyph } from "./product-glyph";
 import { useRouter } from "next/navigation";
 import { api, UserProfile } from "@/lib/api";
@@ -22,7 +22,6 @@ const SettingsDialog = dynamic(() => import("./account-settings-dialog").then(m 
 const menuItems = [
   { label: "Agent 管理", path: "/app/agents", kind: "agent" },
   { label: "上下文库", path: "/app/contexts", kind: "context" },
-  { label: "帮助文档", path: "/docs", kind: "onboarding" },
 ] as const;
 
 export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; onSettingsClose?: () => void }) {
@@ -61,23 +60,25 @@ export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; 
     <DropdownMenu placement="above" alignment="start" menuWidth={272} aria-label={t("账户与设置")}
       header={<div className="user-account-header">
         <header><UserAvatar displayName={name} avatarKey={user?.avatar_key} avatarURL={user?.avatar_url} />
-          <span><strong>{name}</strong><small>{user?.email || t("正在加载账户…")}</small></span></header>
+          <span className="user-account-copy"><strong>{name}</strong><small>{user?.email || t("正在加载账户…")}</small></span></header>
 
       </div>}
       footer={error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} /> : undefined}
       renderTrigger={trigger => <ContentButton {...trigger} type="button" className="user-menu-trigger">
         <UserAvatar displayName={name} avatarKey={user?.avatar_key} avatarURL={user?.avatar_url} />
-        <span><strong>{name}</strong><small>{user?.email || t("个人账户")}</small></span><MoreHorizontal />
+        <span className="user-account-copy"><strong>{name}</strong><small>{user?.email || t("个人账户")}</small></span><ChevronUp className="user-menu-chevron" aria-hidden />
       </ContentButton>}>
-      {guide && <DropdownMenuItem label={t("新手引导")} icon={<ProductGlyph kind="onboarding" size={19} />} onClick={guide.open} />}
-      {user?.role === "admin" && <DropdownMenuItem label={t("管理后台")} icon={<ShieldCheck size={19} />} onClick={() => navigate("/admin/users")} />}
       <DropdownMenuItem label={t("设置")} icon={<Settings size={19} />} onClick={() => {
         // A modal can cover the microphone controls without changing the route.
         if (speech?.view.phase === "permission" || speech?.view.phase === "recording") speech.cancel();
         setSettingsReturn(workspaceReturnPath(window.location.pathname + window.location.search));
       }} />
+      {user?.role === "admin" && <DropdownMenuItem label={t("管理后台")} icon={<ShieldCheck size={19} />} onClick={() => navigate("/admin/users")} />}
       {menuItems.map(item => <DropdownMenuItem key={item.path} label={t(item.label)} icon={<ProductGlyph kind={item.kind} size={19} />}
         onClick={() => navigate(item.path)} />)}
+      <DropdownMenuDivider />
+      {guide && <DropdownMenuItem label={t("新手引导")} icon={<ProductGlyph kind="onboarding" size={19} />} onClick={guide.open} />}
+      <DropdownMenuItem label={t("帮助文档")} icon={<ProductGlyph kind="document" size={19} />} onClick={() => navigate("/docs")} />
       <DropdownMenuDivider />
       <DropdownMenuItem className="user-menu-logout" label={t(loggingOut ? "正在退出…" : "退出登录")} variant="destructive"
         icon={<LogOut size={19} />} isDisabled={loggingOut} hasCloseOnSelect={false} onClick={() => void logout()} />

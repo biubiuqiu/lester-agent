@@ -17,7 +17,7 @@
 .model-ready { margin: 0 0 24px; }
 .model-setup-grid { grid-template-columns: minmax(0, 1fr); }
 .model-setup-form { min-width: 0; }
-.model-setup-grid .model-setup-form { max-width: 680px; }
+.model-setup-grid .model-setup-form { width: 100%; }
 .model-setup-form footer { display: flex; justify-content: flex-end; }
 .model-setup-steps { flex: 1; min-width: 0; margin-block-end: 24px; }
 .model-setup-navigation { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -76,7 +76,7 @@
 .login-card form > .astryx-button { min-height: 44px; }
 .login-password-control { position: relative; }
 .login-password-control input { padding-inline-end: 44px; }
-.login-password-control > .astryx-button {
+.login-password-control > .astryx-button[aria-pressed] {
   position: absolute;
   inset-inline-end: 2px;
   inset-block-end: 2px;

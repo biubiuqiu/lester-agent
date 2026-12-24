@@ -16,7 +16,6 @@ import { T, useT } from "@/components/i18n";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import {
-  ChevronDown,
   ChevronRight,
   Code2,
   Eye,
@@ -139,10 +138,10 @@ export function FileExplorer({ conversationId, view = "preview", filePath, activ
   return <div className={`file-explorer ${view === "browser" ? "workspace-file-browser" : "workspace-file-preview preview-focused"}`}>
     {view === "browser" ? <section className="file-tree-pane" aria-label={t("会话文件资源管理器")}>
       <header className="file-explorer-toolbar">
-        <span className="file-browser-heading"><ProductGlyph kind="folder" size={17} /><strong><T>{"目录"}</T></strong></span>
+        <strong className="file-browser-heading"><T>{"目录"}</T></strong>
         {changes.length || limited ? <>
           <ActionButton {...triggerProps} ref={triggerRef} label={t("查看文件变化")} className="file-browser-changes-trigger" variant="ghost" size="sm" type="button" onClick={toggle}>
-            {t("变化")}{changes.length ? ` · ${changes.length}` : ""}
+            {t("变化")}{changes.length ? <span className="file-change-count">{changes.length}</span> : null}
           </ActionButton>
           {renderChanges(<div className="file-changes-popover">
             <strong>{t("文件变化")}</strong>
@@ -197,12 +196,15 @@ function FileTreeItems({
   const state = directories[directoryPath];
   if (!state || state.loading) return <div className="file-tree-status" role="status" style={{ paddingInlineStart: 12 + depth * 14 }}><ActivityMark size={14} /><T>{"正在读取…"}</T></div>;
   if (state.error) return <div className="file-tree-status error" role="alert" style={{ paddingLeft: 12 + depth * 14 }}>{t(state.error)}</div>;
-  if (state.entries.length === 0) return <div className="file-tree-status" style={{ paddingLeft: 12 + depth * 14 }}><T>{"空目录"}</T></div>;
+  if (state.entries.length === 0) return depth === 0
+    ? <div className="file-tree-status file-directory-empty"><ProductGlyph kind="folder" size={40} open /><T>{"空目录"}</T></div>
+    : <div className="file-tree-status" style={{ paddingInlineStart: 12 + depth * 14 }}><T>{"空目录"}</T></div>;
 
   return state.entries.map((entry) => {
     const path = normalizePath(entry.path);
     const open = entry.is_dir && expanded.has(path);
     return <div className="file-tree-node" key={path}>
+      {open ? <span className="file-tree-guide" style={{ insetInlineStart: 15 + depth * 14 }} aria-hidden="true" /> : null}
       <ContentButton
         type="button"
         role="treeitem"
@@ -212,12 +214,12 @@ function FileTreeItems({
         aria-expanded={entry.is_dir ? open : undefined}
         aria-selected={!entry.is_dir && selectedPath === path}
         className={`file-tree-row ${selectedPath === path ? "selected" : ""}`}
-        style={{ paddingLeft: 8 + depth * 14 }}
+        style={{ paddingInlineStart: 8 + depth * 14 }}
         title={`${path}${entry.is_dir ? "" : ` · ${formatBytes(entry.size)}`}`}
         onClick={() => entry.is_dir ? onToggle(path) : onSelect({ ...entry, path })}
       >
-        <span className="file-tree-chevron">{entry.is_dir ? open ? <ChevronDown /> : <ChevronRight /> : null}</span>
-        <FileGlyph file={entry} open={open} />
+        <span className="file-tree-chevron">{entry.is_dir ? <ChevronRight aria-hidden="true" /> : null}</span>
+        <FileGlyph file={entry} open={open} size={18} />
         <span className="file-tree-name">{entry.name}</span>
         {!entry.is_dir ? <small>{formatBytes(entry.size)}</small> : null}
       </ContentButton>

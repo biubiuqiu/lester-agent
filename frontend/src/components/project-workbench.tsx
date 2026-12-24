@@ -126,7 +126,7 @@ export function ProjectWorkbench({ project, conversations, user, unread, onOpen 
   return <div className="project-workbench" ref={surface} onScroll={event => { snapshot.current = { ...snapshot.current, scroll: event.currentTarget.scrollTop }; saveProjectView(storageKey, snapshot.current); }}>
     <div className="project-workbench-content">
       <header className="project-workbench-heading">
-        <div><p className="project-eyebrow"><ProjectIcon size={14} personal={project.is_default} />{t("项目工作台")}</p><h1>{project.name}</h1></div>
+        <div className="project-title"><ProjectIcon size={28} personal={project.is_default} /><h1>{project.name}</h1></div>
         <div className="project-heading-actions"><ActionButton label={t("项目规则")} variant="ghost" icon={<SlidersHorizontal size={17} />} isIconOnly type="button" className="project-rules-button" onClick={() => setRules(true)} tooltip={t("项目规则")} /><Link className="project-primary" href={`/app/p/${project.id}`}><Plus size={16} />{t("新任务")}</Link></div>
       </header>
       <div className="project-workbench-navigation"><TabList value={tab} onChange={value => changeTab(value === "conversations" ? "conversations" : "results")} role="tablist" aria-label={t("项目内容")}>
@@ -143,8 +143,13 @@ export function ProjectWorkbench({ project, conversations, user, unread, onOpen 
           {!current && !error ? <p className="project-workbench-status"><LoadingStatus label={t("正在加载…")} /></p> : null}
           {current?.deliverables.length === 0 && !error ? <div className="project-workbench-empty"><ArtifactIcon size={27} /><h2>{t(search.trim() || kind ? "没有匹配的成果" : "项目的成果，从这里积累")}</h2><p>{t(search.trim() || kind ? "试试其他关键词或成果类型。" : "在项目会话中生成并登记网页或文档后，会出现在这里。其他文件可在来源会话中查看。")}</p><Link href={`/app/p/${project.id}`}>{t("开始新任务")}<ArrowUpRight size={14} /></Link></div> : null}
           <div className="project-result-grid">{current?.deliverables.map(item => <article className="project-result-card" key={item.id}>
-            <div className={`project-result-icon ${item.kind}`}><ProductGlyph kind={item.kind === "html" ? "web" : "document"} size={21} /></div>
-            <div className="project-result-copy"><h2>{item.title}</h2><p className="project-result-path" title={item.entry_path}>{item.entry_path}</p>{item.summary ? <p className="project-result-summary">{item.summary}</p> : null}</div>
+            <div className="project-result-copy">
+              <header>
+                <ProductGlyph kind={item.kind === "html" ? "web" : "document"} size={32} />
+                <div><h2>{item.title}</h2><p className="project-result-path" title={item.entry_path}>{item.entry_path}</p></div>
+              </header>
+              {item.summary ? <p className="project-result-summary">{item.summary}</p> : null}
+            </div>
             <div className="project-result-meta"><span>{t(item.kind === "html" ? "网页" : "文档")}</span><span>{t("待验收")}</span>{item.run_status === "running" || item.run_status === "cancelling" ? <span>{t("来源任务仍在运行")}</span> : item.run_status === "failed" || item.run_status === "cancelled" ? <span>{t("来源任务未正常完成")}</span> : null}</div>
             <div className="project-result-source"><Link href={`/app/c/${item.conversation_id}`} aria-label={t("来源会话：{0}", [item.conversation_title])} title={item.conversation_title}><ConversationIcon size={12} />{item.conversation_title}</Link><time dateTime={item.updated_at} title={t("成果登记更新于 {0}", [stamp(item.updated_at)])}>{stamp(item.updated_at)}</time></div>
             <footer><ActionButton label={t("预览")} isLoading={opening?.id === item.id && !opening.modify} loadingLabel={t("正在打开…")} variant="ghost" type="button" className="project-result-preview" isDisabled={Boolean(opening)} onClick={() => void openResult(item, false)} aria-label={t("预览项目成果 {0}", [item.title])} /><ActionButton label={t("继续修改")} isLoading={opening?.id === item.id && opening.modify} loadingLabel={t("正在打开…")} variant="ghost" icon={<ArrowUpRight size={13} />} type="button" isDisabled={Boolean(opening)} onClick={() => void openResult(item, true)} aria-label={t("继续修改项目成果 {0}", [item.title])} /></footer>

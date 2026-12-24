@@ -49,7 +49,7 @@
 .workspace-shell .session-chat :is(.composer, .question-dock) { max-width: var(--session-column-width); margin-inline: auto; }
 .workspace-shell .session-chat .chat-message { margin: 0; padding: 0; }
 .workspace-shell .new-chat-home { background: var(--color-background-surface); }
-.chat-landing-content { width: min(680px, 100%); min-width: 0; margin: auto; }
+.chat-landing-content { width: min(704px, 100%); min-width: 0; margin: auto; }
 :where(.chat-landing-content a) { color: inherit; text-decoration: none; }
 .workspace-shell .chat-landing-content .compose-box { padding: 0; overflow: visible; }
 .chat-landing-content .astryx-chat-composer-input { min-height: 50px; }
@@ -126,7 +126,7 @@
 .session-chat .astryx-chat-message-bubble[data-sender="user"] {
   padding-block: var(--lester-space-2);
   border-radius: var(--lester-radius-panel);
-  background: var(--lester-color-surface-subtle);
+  background: color-mix(in srgb, var(--lester-color-surface-subtle) 78%, var(--lester-color-surface));
 }
 .session-chat .astryx-markdown { color: var(--lester-color-text); }
 .session-chat .astryx-markdown :is(.astryx-markdown-paragraph, .astryx-markdown-list) {
@@ -170,7 +170,7 @@
 /* Keep the surface still while typing. Toolbar buttons retain their own focus rings. */
 .astryx-chat-composer > div:has(.astryx-chat-composer-input [contenteditable]) {
   outline: none;
-  box-shadow: var(--shadow-low);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent), var(--lester-shadow-composer);
 }
 /* Astryx renders the hint separately from the editable text. */
 .astryx-chat-composer-input > div[aria-hidden="true"] {
@@ -216,7 +216,7 @@
   /* Leave room for the selector chevron and a readable model name.
      Let very narrow screens wrap instead of hiding the permission state. */
   .workspace-shell .new-chat-composer .astryx-chat-composer .compose-actions .composer-model-picker {
-    min-inline-size: min(118px, 100%);
+    min-inline-size: min(94px, 100%);
   }
 }
 @media (max-width: 365px) {
@@ -268,4 +268,121 @@
 @media (prefers-reduced-motion: no-preference) {
   .session-first-output { animation: session-wait 1.6s ease-in-out infinite; }
   @keyframes session-wait { 50% { opacity: .4; } }
+}
+
+/* Bring the cloud computer into the empty workspace. No heading competes with the draft. */
+.welcome-computer {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(96px, 16dvh, 148px);
+  margin: 0 auto var(--lester-space-6);
+  isolation: isolate;
+  pointer-events: none;
+}
+.welcome-computer::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  width: min(100%, 480px);
+  height: 140%;
+  background: url("/home/sky.webp") center 74% / cover;
+  mask-image: radial-gradient(ellipse closest-side, var(--ink) 5%, transparent 100%);
+  opacity: .38;
+}
+.welcome-computer img {
+  width: auto;
+  height: inherit;
+  filter: drop-shadow(0 12px 10px color-mix(in srgb, var(--lester-glyph-machine-shade) 14%, transparent));
+}
+.workspace-shell .new-chat-home .chat-landing-content { padding-bottom: min(9dvh, 88px); }
+.workspace-shell .new-chat-composer .astryx-chat-composer-input { min-height: 60px; }
+.new-chat-composer .astryx-chat-composer > div > div:has(.composer-examples) > div:has(> .composer-examples) {
+  width: 100%;
+  justify-content: space-between;
+}
+.new-chat-composer .composer-examples {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-size: var(--lester-font-size-sm);
+  font-weight: var(--lester-font-weight-regular);
+}
+.workspace-shell .composer-attach {
+  background: var(--lester-color-surface-subtle);
+  border-radius: var(--lester-radius-pill);
+  color: var(--lester-color-brand-text);
+}
+.workspace-shell .composer-attach:is(:hover, [aria-expanded="true"]) { background: var(--lester-color-brand-soft); }
+.workspace-shell .composer-attach[aria-expanded="true"] svg { transform: rotate(45deg); }
+.workspace-shell .session-toolbar :is(.guide-launcher, .mobile-menu) {
+  border-color: transparent;
+  color: var(--muted);
+  font-weight: var(--lester-font-weight-medium);
+  font-size: var(--lester-font-size-md);
+}
+.workspace-shell .session-toolbar .mobile-menu:hover { background: var(--lester-color-surface-subtle); }
+.workspace-shell .session-heading > [data-type="label"] {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: var(--lester-font-weight-semibold);
+}
+.session-heading > [data-type="supporting"] { color: var(--muted); }
+.session-chat .astryx-markdown-list .astryx-list-item { padding-block: var(--lester-space-0-5); }
+.session-chat .astryx-markdown-list .astryx-list-item > span:first-child { color: var(--muted); }
+.session-chat .astryx-markdown .astryx-markdown-heading:not(:first-child) { margin-block-start: var(--lester-space-5); }
+.session-chat .astryx-markdown .astryx-markdown-heading + .astryx-markdown-list { margin-block-start: var(--lester-space-2); }
+.session-chat .astryx-chat-message-metadata > span:has(time) + span:not(:has(time)) { display: none; }
+.session-chat .astryx-markdown a[href] {
+  color: var(--lester-color-success);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  text-underline-offset: 3px;
+}
+.session-chat .astryx-markdown a[href]:hover { text-decoration-color: currentColor; }
+@media (min-width: 701px) {
+  .workspace-shell .session-toolbar-leading { padding-inline-start: var(--lester-space-2); }
+  .workspace-shell .session-toolbar-actions { padding-inline-end: var(--lester-space-2); }
+  .workspace-shell .session-heading {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--lester-space-3);
+  }
+  .session-heading > [data-type="supporting"] {
+    flex: 0 1 auto;
+    max-width: 44%;
+    padding-inline-start: var(--lester-space-3);
+    border-inline-start: 1px solid var(--line);
+  }
+  .workspace-shell .chat-landing-content .astryx-chat-composer > div { padding: var(--lester-space-4); }
+  .workspace-shell .compose-actions .composer-attach { margin-inline-end: var(--lester-space-1); }
+  /* ChatLayout already supplies a 12px gutter to the composer. */
+  .session-chat :is(.session-chat-content, .conversation-records) {
+    width: min(var(--session-column-width), calc(100% - 2 * var(--lester-space-6)));
+  }
+  .workspace-shell .session-chat :is(.composer, .question-dock) {
+    max-width: min(var(--session-column-width), calc(100% - 2 * (var(--lester-space-6) - var(--spacing-3))));
+  }
+}
+@media (max-width: 700px) {
+  .welcome-computer { height: 104px; margin-bottom: var(--lester-space-4); }
+  .session-chat .conversation-day { padding-block: var(--lester-space-1); }
+}
+@media (max-height: 560px) {
+  .welcome-computer { display: none; }
+  .workspace-shell .new-chat-home .chat-landing-content { padding-bottom: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .welcome-computer { animation: workspace-welcome 520ms var(--lester-ease-enter) backwards; }
+  .welcome-computer img, .composer-attach svg {
+    transition: transform var(--lester-duration-enter) var(--lester-ease-standard);
+  }
+  .chat-landing-content:has([contenteditable]:not(:empty)) .welcome-computer img {
+    transform: translateY(-4px) rotate(-2deg);
+  }
+  .session-toolbar :is(.guide-launcher, .workspace-artifacts-link, .mobile-menu), .composer-attach {
+    transition: background-color var(--lester-duration-fast) ease-out, color var(--lester-duration-fast) ease-out;
+  }
+}
+@keyframes workspace-welcome {
+  from { opacity: 0; transform: translateY(10px); }
 }
