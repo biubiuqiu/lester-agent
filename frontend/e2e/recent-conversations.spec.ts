@@ -190,6 +190,38 @@ test("the sidebar keeps project disclosure separate from navigation and search",
   expect(history.api.mutations).toEqual([]);
 });
 
+test("the sidebar keeps long conversations inset and empty projects compact", async ({ page, history }, info) => {
+  const title = "周末书店活动准备清单和宣传海报的修改建议".repeat(3);
+  history.items[0].title = title;
+  history.projects.push({ ...history.projects[1], id: "empty", name: "旅途见闻", conversation_count: 0 });
+  await page.goto("/app/new");
+  if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
+  const tree = page.getByRole("navigation", { name: "项目与会话" });
+  const empty = tree.getByRole("button", { name: "旅途见闻", exact: true });
+  await expect(empty).toHaveAttribute("aria-expanded", "false");
+  await empty.click();
+  await expect(tree.getByRole("button", { name: "开始第一个会话", exact: true })).toBeVisible();
+  await empty.click();
+
+  const row = tree.getByRole("button", { name: title, exact: true });
+  await expect(row).toHaveAttribute("title", title);
+  const position = () => row.evaluate(button => {
+    const group = button.closest('[role="group"]')!;
+    const project = group.previousElementSibling!;
+    const bounds = button.closest(".astryx-side-nav-item")!.getBoundingClientRect();
+    return { inset: Math.round(bounds.left - project.getBoundingClientRect().left), height: Math.round(bounds.height) };
+  });
+  const initial = await position();
+  expect(initial.inset).toBeGreaterThan(0);
+  if (info.project.name === "desktop") await row.hover();
+  else expect(initial.height).toBeGreaterThanOrEqual(44);
+  const menu = tree.getByRole("button", { name: `会话 ${title} 的操作`, exact: true });
+  await expect(menu).toHaveCSS("pointer-events", "auto");
+  expect(await position()).toEqual(initial);
+  expect(await tree.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
+  expect(history.api.mutations).toEqual([]);
+});
+
 test("project naming keeps the draft on a repeated click and restores keyboard focus on cancel", async ({ page, history }, info) => {
   await page.goto("/app/new");
   if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();

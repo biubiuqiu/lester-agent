@@ -197,7 +197,10 @@ export function ProjectRail({
           {sorted.map(project => {
             const items = conversations.filter(c => c.project_id === project.id).sort((a, b) => Number(b.pinned) - Number(a.pinned) || b.updated_at.localeCompare(a.updated_at));
             if (searching && !items.length && !matchesProject(project)) return null;
-            const opened = !(searching ? searchCollapsed : collapsed)[project.id];
+            // Empty projects need only a heading until opened or found in a search.
+            const opened = searching
+              ? !searchCollapsed[project.id]
+              : !(collapsed[project.id] ?? (items.length === 0));
             const currentIndex = items.findIndex(c => c.id === currentId);
             // Opening an older conversation should not expand all the intervening rows.
             const preview = items.slice(0, 5);
@@ -233,7 +236,7 @@ export function ProjectRail({
                   <ActionButton label={c.pinned ? t("取消会话置顶") : t("置顶会话")} icon={c.pinned ? <PinOff size={16} /> : <Pin size={16} />} variant="ghost" isDisabled={!!busy} onClick={() => void organize(c, { pinned: !c.pinned })} />
                   <label><T>{"移动到项目"}</T><NativeSelect aria-label={t("移动会话 {0}", [c.title])} disabled={!!busy} value={c.project_id} onChange={e => void organize(c, { project_id: e.target.value })}>{sorted.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</NativeSelect></label>
                 </RailActions></span>} />)}
-              {!items.length && <SideNavItem label={t("开始第一个会话")} className="rail-start-conversation" onClick={() => onNew(project.id)} />}
+              {!items.length && <SideNavItem label={t("开始第一个会话")} icon={<Plus size={14} />} className="rail-start-conversation" onClick={() => onNew(project.id)} />}
               {items.length > preview.length && !searching && <ActionButton
                 className="rail-history-toggle" variant="ghost" size="sm" type="button"
                 label={showAll[project.id] ? t("收起历史会话") : t("显示更多会话")}
