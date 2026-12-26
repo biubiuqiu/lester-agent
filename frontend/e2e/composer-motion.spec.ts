@@ -27,6 +27,7 @@ async function home(page: Page) {
 }
 
 test("first send preserves the draft until accepted, then opens the persisted conversation", async ({page, api}) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   let release!: () => void;
   api.waitForCreate = new Promise(resolve => { release = resolve; });
   try {
@@ -38,6 +39,10 @@ test("first send preserves the draft until accepted, then opens the persisted co
     await expect(send).toHaveAttribute("aria-busy", "true");
     await expect(send.locator(".activity-mark > span")).toHaveCount(3);
     await expect(draft).toHaveText(prompt);
+    await expect.poll(() => page.locator(".new-chat-composer").evaluate(form => {
+      const home = form.closest(".new-chat-home")!.getBoundingClientRect();
+      return Math.abs(home.bottom - form.getBoundingClientRect().bottom - 20);
+    })).toBeLessThan(2);
     release();
     await expect(page).toHaveURL(`/app/c/${conversationId}`);
     await expect(page.locator(".session-chat")).toContainText(prompt);
@@ -63,6 +68,9 @@ test("reduced motion skips travel and snapshots while preserving the first task"
   try {
     await home(page);
     await page.getByRole("textbox", { name: "消息输入框", exact: true }).press("Enter");
+    const form = page.locator(".new-chat-composer");
+    await expect(form).toHaveAttribute("aria-busy", "true");
+    await expect(form).toHaveCSS("transform", "none");
     expect(await page.locator(".new-chat-composer .compose-box").evaluate(element => element.getAnimations().length)).toBe(0);
     release();
     await expect(page).toHaveURL(`/app/c/${conversationId}`);

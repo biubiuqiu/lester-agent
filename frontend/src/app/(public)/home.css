@@ -1,12 +1,13 @@
 /* Hallmark · shape: pinned story · genre: modern-minimal · theme: brand · hero: centred · nav: kept · footer: kept · signature: cloud computer separating into three working layers */
 /* Hallmark · pre-emit critique: P5 H4 E5 S4 R4 V4 · weakest: R, keep a static diagram and unpinned text for short screens */
 :root {
-  --lester-sky-ink: #10161e;
+  --lester-sky-ink: var(--lester-pen);
   --lester-sky-muted: #455564;
-  --lester-sky-paper: #fff;
+  --lester-sky-paper: var(--lester-color-canvas);
   --cloud-blue: #58b6fc;
   --cloud-mist: #dff1ff;
-  --cloud-shadow: rgb(17 54 92 / 18%);
+  --cloud-shadow: rgb(17 54 92 / 14%);
+  --cloud-haze: color-mix(in srgb, var(--lester-sky-paper) 55%, transparent);
 }
 .public-site .site-header { min-height: 96px; }
 .public-site .site-header .site-brand { font-size: 22px; }
@@ -45,12 +46,20 @@
 }
 .public-site:has(.site-home) .site-header nav { border: 0; }
 .public-site:has(.site-home) .site-header nav a:hover { text-decoration: underline; text-underline-offset: 5px; }
+.public-site:has(.site-home) .site-header .language-trigger {
+  color: var(--site-ink);
+  border-color: transparent;
+  background: transparent;
+}
 .public-site:has(.site-home) .site-header .site-workspace-link {
-  background: var(--site-ink);
-  color: var(--site-bg) !important;
-  min-height: 36px;
-  border-radius: 8px;
-  padding: 8px 16px;
+  background: var(--cloud-haze);
+  min-height: 40px;
+  border-radius: var(--lester-radius-pill);
+  padding: var(--lester-space-2) var(--lester-space-4);
+}
+.public-site:has(.site-home) .site-header :is(.site-workspace-link, .language-trigger):is(:hover, [aria-expanded=true]) {
+  background: var(--site-bg);
+  text-decoration: none;
 }
 .site-home-hero {
   position: relative;
@@ -69,11 +78,17 @@
   inset: 0;
   background: url("/home/sky.webp") center / 100% 100% no-repeat;
 }
+.cloud-sky::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(var(--cloud-haze), transparent 74%);
+}
 .site-home-hero::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
-  height: 13%;
+  height: 17%;
   pointer-events: none;
   background: linear-gradient(transparent, var(--site-bg));
 }
@@ -83,30 +98,32 @@
   overflow-wrap: break-word;
   text-wrap: balance;
   font-family: var(--font-family-heading);
-  font-weight: 750;
-  letter-spacing: -.045em;
-  line-height: 1.14;
+  color: var(--site-ink);
+  font-weight: 650;
+  letter-spacing: -.03em;
+  line-height: 1.18;
 }
-.site-home-copy h1 { font-size: clamp(44px, 5.6vw, 82px); }
+.site-home-copy h1 { font-size: clamp(40px, 4.95vw, 72px); }
 .site-home-copy > p {
   max-width: 62ch;
-  margin: 20px auto 0;
-  font-size: clamp(17px, 1.45vw, 21px);
+  margin: var(--lester-space-5) auto 0;
+  color: var(--lester-glyph-keycap-main);
+  font-size: clamp(17px, 1.4vw, 20px);
   line-height: 1.65;
   text-wrap: balance;
 }
 .site-home-actions { display: flex; justify-content: center; margin-top: clamp(24px, 3.6svh, 36px); }
 .site-home-actions .site-button {
   min-height: 50px;
-  padding: 12px 28px;
-  border-radius: 11px;
+  padding: var(--lester-space-3) 28px;
+  border-radius: var(--lester-radius-pill);
   font-size: 17px;
   background: var(--site-ink);
   box-shadow: 0 5px 10px var(--cloud-shadow);
 }
-.site-home-actions .site-button:hover { transform: translateY(-3px); }
-.site-home-actions .site-button:focus-visible { outline: 3px solid var(--site-ink); outline-offset: 5px; }
-.site-home-actions .site-button:active { transform: translateY(0); box-shadow: none; }
+.site-home-actions .site-button:hover { background: var(--lester-color-brand-hover); transform: none; }
+.site-home-actions .site-button:focus-visible { outline: var(--lester-focus-width) solid var(--site-ink); outline-offset: 5px; }
+.site-home-actions .site-button:active { box-shadow: none; }
 .cloud-machine { width: min(47vw, 54svh, 560px); margin-block: auto; }
 .cloud-machine img { display: block; width: 100%; height: auto; }
 .site-home-about {
@@ -114,11 +131,11 @@
   grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
   column-gap: 7%;
   align-items: start;
-  padding-block: 8svh;
+  padding-block: 6svh;
 }
 .cloud-steps section { display: flex; flex-direction: column; justify-content: center; min-height: clamp(320px, 58svh, 640px); }
-.cloud-steps h2 { font-size: clamp(36px, 3.65vw, 56px); line-height: 1.23; }
-.cloud-steps p { margin-top: 24px; color: var(--site-muted); font-size: clamp(17px, 1.45vw, 20px); line-height: 1.85; text-wrap: pretty; }
+.cloud-steps h2 { font-size: clamp(32px, 3.1vw, 46px); line-height: 1.3; }
+.cloud-steps p { margin-top: var(--lester-space-5); color: var(--site-muted); font-size: clamp(17px, 1.35vw, 19px); line-height: 1.85; text-wrap: pretty; }
 .cloud-stack {
   --tier: min(14vw, 23svh, 180px);
   list-style: none;
@@ -128,7 +145,7 @@
   top: calc(50svh - var(--tier) * 1.5);
   isolation: isolate;
   width: min(100%, 84svh);
-  font-size: clamp(15px, 1.35vw, 19px);
+  font-size: clamp(15px, 1.3vw, 18px);
   font-weight: 550;
   line-height: 1.4;
 }
@@ -140,6 +157,7 @@
   margin-right: 4%;
   flex: none;
   background: var(--cloud-blue);
+  transform-origin: left;
 }
 .cloud-stack span {
   order: -1;
@@ -161,7 +179,7 @@
   position: absolute;
   inset: 16% auto 16% 12%;
   width: 25%;
-  border-inline: 2px solid var(--cloud-blue);
+  border-inline: 1px solid color-mix(in srgb, var(--cloud-blue) 56%, transparent);
 }
 .public-site:has(.site-home) .site-footer { border-top: 0; background: var(--site-bg); }
 .public-site:has(.site-home) .site-footer-inner { border-top: 1px solid var(--site-line); min-height: auto; padding-block: 24px; }
@@ -172,6 +190,7 @@
   .public-site:has(.site-home) { --header-space: 132px; }
   .public-site:has(.site-home) .site-header { align-content: center; gap: 8px; }
   .public-site:has(.site-home) .site-header nav { gap: 8px 24px; margin: 0; padding: 0; }
+  .public-site:has(.site-home) .site-header :is(.language-trigger, .site-brand, .site-workspace-link) { min-height: 44px; }
   .site-home-hero { padding-top: calc(var(--header-space) + 6svh); }
   .cloud-machine { width: min(72vw, 49svh); }
   .cloud-sky { background-size: 130% 100%; }
@@ -182,14 +201,15 @@
   .cloud-stack { --tier: min(29vw, 156px); position: relative; top: auto; width: min(100%, 500px); margin-inline: auto; order: -1; }
   .cloud-steps section { min-height: 0; }
   .cloud-steps section + section { margin-top: 48px; }
-  .cloud-steps h2 { font-size: 30px; }
+  .cloud-steps h2 { font-size: clamp(24px, 7vw, 30px); }
   .cloud-steps p { margin-top: 12px; font-size: 16px; }
 }
 @media (max-width: 600px) {
   .public-site:has(.site-home) .site-header .site-workspace-link { font-size: 13px; padding-inline: 8px; }
   .public-site:has(.site-home) .site-header nav { font-size: 14px; gap: 4px 16px; }
-  .site-home-copy h1 { font-size: clamp(31px, 8.5vw, 46px); }
+  .site-home-copy h1 { font-size: clamp(28px, 8.2vw, 46px); }
   .site-home-copy > p { margin-top: 16px; font-size: 16px; }
+  .site-home-copy > p:lang(zh) { max-inline-size: 18.5em; text-wrap: wrap; font-size: clamp(15px, 4.5vw, 16px); }
   .site-home-hero { padding-top: calc(var(--header-space) + 5svh); min-height: max(640px, 100svh); }
   .cloud-machine { width: min(89vw, 48svh); }
   .cloud-sky { background: url("/home/sky-portrait.webp") center bottom / 100% 100% no-repeat; }
@@ -197,12 +217,18 @@
 @media (max-width: 480px) {
   .public-site:has(.site-home) .site-header .site-workspace-link { display: none; }
   .public-site:has(.site-home) .site-header nav { justify-content: space-between; gap: 0 8px; font-size: 13px; }
-  .public-site:has(.site-home) .site-header nav a { min-height: 36px; }
   .public-site:has(.site-home) .site-footer nav { flex-wrap: wrap; gap: 8px 16px; }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .cloud-machine img { animation: cloud-arrive 950ms var(--lester-ease-enter) backwards; }
-  .site-home-copy { animation: cloud-intro var(--lester-duration-slow) var(--lester-ease-standard) backwards; }
+  .public-site:has(.site-home) .site-header :is(.site-workspace-link, .language-trigger),
+  .site-home-actions .site-button {
+    transition: background-color var(--lester-ui-duration) var(--lester-ui-ease),
+      box-shadow var(--lester-ui-duration) var(--lester-ui-ease);
+  }
+  .site-home-actions .site-button svg { transition: transform var(--lester-ui-duration) var(--lester-ui-ease); }
+  .site-home-actions .site-button:hover svg { transform: translate(2px, -2px); }
+  .cloud-machine img { animation: cloud-arrive 700ms var(--lester-ui-ease) backwards; }
+  .site-home-copy { animation: cloud-intro var(--lester-ui-reveal) var(--lester-ui-ease) backwards; }
   @supports (animation-timeline: view()) {
     .site-home-hero { view-timeline-name: --sky; }
     .cloud-sky, .cloud-machine {
@@ -217,36 +243,42 @@
       animation-timeline: --cloud-story;
       animation-range: entry 20% entry 90%;
     }
-    .cloud-stack li:first-child { --lift: 72%; }
-    .cloud-stack li:nth-child(2) { --lift: 0%; }
-    .cloud-stack li:last-child { --lift: -72%; }
+    .cloud-stack li:first-child { --lift: 55%; --reading: cover 7% cover 50%; }
+    .cloud-stack li:nth-child(2) { --lift: 0%; --reading: cover 29% cover 71%; }
+    .cloud-stack li:last-child { --lift: -55%; --reading: cover 50% cover 93%; }
     .cloud-stack::before {
       animation: connect-stack linear both;
       animation-timeline: --cloud-story;
       animation-range: entry 30% entry 94%;
     }
     @media (min-width: 701px) and (min-height: 501px) {
-      .cloud-stack li span {
+      /* The label rule and its object follow the same reading position. */
+      .cloud-stack li span, .cloud-stack li::before {
         animation: focus-tier linear both;
         animation-timeline: --cloud-story;
-        animation-range: cover 0% cover 100%;
+        animation-range: var(--reading);
       }
-      .cloud-stack li:first-child span { animation-range: cover 7% cover 50%; }
-      .cloud-stack li:last-child span { animation-range: cover 50% cover 93%; }
-      .cloud-stack li:nth-child(2) span { animation-range: cover 29% cover 71%; }
+      .cloud-stack li::before { animation-name: guide-tier; }
+      .cloud-steps section {
+        animation: cloud-intro linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 50%;
+      }
     }
   }
 }
 @keyframes cloud-arrive {
-  from { transform: translateY(12%) rotate(-4deg) scale(.93); opacity: .15; }
-  70% { transform: translateY(-1%) rotate(.5deg); opacity: 1; }
-  to { transform: none; }
+  from { transform: translateY(6%) scale(.97); opacity: .4; }
 }
 @keyframes cloud-intro { from { opacity: .65; transform: translateY(6px); } }
-@keyframes sky-depth { to { transform: translateY(19%) scale(1.08); } }
-@keyframes machine-lift { to { transform: translateY(-16%) rotate(4deg) scale(.88); } }
+@keyframes sky-depth { to { transform: translateY(13%) scale(1.05); } }
+@keyframes machine-lift { to { transform: translateY(-12%) rotate(2deg) scale(.93); } }
 @keyframes open-stack { from { transform: translateY(var(--lift)); opacity: .25; } }
 @keyframes connect-stack { from { transform: scaleY(.15); opacity: 0; } }
+@keyframes guide-tier {
+  0%, 100% { transform: scaleX(.48); opacity: .38; }
+  40%, 60% { transform: scaleX(1); opacity: 1; }
+}
 @keyframes focus-tier {
   0%, 100% { transform: scale(.94); }
   40%, 60% { transform: scale(1.02) translateY(-2%); }

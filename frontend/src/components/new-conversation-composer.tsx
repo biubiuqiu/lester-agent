@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
 import { FileInput } from "@astryxdesign/core/FileInput";
+import { useComposerDock } from "./composer-motion";
 import { DraftSendButton } from "./chat-draft-input";
 
 import { ActionButton } from "@/components/action-button";
@@ -44,6 +45,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
   useEffect(() => { updateView(storageKey,{agentSlug}); }, [storageKey,agentSlug]);
   const selectedAgent = agents.find(a=>a.slug===agentSlug);
   const [busy, setBusy] = useState(false);
+  const form = useComposerDock(busy);
   const [error, setError] = useState("");
   const [attachmentNotice, setAttachmentNotice] = useState("");
   const submitting = useRef(false);
@@ -125,7 +127,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
     <div className="welcome-computer" aria-hidden="true">
       <Image src="/home/computer.webp" width={1254} height={1254} alt="" unoptimized />
     </div>
-    <form className="composer new-chat-composer" onSubmit={submit} aria-label={t("开始新对话")} aria-busy={busy}>
+    <form ref={form} className="composer new-chat-composer" onSubmit={submit} aria-label={t("开始新对话")} aria-busy={busy}>
       <span role="status" className="visually-hidden">{busy ? t("正在创建会话并发送消息…") : null}</span>
       <div className="compose-box">
         {missing.length ? <p className="draft-attachment-notice" role="status"><T>{"请重新选择刷新前的附件："}</T>{missing.join("、")}<ActionButton label={t("知道了")} variant="ghost" type="button" onClick={() => { setMissing([]); updateView(storageKey, { missingFiles: [] }); }} /></p> : null}

@@ -135,7 +135,7 @@ export default function Login() {
     </div>
     <section className="login-card" aria-labelledby="login-title">
       <div className="login-brand"><Brand /><LanguageSelect compact /></div>
-      <div className="login-copy"><h1 id="login-title">{title}</h1><p>{mode === "forgot" ? t("输入账号邮箱，我们会发送密码重设链接。") : mode === "reset" ? t("新密码保存后，其他设备的登录将失效。") : mode === "verify" ? t("确认邮箱后，即可进入你的个人工作区。") : t("描述目标，让 Lester 完成工作。文件与成果都留在你的工作区。")}</p></div>
+      <div className="login-copy" key={mode}><h1 id="login-title">{title}</h1><p>{mode === "forgot" ? t("输入账号邮箱，我们会发送密码重设链接。") : mode === "reset" ? t("新密码保存后，其他设备的登录将失效。") : mode === "verify" ? t("确认邮箱后，即可进入你的个人工作区。") : t("描述目标，让 Lester 完成工作。文件与成果都留在你的工作区。")}</p></div>
       {(mode === "login" || mode === "register") && options && options.providers.length > 0 && <div className="auth-social"><div aria-label={t("第三方登录")}>{options.providers.map(provider => <a className="auth-provider-button" key={provider} href={`${API}/api/v1/auth/oauth/${provider}/start?returnTo=${encodeURIComponent(returnTo)}`} aria-disabled={disabled} onClick={event => { if (disabled) event.preventDefault(); }}><AuthProviderIcon provider={provider} />{t("使用 {0} 继续", [provider === "google" ? "Google" : "GitHub"])}</a>)}</div><p>{mode === "register" ? t("或使用邮箱注册") : t("或使用邮箱登录")}</p></div>}
       <form onSubmit={submit} aria-busy={disabled}>
         {mode === "register" && <LoginInput label={t("称呼")} htmlName="displayName" value={name} onChange={setName} maxLength={60} autoComplete="name" placeholder={t("我们该怎么称呼你？")} isDisabled={disabled} />}

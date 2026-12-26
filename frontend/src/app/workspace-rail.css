@@ -6,7 +6,8 @@
   --rail-gutter: var(--lester-space-3);
   --rail-row: 36px;
   --rail-action: 28px;
-  background: var(--lester-color-canvas);
+  background: var(--lester-paper);
+  border-inline-end: 0;
   color: var(--lester-color-text);
 }
 .workspace-shell .sidebar-top { padding: 0 var(--lester-space-4) var(--lester-space-2); }
@@ -29,7 +30,7 @@
 .conversation-search .astryx-text-input {
   min-height: var(--rail-row);
   border-radius: var(--lester-radius-control);
-  background-color: color-mix(in srgb, var(--lester-color-border) 40%, transparent);
+  background-color: color-mix(in srgb, var(--lester-color-border) 45%, transparent);
   border-color: transparent;
   gap: var(--lester-space-2-5);
   padding-inline: calc(var(--lester-space-2) - 1px);
@@ -88,7 +89,7 @@
 }
 .rail-project-tree .astryx-side-nav-item > :is(.rail-project-link, .rail-conversation-link):focus-visible { outline: none; }
 .rail-project-tree .rail-row-actions button:focus-visible { outline-offset: -1px; }
-.rail-project-tree .rail-project-link { font-weight: var(--lester-font-weight-semibold); }
+.rail-project-tree .rail-project-link { font-weight: var(--lester-font-weight-medium); }
 /* Keep the disclosure next to the name, leaving the end of the row for actions. */
 .rail-project-link > .rail-folder + span { flex: 0 1 auto; }
 .rail-project-link > .astryx-icon:last-child {
@@ -133,7 +134,7 @@
 }
 .rail-project-tree :is(.rail-history-toggle, .rail-start-conversation):is(:hover, :focus-visible) { color: var(--ink); }
 .rail-project-tree .astryx-side-nav-item[data-selected] {
-  background-color: color-mix(in srgb, var(--lester-color-brand-soft) 90%, var(--lester-color-border));
+  background-color: color-mix(in srgb, var(--lester-glyph-machine-ink) 7%, var(--lester-paper));
   color: var(--ink);
 }
 .rail-row-actions, .rail-row-actions .rail-menu { display: inline-flex; align-items: center; }
@@ -146,7 +147,7 @@
 
 /* Keep the account legible at a glance, even with a long name or address. */
 .workspace-shell .sidebar-footer { border-top: none; padding: 0 var(--rail-gutter) var(--lester-space-2); }
-.sidebar-footer .user-menu { border-top: 1px solid var(--lester-color-border); padding-top: var(--lester-space-2); }
+.sidebar-footer .user-menu { padding-top: var(--lester-space-2); }
 .sidebar-footer .user-menu-trigger, .user-account-header header {
   display: grid; grid-template-columns: 36px minmax(0, 1fr); align-items: center;
   gap: var(--lester-space-2-5); padding: var(--lester-space-2); color: var(--ink);

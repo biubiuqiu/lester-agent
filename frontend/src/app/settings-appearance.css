@@ -5,9 +5,13 @@
   background: var(--lester-color-surface);
 }
 .settings-shell > .settings-main { min-width: 0; margin-inline: auto; }
-.settings-shell .settings-sidebar, .account-settings-nav { background: var(--lester-color-canvas); }
-.account-settings-frame { grid-template-columns: 184px minmax(0,1fr); }
-.account-settings-frame .account-settings-content { scrollbar-width: thin; scrollbar-color: var(--lester-color-border-strong) transparent; }
+.settings-shell > .settings-main:has(.profile-settings,.personal-memory-page,.model-setup-grid) {
+  max-width: 888px;
+}
+.settings-shell .settings-sidebar {
+  background: var(--lester-color-canvas);
+  border: 0;
+}
 :is(.settings-sidebar, .account-settings-nav) nav button {
   justify-content: flex-start;
   color: var(--lester-color-text-muted);
@@ -16,7 +20,7 @@
 :is(.settings-sidebar, .account-settings-nav) nav button[aria-current="page"] {
   background: var(--lester-color-brand-soft);
   color: var(--lester-color-text);
-  font-weight: var(--lester-font-weight-semibold);
+  font-weight: var(--lester-font-weight-medium);
   box-shadow: none;
 }
 .settings-sidebar .settings-sidebar-utilities :is(.back-button, .guide-launcher) {
@@ -37,10 +41,6 @@
   .settings-shell .settings-sidebar nav { margin: 0; padding-block: var(--lester-space-1); }
   .settings-shell .settings-sidebar nav button .product-glyph { display: block; }
   .settings-shell .settings-sidebar-utilities :is(.guide-launcher, .back-button) { justify-content: center; }
-}
-@media (max-width: 660px) {
-  .account-settings-frame { grid-template-columns: minmax(0, 1fr); }
-  .account-settings-nav { gap: var(--lester-space-2); }
 }
 :is(.settings-shell, .account-settings-frame) .settings-heading {
   display: flex;
@@ -66,15 +66,20 @@
 .settings-main .secure-badge svg { width: 16px; height: 16px; color: var(--lester-color-success); }
 
 /* The avatar is the radio choice itself. Keep the native inputs and keyboard navigation. */
-.settings-main .profile-identity { gap: var(--lester-space-3); padding: 0; }
-.settings-main .profile-identity .user-avatar { width: 52px; height: 52px; font-size: var(--lester-font-size-xl); }
+.settings-main .profile-identity { gap: var(--lester-space-4); padding: var(--lester-space-1) 0; }
+.settings-main .profile-identity > div:last-child { min-width: 0; }
+.settings-main .profile-identity .user-avatar { width: 60px; height: 60px; font-size: var(--lester-font-size-xl); }
 .settings-main .profile-identity h2 { font-size: var(--lester-font-size-lg); font-weight: var(--lester-font-weight-semibold); }
 .settings-main .profile-email-status { justify-content: flex-start; flex-wrap: wrap; gap: var(--lester-space-1-5); margin-top: var(--lester-space-1); }
 .settings-main .profile-email-status svg { color: var(--lester-color-success); }
 .settings-main :is(.profile-settings, .account-security) > .profile-card {
   min-width: 0; gap: var(--lester-space-3);
-  background: transparent; border: 0; border-top: 1px solid var(--lester-color-border); border-radius: 0;
-  padding: var(--lester-space-5) 0 0;
+  background: transparent; border: 0; border-radius: 0;
+  padding: var(--lester-space-2) 0 0;
+}
+.settings-main .account-security > .profile-card {
+  border-top: 1px solid var(--lester-color-surface-subtle);
+  padding-top: var(--lester-space-6);
 }
 .settings-main .profile-settings > .profile-fields {
   display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 220px), 1fr));
@@ -82,7 +87,11 @@
   border: 0; padding: 0 0 var(--lester-space-1);
 }
 .profile-fields .field { min-width: 0; }
-.profile-fields .astryx-text-input[data-readonly] { background: var(--lester-color-canvas); }
+.profile-fields .astryx-text-input { min-height: var(--lester-control-field-height); }
+.profile-fields .astryx-text-input:has(input[readonly]):not(:focus-within) {
+  background: var(--lester-color-canvas);
+  border-color: transparent;
+}
 .settings-main .profile-card > header { margin: 0; }
 .settings-main .profile-card > header .card-icon { flex: none; background: transparent; }
 .settings-main .profile-card header h2 { font-size: var(--lester-font-size-lg); font-weight: var(--lester-font-weight-semibold); }
@@ -90,9 +99,20 @@
 .settings-main .profile-card header p { font-size: var(--lester-font-size-md); }
 .settings-main .profile-avatar > header { justify-content: space-between; flex-wrap: wrap; }
 .profile-avatar .avatar-upload-actions { margin: 0; gap: var(--lester-space-2); }
+.profile-avatar .avatar-guidance { margin: 0; }
+.profile-avatar .avatar-guidance summary {
+  display: flex; align-items: center; gap: var(--lester-space-1);
+  width: fit-content; list-style: none; cursor: pointer; min-height: 24px;
+  color: var(--lester-color-text-muted); border-radius: var(--lester-radius-sm);
+}
+.avatar-guidance summary::-webkit-details-marker { display: none; }
+.avatar-guidance summary:focus-visible { outline: var(--lester-focus-width) solid var(--lester-color-focus); outline-offset: 2px; }
+.profile-avatar .avatar-guidance summary:is(:hover,:active) { color: var(--lester-color-text); }
+.avatar-guidance[open] summary svg { transform: rotate(180deg); }
+.avatar-guidance p { margin: var(--lester-space-1) 0 0; max-width: 66ch; }
 .profile-avatar .avatar-picker {
   display: grid; grid-template-columns: repeat(6, minmax(0,1fr));
-  gap: var(--lester-space-1); margin-top: var(--lester-space-1);
+  gap: var(--lester-space-1); margin: 0;
 }
 .profile-avatar .avatar-picker .astryx-radio-list-item {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
@@ -103,14 +123,28 @@
 .avatar-picker .astryx-radio-list-item div:has(> input[type="radio"]) { position: absolute; opacity: 0; }
 .avatar-picker .astryx-radio-list-item > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
 .avatar-picker .astryx-radio-list-item[data-selected] { color: var(--lester-color-text); font-weight: var(--lester-font-weight-semibold); }
-.avatar-picker .astryx-radio-list-item[data-selected] .user-avatar { outline: 2px solid var(--lester-color-brand); outline-offset: 2px; }
+.avatar-picker .astryx-radio-list-item[data-selected] .user-avatar {
+  outline: var(--lester-focus-width) solid color-mix(in srgb, currentColor 74%, transparent); outline-offset: 3px;
+}
+.profile-avatar .avatar-picker .user-avatar { width: 40px; height: 40px; font-size: var(--lester-font-size-md); }
+.profile-avatar .avatar-picker .astryx-radio-list-item > span:last-child {
+  font-size: var(--lester-font-size-sm); font-weight: inherit; color: inherit;
+}
 .avatar-picker .astryx-radio-list-item:has(input:focus-visible) { outline: 2px solid var(--lester-color-focus); }
 @media (max-width: 750px) {
   .profile-avatar .avatar-picker { grid-template-columns: repeat(3, minmax(0,1fr)); }
 }
+@media (max-width: 700px), (any-pointer: coarse) {
+  .profile-avatar .avatar-guidance summary { min-height: var(--lester-control-size-touch); }
+}
 .settings-main .identity-list { gap: 0; }
 .settings-main .identity-row { padding-block: var(--lester-space-3); }
 .settings-main .identity-info small { font-size: var(--lester-font-size-sm); }
+.settings-main .profile-actions { gap: var(--lester-space-3); }
+.settings-main .profile-actions > button:disabled:not([aria-busy=true]) {
+  background: var(--lester-color-surface-subtle); color: var(--lester-color-text-subtle);
+  opacity: 1; cursor: not-allowed;
+}
 .settings-main .account-password-form > button { justify-self: end; }
 
 /* Save state is informational. Verification and its cost always remain visible together. */
@@ -120,6 +154,14 @@
   border: 0; border-radius: var(--lester-radius-control); background: var(--lester-color-canvas);
 }
 .settings-main .model-ready p { margin: 0; font-size: var(--lester-font-size-md); }
+.settings-main .personal-model-list .deployment-list article,
+.settings-main .model-setup-grid .model-setup-form > :only-child {
+  background: var(--lester-color-canvas); border: none; border-radius: var(--lester-radius-xl);
+  padding: clamp(var(--lester-space-4), 2vw, var(--lester-space-6));
+}
+.settings-main .personal-model-list :is(.model-budget-settings, .saved-connections) {
+  border: 0; padding-top: var(--lester-space-1);
+}
 .model-ready a {
   display: inline-flex; align-items: center; gap: var(--lester-space-1-5); min-height: 36px;
   color: var(--lester-color-brand-text); font-size: var(--lester-font-size-md);
@@ -132,7 +174,7 @@
 .personal-model-list .admin-model-actions:empty { display: none; }
 .personal-model-list .admin-model-actions > span {
   padding: var(--lester-space-0-5) var(--lester-space-2); background: var(--lester-color-surface-subtle);
-  border-radius: var(--lester-radius-sm); font-size: var(--lester-font-size-sm); color: var(--lester-color-text-muted);
+  border-radius: var(--lester-radius-pill); font-size: var(--lester-font-size-sm); color: var(--lester-color-text-muted);
 }
 .personal-model-list .model-deployment-controls {
   grid-template-columns: auto minmax(0,1fr); gap: var(--lester-space-2) var(--lester-space-3);
@@ -145,6 +187,7 @@
   padding-inline: var(--lester-space-3);
   border: 1px solid var(--lester-color-border);
   border-radius: var(--lester-radius-control);
+  background: var(--lester-color-surface);
   color: var(--lester-color-brand-text);
   font-size: var(--lester-font-size-md);
   font-weight: var(--lester-font-weight-medium);
@@ -181,6 +224,10 @@
 .settings-shell .personal-memory-page h1 {
   font-size: var(--text-heading-1-size); font-weight: var(--text-heading-1-weight); letter-spacing: normal;
 }
+.settings-main .personal-memory-page > .personal-auto-memory {
+  padding: var(--lester-space-4); border-radius: var(--lester-radius-lg); background: var(--lester-color-canvas);
+}
+.settings-main .personal-memory-page > footer { border-color: var(--lester-color-surface-subtle); }
 .settings-main .personal-memory-page :is(.personal-memory-heading small, .personal-memory-editor label, .personal-memory-field-hint, footer),
 .settings-main .personal-memory-page .personal-memory-actions button,
 .settings-main :is(.automation-card header p, .automation-card > footer, .app-connection-state, .app-connection-scopes) {
@@ -223,7 +270,13 @@
 .avatar-picker .astryx-radio-list-item:not([data-disabled]):active { background: var(--lester-color-brand-soft); }
 .model-ready a:active { color: var(--lester-color-text-muted); }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.settings-sidebar, .account-settings-nav) nav button, .avatar-picker .astryx-radio-list-item {
-    transition: background-color var(--lester-duration-fast) var(--lester-ease-standard), color var(--lester-duration-fast) var(--lester-ease-standard);
+  :is(.settings-sidebar, .account-settings-nav) nav button, .avatar-picker .astryx-radio-list-item, .profile-identity .user-avatar {
+    transition: background-color var(--lester-ui-duration) var(--lester-ui-ease), color var(--lester-ui-duration) var(--lester-ui-ease);
+  }
+  .avatar-guidance summary svg, .avatar-picker .user-avatar { transition: transform var(--lester-ui-duration) var(--lester-ui-ease); }
+  .avatar-picker .astryx-radio-list-item[data-selected] .user-avatar { transform: scale(1.04); }
+  .account-settings-content:not([hidden]), .settings-shell > .settings-main, .model-setup-grid .model-setup-form:not([hidden]) {
+    animation: settings-appear var(--lester-ui-reveal) var(--lester-ui-ease);
   }
 }
+@keyframes settings-appear { from { opacity: .7; } }

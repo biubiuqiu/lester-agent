@@ -13,7 +13,7 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { authenticatedFetch } from "@/lib/auth-client";
 import { API } from "@/lib/api";
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { AccountSecurity } from "@/components/account-security";
 import { avatarOptions, UserAvatar } from "@/components/user-avatar";
 import { api, upload, AvatarKey, AuthOptions, UserProfile } from "@/lib/api";
@@ -120,10 +120,13 @@ export function ProfileSettings() {
       </section>
       <section className="settings-card profile-card profile-avatar">
         <header>
-          <div><h2><T>{"头像"}</T></h2><p><T>{"上传自己的照片，或选择一个内置头像主题。"}</T></p></div>
+          <h2><T>{"头像"}</T></h2>
           <div className="avatar-upload-actions"><FileInput id="avatar-upload" label={t("上传头像图片")} isLabelHidden placeholder={t("上传图片")} accept="image/png,image/jpeg,image/gif" value={null} onChange={changeAvatar} isDisabled={busy || !profile} />{profile?.avatar_url && <ActionButton label={t("调整裁剪")} isLoading={action === "recrop"} loadingLabel={t("正在读取图片…")} variant="secondary" type="button" isDisabled={busy} onClick={() => void recropAvatar()} />}{profile?.avatar_url && <ActionButton label={t("恢复内置头像")} isLoading={action === "restore"} loadingLabel={t("处理中…")} variant="ghost" type="button" className="text-button" isDisabled={busy} onClick={() => void run("restore", async () => { const updated = await api<UserProfile>("/api/v1/me/avatar", { method: "DELETE" }); setProfile(updated); setUseDefaultAvatar(false); setNotice("已恢复内置头像。"); })} />}</div>
         </header>
-        <p className="profile-help"><T>{"PNG、JPEG 或 GIF，小于 2 MB。上传后可拖动、缩放、旋转并预览圆形效果；GIF 使用首帧。确认裁剪后保存，取消不会更改头像。"}</T></p>
+        <details className="profile-help avatar-guidance">
+          <summary><T>{"头像文件需小于 2 MB"}</T><ChevronDown size={14} aria-hidden /></summary>
+          <p><T>{"PNG、JPEG 或 GIF，小于 2 MB。上传后可拖动、缩放、旋转并预览圆形效果；GIF 使用首帧。确认裁剪后保存，取消不会更改头像。"}</T></p>
+        </details>
         <RadioList
           controlClassName="avatar-picker"
           label={t("选择头像主题")}

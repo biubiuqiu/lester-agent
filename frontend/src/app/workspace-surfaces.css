@@ -1,0 +1,126 @@
+/* Hallmark · Lester · Graphite · shared surfaces */
+/* One reading surface between the two tool areas. Only new tasks open onto the sky. */
+:root {
+  --lester-ui-ease: cubic-bezier(.2, .78, .25, 1);
+  --lester-ui-duration: 200ms;
+  --lester-ui-reveal: 340ms;
+  --lester-paper: color-mix(in srgb, var(--lester-color-canvas) 68%, var(--lester-color-surface-subtle));
+  --lester-wash: color-mix(in srgb, var(--lester-glyph-machine-ink) 6%, var(--lester-color-canvas));
+  --lester-pen: color-mix(in srgb, var(--lester-glyph-machine-ink) 33%, var(--lester-color-brand));
+  --lester-soft-shadow: 0 1px 3px color-mix(in srgb, var(--lester-color-text) 4%, transparent),
+    0 10px 38px -13px color-mix(in srgb, var(--lester-glyph-keycap-ink) 16%, transparent);
+  --lester-veil: color-mix(in srgb, var(--lester-color-text) 27%, transparent);
+}
+
+main.workspace-shell { background: var(--lester-paper); }
+.workspace-shell .conversation-main { isolation: isolate; }
+@media (min-width: 701px) {
+  main.workspace-shell .conversation-sidebar { width: var(--workspace-rail-width); justify-self: end; }
+  html:not([data-lester-native]) main.workspace-shell { padding-block: var(--lester-space-2); }
+  html:not([data-lester-native]) .workspace-shell .conversation-main {
+    margin-inline-end: var(--lester-space-2);
+    border-radius: var(--lester-radius-panel);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 50%, transparent),
+      0 2px 6px color-mix(in srgb, var(--ink) 3%, transparent);
+  }
+  html:not([data-lester-native]) .workspace-shell.sidebar-collapsed .conversation-main {
+    margin-inline-start: var(--lester-space-2);
+  }
+}
+@media (min-width: 1001px) {
+  html:not([data-lester-native]) main.workspace-shell.workspace-panel-open .conversation-main { margin-inline-end: 0; }
+  .workspace-shell dialog.computer-panel:not(:modal) {
+    border: 0;
+    border-end-end-radius: var(--lester-radius-lg);
+    background-color: var(--lester-paper);
+  }
+}
+@media (max-width: 700px) {
+  .workspace-shell .conversation-sidebar.mobile-open {
+    border-radius: 0 var(--lester-radius-panel) var(--lester-radius-panel) 0;
+    box-shadow: var(--lester-shadow-panel);
+  }
+}
+
+/* A continuous image behind the toolbar and the composer, without intercepting scroll. */
+.conversation-main:has(.new-chat-home)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 24%;
+  z-index: -1;
+  pointer-events: none;
+  background: url("/home/sky.webp") center 74% / cover no-repeat;
+  mask-image: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 30%, transparent), var(--ink) 38%, var(--ink) 46%, transparent 97%);
+  opacity: .52;
+}
+.conversation-main:has(.new-chat-composer[aria-busy=true])::before { opacity: 0; }
+@media (max-aspect-ratio: 1/1), (max-width: 900px) {
+  .conversation-main:has(.new-chat-home)::before {
+    background-image: url("/home/sky-portrait.webp");
+    background-position: center 68%;
+  }
+}
+@media (max-height: 560px) {
+  .conversation-main:has(.new-chat-home)::before { content: none; }
+}
+.workspace-shell .session-toolbar :is(.mobile-menu, .guide-launcher):not(:hover, :focus-visible, :active) {
+  background: transparent;
+}
+.workspace-shell .session-toolbar :is(.mobile-menu, .guide-launcher):hover {
+  background-color: var(--lester-wash);
+}
+
+/* Popovers use the same light edge as the input. Preserve Astryx positioning and focus. */
+.astryx-popover:has(:is(.mention-picker, .astryx-dropdown-menu, .rail-actions-popover, .user-account-header, .workspace-add-menu, .model-option-name)) {
+  border-radius: var(--lester-radius-xl);
+  box-shadow: var(--lester-soft-shadow), 0 0 0 1px color-mix(in srgb, var(--line) 48%, transparent);
+}
+dialog:is(.astryx-dialog, .cloud-tasks-dialog, .deploy-dialog)::backdrop {
+  background: var(--lester-veil);
+}
+dialog:is(.account-settings-dialog, .recent-conversations-dialog) {
+  border-color: transparent;
+  border-radius: var(--lester-radius-panel);
+  box-shadow: var(--lester-shadow-dialog);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* Reveal the navigation without reflowing every chat line on each frame. */
+  .workspace-shell .conversation-sidebar {
+    transition: opacity var(--lester-ui-duration) var(--lester-ui-ease),
+      translate var(--lester-ui-duration) var(--lester-ui-ease);
+  }
+  @media (min-width: 701px) {
+    .workspace-shell.sidebar-collapsed .conversation-sidebar { opacity: 0; translate: -12px 0; }
+  }
+  @starting-style {
+    .workspace-shell .conversation-sidebar.mobile-open { opacity: 0; translate: -12px 0; }
+  }
+  .conversation-main:has(.new-chat-home)::before {
+    transition: opacity var(--lester-ui-reveal) var(--lester-ui-ease);
+  }
+  @starting-style {
+    .conversation-main:has(.new-chat-home)::before { opacity: 0; }
+  }
+
+  :is(.session-toolbar, .conversation-sidebar, .compose-actions, .cloud-tasks-dialog) :is(.astryx-button, .astryx-selector, .astryx-side-nav-item, .recent-conversation-row),
+  .sidebar-footer .user-menu-trigger, .tool-progress-note > summary, .conversation-search .astryx-text-input {
+    transition: background-color var(--lester-ui-duration) var(--lester-ui-ease),
+      color var(--lester-ui-duration) var(--lester-ui-ease), border-color var(--lester-ui-duration) var(--lester-ui-ease);
+  }
+  .workspace-shell .astryx-chat-send-button {
+    transition: background-color var(--lester-ui-duration) var(--lester-ui-ease),
+      color var(--lester-ui-duration) var(--lester-ui-ease), scale var(--lester-duration-fast) var(--lester-ui-ease);
+  }
+  .workspace-shell .astryx-chat-send-button:not(:disabled):active { scale: .94; }
+  .workspace-shell dialog.computer-panel[open]:not(:modal) {
+    animation: panel-in var(--lester-ui-reveal) var(--lester-ui-ease);
+  }
+  .workspace-shell dialog.computer-panel:modal, .cloud-tasks-dialog[open] {
+    animation: surface-in var(--lester-ui-duration) var(--lester-ui-ease);
+  }
+  :is(.cloud-tasks-dialog, .computer-panel):modal::backdrop {
+    animation: workspace-reveal var(--lester-ui-duration) var(--lester-ui-ease);
+  }
+  @keyframes panel-in { from { opacity: 0; translate: 12px 0; } }
+  @keyframes surface-in { from { opacity: 0; translate: 0 6px; } }
+}

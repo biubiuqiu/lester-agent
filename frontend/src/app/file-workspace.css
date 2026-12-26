@@ -6,38 +6,43 @@
 .open-file-tabs button:focus-visible { outline: 2px solid var(--lester-color-focus); outline-offset: -3px; border-radius: 6px; }
 .file-tree-pane, .file-tree-pane.has-preview { flex: 0 1 auto; height: auto; min-height: 0; max-height: min(28vh, 250px); background: var(--workspace-surface, var(--lester-color-surface-subtle)); }
 .file-tree-pane.collapsed { flex: 0 0 auto; height: auto; }
-.file-tree-scroll { --tree-row-height: 36px; padding: var(--lester-space-1) var(--lester-space-2-5) var(--lester-space-3); overscroll-behavior: contain; }
+.file-tree-scroll {
+  --tree-row-height: 38px;
+  padding: 0 var(--lester-space-3) var(--lester-space-4); overscroll-behavior: contain;
+  scrollbar-width: thin; scrollbar-color: var(--lester-color-border-strong) transparent;
+}
 .file-tree-scroll .file-changes { margin-block: 0 var(--spacing-1); }
 .file-tree-scroll .file-changes .astryx-collapsible-trigger { margin: 0; border: none; background: transparent; text-align: start; }
 .file-tree-scroll .file-change-panes { grid-template-columns: minmax(0, 1fr); }
 .file-tree-node { position: relative; }
-.file-tree-guide { position: absolute; inset-block: var(--tree-row-height) 4px; width: 1px; background: var(--lester-color-border); pointer-events: none; }
+.file-tree-guide { position: absolute; inset-block: var(--tree-row-height) var(--lester-space-1); width: 1px; background: color-mix(in srgb, var(--lester-color-border) 70%, transparent); pointer-events: none; }
 .file-tree-row {
   height: var(--tree-row-height); grid-template-columns: 14px 18px minmax(0,1fr) auto; gap: var(--lester-space-inline);
-  border-radius: var(--lester-radius-md); padding-inline-end: 10px; color: var(--lester-color-text);
+  border-radius: var(--lester-radius-control); padding-inline-end: var(--lester-space-3); color: var(--lester-color-brand-text);
 }
-.file-tree-row .file-tree-name { min-width: 0; font-size: var(--lester-font-size-md); font-weight: var(--lester-font-weight-regular); }
+.file-tree-row .file-tree-name { min-width: 0; font-size: var(--lester-font-size-base); font-weight: var(--lester-font-weight-regular); }
 .file-tree-row small { color: var(--lester-color-text-muted); font-size: var(--lester-font-size-sm); font-weight: var(--lester-font-weight-regular); font-variant-numeric: tabular-nums; }
 .file-tree-row .file-tree-chevron { color: var(--lester-color-text-muted); }
 .file-tree-row .file-tree-chevron svg { width: 14px; height: 14px; }
 .file-tree-row[aria-expanded=true] .file-tree-chevron svg { transform: rotate(90deg); }
 .file-tree-row:is(:hover,:focus-visible) { background: var(--lester-color-surface-subtle); }
-.file-tree-row[aria-selected=true] { background: var(--lester-color-success-soft); }
-.file-tree-row[aria-selected=true] .file-tree-name { color: var(--lester-color-success); font-weight: var(--lester-font-weight-medium); }
+.file-tree-row[aria-selected=true] { background: var(--lester-color-brand-soft); }
+.file-tree-row[aria-selected=true] .file-tree-name { color: var(--lester-color-text); font-weight: var(--lester-font-weight-medium); }
 .file-tree-row:not(:disabled):active { background: var(--lester-color-brand-soft); }
 .file-tree-status.file-directory-empty { flex-direction: column; justify-content: center; gap: var(--lester-space-3); min-height: min(260px, 50dvh); }
 @media (prefers-reduced-motion: no-preference) {
-  .file-tree-row { transition: background-color var(--lester-duration-fast); }
-  .file-tree-chevron svg { transition: transform var(--lester-duration-standard) var(--lester-ease-standard); }
+  .file-tree-row, .file-explorer-toolbar > button { transition: background-color var(--lester-ui-duration) var(--lester-ui-ease), color var(--lester-ui-duration) var(--lester-ui-ease); }
+  .file-tree-chevron svg { transition: transform var(--lester-ui-duration) var(--lester-ui-ease); }
+  .file-tree-node .file-tree-node { animation: file-directory-reveal var(--lester-ui-duration) var(--lester-ui-ease); }
 }
+@keyframes file-directory-reveal { from { opacity: .6; transform: translateY(-2px); } }
 @media (max-width: 700px), (pointer: coarse) {
   .file-tree-scroll { --tree-row-height: 44px; }
-  .file-tree-row .file-tree-name { font-size: var(--lester-font-size-base); }
 }
 .file-tree-status, .file-preview.empty p { font-size: 13px; color: var(--lester-color-text-muted); }
 .file-preview-body .file-preview-state, .file-tab-panel > .file-preview-state { width: 100%; font-size: 13px; }
 .file-preview.empty strong { font-size: 15px; color: var(--lester-color-text); }
-.file-explorer-toolbar { position: relative; height: 46px; gap: var(--lester-space-2); padding: 0 var(--lester-space-2-5) 0 var(--lester-space-4); border-color: var(--lester-color-surface-subtle); }
+.file-explorer-toolbar { position: relative; height: 44px; gap: var(--lester-space-2); padding: 0 var(--lester-space-4) 0 var(--lester-space-6); border-bottom: none; }
 .file-explorer-toolbar .file-browser-heading { font-size: var(--lester-font-size-md); font-weight: var(--lester-font-weight-medium); letter-spacing: 0; color: var(--lester-color-text-muted); }
 .file-explorer-toolbar > button { width: var(--lester-control-size); height: var(--lester-control-size); padding: 0; }
 .file-explorer-toolbar > button svg:not(.product-glyph) { width: 16px; height: 16px; stroke-width: var(--lester-icon-stroke-width-small); }
@@ -45,7 +50,7 @@
 .file-explorer-toolbar > .file-sync-label { margin-inline-start: auto; font-size: var(--lester-font-size-sm); color: var(--lester-color-text-muted); }
 .file-explorer-toolbar .file-browser-changes-trigger {
   display: inline-flex; width: auto; height: 30px; padding-inline: var(--lester-space-2); font-size: var(--lester-font-size-sm);
-  background: var(--lester-color-canvas); color: var(--lester-color-brand-text); border-radius: var(--lester-radius-control);
+  background: var(--lester-color-surface-subtle); color: var(--lester-color-brand-text); border-radius: var(--lester-radius-control);
 }
 .file-explorer-toolbar .file-browser-changes-trigger[aria-expanded=true] { background: var(--lester-color-brand-soft); }
 .file-explorer-toolbar .file-change-count { margin-inline-start: var(--lester-space-1); color: var(--lester-color-success); font-variant-numeric: tabular-nums; }
@@ -75,7 +80,11 @@
 .open-file-tabs svg { width: 14px; height: 14px; }
 .open-file-tabs button:last-child { opacity: .65; }
 .open-file-tabs button:last-child:hover { opacity: 1; }
-.file-preview-header { min-height: 48px; height: auto; padding: var(--lester-space-1-5) var(--lester-space-2); gap: 4px; border-bottom: 1px solid var(--lester-color-border); }
+.file-preview-header { min-height: 48px; height: auto; padding: var(--lester-space-1-5) var(--lester-space-2); gap: var(--lester-space-1); border-bottom: 0; }
+.workspace-shell .workspace-file-preview .file-preview-header {
+  background: var(--lester-color-canvas);
+  padding: 0 var(--lester-space-3) var(--lester-space-2) var(--lester-space-4);
+}
 .file-preview-format { display: flex!important; align-items: center; gap: var(--lester-space-inline); font-size: 12px; color: var(--lester-color-text-muted); min-width: 0; }
 .file-preview-format small { font-size: 11px; color: var(--lester-color-text-muted); margin: 0; }
 .file-preview-tabs { border: 0; height: 32px; padding: 0; gap: 2px; align-items: center; min-width: 0; }
@@ -94,10 +103,11 @@
 .file-download > span { position: absolute; top: 100%; right: 0; z-index: 10; width: 220px; border: 1px solid var(--lester-color-border); border-radius: var(--lester-radius-md); background: var(--lester-color-danger-soft); padding: 8px; color: var(--lester-color-danger); font-size: 12px; overflow-wrap: anywhere; white-space: normal; }
 .file-markdown { max-width: 76ch; margin-inline: auto; padding: clamp(var(--lester-space-4), 6cqi, var(--lester-space-10)); overflow-wrap: anywhere; font-size: 15px; line-height: var(--lester-line-height-reading); }
 .file-markdown .astryx-markdown { color: var(--lester-color-text); }
-.file-markdown .astryx-markdown-heading { line-height: var(--lester-line-height-compact); text-wrap: balance; }
+.file-markdown .astryx-markdown-heading { color: var(--lester-color-text); font-weight: var(--lester-font-weight-semibold); line-height: var(--lester-line-height-compact); text-wrap: balance; }
+.file-markdown .astryx-markdown-heading:not(:first-child) { margin-block-start: var(--lester-space-6); }
 .file-markdown .astryx-markdown-heading[data-level="1"] { font-size: 22px; }
 .file-markdown .astryx-markdown-heading[data-level="2"] { font-size: var(--lester-font-size-xl); }
-.file-markdown :is(.astryx-markdown-paragraph,.astryx-markdown-list) { font-size: 15px; line-height: var(--lester-line-height-reading); }
+.file-markdown :is(.astryx-markdown-paragraph,.astryx-markdown-list) { color: var(--lester-color-brand-text); font-size: 15px; line-height: var(--lester-line-height-reading); }
 .file-markdown .astryx-markdown-list li::marker { color: var(--lester-color-text-muted); }
 .file-preview-body .file-preview-state:has(> .product-glyph) { flex-direction: column; gap: var(--lester-space-2-5); text-wrap: balance; }
 .file-preview-state strong { color: var(--lester-color-text); }
