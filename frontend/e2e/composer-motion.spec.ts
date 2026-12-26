@@ -28,6 +28,8 @@ async function home(page: Page) {
 
 test("first send preserves the draft until accepted, then opens the persisted conversation", async ({page, api}) => {
   await page.emulateMedia({ reducedMotion: "no-preference" });
+  let resumeProjects!: () => void;
+  const projectsReady = new Promise<void>(resolve => { resumeProjects = resolve; });
   let release!: () => void;
   api.waitForCreate = new Promise(resolve => { release = resolve; });
   try {
@@ -43,12 +45,24 @@ test("first send preserves the draft until accepted, then opens the persisted co
       const home = form.closest(".new-chat-home")!.getBoundingClientRect();
       return Math.abs(home.bottom - form.getBoundingClientRect().bottom - 20);
     })).toBeLessThan(2);
+    await page.route("**/api/v1/projects", async route => {
+      await projectsReady;
+      await route.fallback();
+    });
     release();
     await expect(page).toHaveURL(`/app/c/${conversationId}`);
+    await expect(page.locator('.conversation-list[aria-busy="true"] .project-tree-rail')).toHaveCount(1);
+    await expect(page.locator(".rail-pending")).toHaveCount(0);
+    resumeProjects();
     await expect(page.locator(".session-chat")).toContainText(prompt);
     await expect(draft).toHaveText("");
     expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
-  } finally { release(); }
+    await page.goBack();
+    await expect(page).toHaveURL("/app/new");
+    await expect(page.locator(".new-chat-composer [contenteditable]")).toHaveText("");
+    await expect(page.locator(".session-chat")).toHaveCount(0);
+    expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
+  } finally { release(); resumeProjects(); }
 });
 test("failed creation returns focus to the unsent draft", async ({page, api}) => {
   api.failCreate = true;

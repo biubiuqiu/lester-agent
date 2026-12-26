@@ -37,6 +37,7 @@ import { Brand, BrandMark } from "./brand";
 import { ProductGlyph, SkillGlyph } from "./product-glyph";
 import { NewConversationComposer } from "./new-conversation-composer";
 import { FileReferenceChip, FileWorkspaceProvider, useFileWorkspace } from "./file-workspace";
+import { useWorkspaceNavigation } from "./workspace-navigation";
 import { WorkspaceSurface, useWorkspaceDialog } from "./workspace-layout";
 import { SessionAwareness, SessionRecapNotice, useSessionRecap } from "./session-awareness";
 import { ConversationTimeline } from "./conversation-timeline";
@@ -185,6 +186,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   });
   const [panelResize, setPanelResize] = useState<{ pointerId: number; startX: number; startWidth: number; previous: number } | null>(null);
   const [loading, setLoading] = useState(true);
+  const navigation = useWorkspaceNavigation(loading);
   const [workspaceAttempt, setWorkspaceAttempt] = useState(0), [bootstrapError, setBootstrapError] = useState("");
   const [conversationAttempt, setConversationAttempt] = useState(0);
   const [conversationLoad, setConversationLoad] = useState({ id: "", pending: false, error: "" });
@@ -617,19 +619,26 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     }
     setRunNotice((previous) => previous?.conversationId === id ? null : previous);
     setMobileMenu(false);
-    router.push(`/app/c/${id}`);
+    const path = `/app/c/${id}`;
+    if (user) navigation.prepare(path, { user, projects, conversations });
+    router.push(path);
   }
 
   const [conversationSearch, setConversationSearch] = useState("");
+  const railUser = user ?? navigation.rail?.user;
+  const railConversations = navigation.rail?.conversations ?? conversations;
+  const railProjects = navigation.rail?.projects ?? projects;
   const term = conversationSearch.trim().toLocaleLowerCase();
-  const matchingProjects = new Set(projects.filter(project => term && project.name.toLocaleLowerCase().includes(term)).map(project => project.id));
-  const visibleConversations = term ? conversations.filter(item => matchingProjects.has(item.project_id) || item.title.toLocaleLowerCase().includes(term)) : conversations;
+  const matchingProjects = new Set(railProjects.filter(project => term && project.name.toLocaleLowerCase().includes(term)).map(project => project.id));
+  const visibleConversations = term ? railConversations.filter(item => matchingProjects.has(item.project_id) || item.title.toLocaleLowerCase().includes(term)) : railConversations;
   const runState = runStatus.conversationId === conversationId ? runStatus.state : "idle";
   const modelSaving = Boolean(conversationId && modelSavingConversations.includes(conversationId));
   const modelLocked = modelSaving || runState === "sending" || runState === "running" || runState === "stopping";
   const displayedCurrent = user && current?.id === conversationId ? current : null;
   const opening = !displayedCurrent && (loading || Boolean(!bootstrapError && conversationId && (conversationLoad.id !== conversationId || conversationLoad.pending)));
-  const selectedProject = displayedCurrent?.project_id || projectId || projects.find(p=>p.is_default)?.id;
+  const selectedProject = displayedCurrent?.project_id || projectId
+    || railConversations.find(item => item.id === conversationId)?.project_id
+    || railProjects.find(p => p.is_default)?.id;
   const newConversationPath = selectedProject ? `/app/p/${selectedProject}` : "/app/new";
   function updateOrganizedConversation(id: string, patch: Partial<Conversation>) {
     const currentConversation = conversations.find(item => item.id === id);
@@ -658,7 +667,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   const workspaceKey = opening ? "opening" : `${user?.user_id ?? "pending"}:${displayedCurrent?.id ?? "empty"}`;
   return <FileWorkspaceProvider key={workspaceKey} conversationId={displayedCurrent?.id} storageKey={user && displayedCurrent ? viewKey(user.user_id, user.workspace_id, displayedCurrent.id) : ""} liveFileEvents={liveFiles.events} events={eventsByConversation[displayedCurrent?.id ?? ""] ?? []} runId={runStatus.conversationId === conversationId ? runStatus.runId : undefined} running={runState === "running" || runState === "sending" || runState === "stopping"} runOutcome={runState === "failed" || runState === "cancelled" ? runState : undefined}><ConversationPresentation><WorkspaceSurface className={`workspace-shell ${renderedSidebarCollapsed ? "sidebar-collapsed" : ""} ${panelResize ? "panel-resizing" : ""}`} style={shellStyle}>
     {mobileMenu && <div className="mobile-menu-scrim" aria-hidden="true" onClick={dismissMenu} />}
-    <aside id="conversation-sidebar" aria-label={t("项目与会话")} onKeyDown={event => {
+    <aside id="conversation-sidebar" inert={!!navigation.rail && !mobileMenu} aria-label={t("项目与会话")} onKeyDown={event => {
       if (mobileMenu && event.key === "Escape" && !event.defaultPrevented && !event.nativeEvent.isComposing
         && event.currentTarget.contains(event.target as Node) && !event.currentTarget.querySelector('[aria-haspopup][aria-expanded="true"]')) {
         event.preventDefault();
@@ -668,21 +677,21 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       <div className="sidebar-top"><div className="sidebar-brand-row"><Brand /><ActionButton label={t("收起会话栏")} variant="ghost" icon={<PanelLeftClose />} isIconOnly type="button" className="sidebar-collapse-button" onClick={() => setConversationSidebar(true)} tooltip={t("收起会话栏")} /></div><ActionButton label={t("关闭")} variant="ghost" icon={<X />} isIconOnly ref={menuClose} className="icon-button mobile-close" onClick={dismissMenu} /></div>
       <nav className="rail-shortcuts" aria-label={t("主要导航")}>
         <SideNavItem as={Link} href={newConversationPath} onClick={() => setMobileMenu(false)} icon={<SquarePen size={17} />} label={t("新任务")} />
-        {user ? <RecentConversations key={`${user.user_id}:${user.workspace_id}`} revision={taskRevision} onOpen={openConversation} conversations={conversations} projects={projects} currentId={conversationId} unread={unreadRunResults} /> : null}
+        {railUser ? <RecentConversations key={`${railUser.user_id}:${railUser.workspace_id}`} revision={taskRevision} onOpen={openConversation} conversations={railConversations} projects={railProjects} currentId={conversationId} unread={unreadRunResults} /> : null}
       </nav>
-      <div className="conversation-list" aria-busy={loading}>{loading ? (
+      <div className="conversation-list" aria-busy={loading}>{loading && !navigation.rail ? (
         <div className="rail-pending" aria-hidden="true">
           <Skeleton height={10} width="48%" />
           <Skeleton height={10} width="76%" index={1} />
           <Skeleton height={10} width="62%" index={2} />
         </div>
-      ) : <ProjectRail projects={projects} conversations={visibleConversations} currentId={conversationId} selectedProject={selectedProject} unread={unreadRunResults} onOpen={openConversation} onNew={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}`);}} onProject={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}/overview`);}} projectPage={projectOverview} search={conversationSearch} onSearch={setConversationSearch} onProjects={setProjects} onConversation={updateOrganizedConversation}/>}</div>
-      <div className="sidebar-footer">{loading && !user ? (
+      ) : <ProjectRail projects={railProjects} conversations={visibleConversations} currentId={conversationId} selectedProject={selectedProject} unread={unreadRunResults} onOpen={openConversation} onNew={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}`);}} onProject={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}/overview`);}} projectPage={projectOverview} search={conversationSearch} onSearch={setConversationSearch} onProjects={setProjects} onConversation={updateOrganizedConversation}/>}</div>
+      <div className="sidebar-footer">{loading && !railUser ? (
         <div className="account-pending" aria-hidden="true">
           <Skeleton width={34} height={34} radius="rounded" />
           <Skeleton width={92} height={10} index={1} />
         </div>
-      ) : <UserMenu user={user} onSettingsClose={() => { if (mobileMenu) dismissMenu(); setWorkspaceAttempt(value => value + 1); }} />}</div>
+      ) : <UserMenu user={railUser ?? null} onSettingsClose={() => { if (mobileMenu) dismissMenu(); setWorkspaceAttempt(value => value + 1); }} />}</div>
     </aside>
     <section inert={mobileMenu} className={`conversation-main ${displayedCurrent ? "" : "empty-conversation"} ${projectOverview ? "project-overview-mode" : ""}`}>
       <Toolbar className="session-toolbar" label={t("会话")} dividers={[]} startContent={<HStack className="session-toolbar-leading" gap={2} vAlign="center"><ActionButton label={t("打开会话栏")} variant="ghost" icon={<Menu />} isIconOnly ref={menuTrigger} aria-controls="conversation-sidebar" aria-expanded={mobileMenu} className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} /><ActionButton label={t("展开会话栏")} variant="ghost" icon={<PanelLeftOpen />} isIconOnly type="button" className="sidebar-restore-button" onClick={() => setConversationSidebar(false)} tooltip={t("展开会话栏")} />{displayedCurrent ? <VStack className="session-heading" gap={0}><Text type="label" weight="semibold" maxLines={1}>{displayedCurrent.title}</Text><Text type="supporting" color="secondary" maxLines={1}>{agentName(displayedCurrent.agent_slug,displayedCurrent.agent_name,t)}{awaitingFirstOutput && <span className="session-first-output" role="status"><span className="visually-hidden">{t("正在生成回复")}</span></span>}{activeLabel && ` · ${activeLabel}`}</Text></VStack> : conversationId && opening ? null : <Brand />}</HStack>} endContent={<HStack className="session-toolbar-actions" gap={1} vAlign="center"><AssistantLauncherSlot />{!displayedCurrent && !opening && <><GuideLauncher /><Link className="workspace-artifacts-link" href={`/app/artifacts?returnTo=${encodeURIComponent(conversationId ? `/app/c/${conversationId}` : newConversationPath)}`} aria-label={t("打开已发布站点")} title={t("已发布站点")}><ArtifactIcon size={18}/><span><T>{"已发布站点"}</T></span></Link></>}{displayedCurrent?.created_agent_id ? <OpenAgentButton /> : null}{displayedCurrent ? <OpenWorkspaceButton /> : null}</HStack>} />
@@ -692,7 +701,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
           <span className="visually-hidden">{t(conversationId ? "正在载入对话…" : "正在载入…")}</span>
           <BrandMark writing />
         </div>
-      ) : conversationId || bootstrapError ? <div className="workspace-loading"><Link href="/app">{t("返回工作区")}</Link></div> : user && projectOverview ? (projects.find(item => item.id === projectId) ? <ProjectWorkbench key={projectId} project={projects.find(item => item.id === projectId)!} conversations={conversations} user={user} unread={unreadRunResults} onOpen={openConversation} /> : !visibleError ? <p className="project-missing" role="alert">{t("项目不存在或无法访问")}</p> : null) : user ? <NewConversationComposer key={`${selectedProject}:${initialAgentSlug||"lester"}`} deployments={deployments} user={user} projectId={selectedProject} initialAgentSlug={initialAgentSlug} /> : null}
+      ) : conversationId || bootstrapError ? <div className="workspace-loading"><Link href="/app">{t("返回工作区")}</Link></div> : user && projectOverview ? (projects.find(item => item.id === projectId) ? <ProjectWorkbench key={projectId} project={projects.find(item => item.id === projectId)!} conversations={conversations} user={user} unread={unreadRunResults} onOpen={openConversation} /> : !visibleError ? <p className="project-missing" role="alert">{t("项目不存在或无法访问")}</p> : null) : user ? <NewConversationComposer onOpen={openConversation} key={`${selectedProject}:${initialAgentSlug||"lester"}`} deployments={deployments} user={user} projectId={selectedProject} initialAgentSlug={initialAgentSlug} /> : null}
     </section>
     {displayedCurrent ? <ComputerPanel conversationId={displayedCurrent.id} createdAgentId={displayedCurrent.agent_slug === "agent-designer" ? displayedCurrent.created_agent_id : undefined} agentRevision={eventsByConversation[displayedCurrent.id]?.findLast(event => event.type === "AGENT_SAVED")?.id ?? 0} skillRevision={eventsByConversation[displayedCurrent.id]?.findLast(event => event.type === "SKILL_INSTALLED")?.id ?? 0} width={renderedPanelWidth} maxWidth={renderedPanelMaxWidth} resizing={Boolean(panelResize)} onResizeStart={(clientX, pointerId) => setPanelResize({ pointerId, startX: clientX, startWidth: renderedPanelWidth, previous: panelWidth })} onWidthChange={updatePanelWidth} /> : null}
     {runNotice ? <RunNoticeToast key={`${runNotice.conversationId}:${runNotice.runId}:${runNotice.kind}`} notice={runNotice} onOpen={() => openConversation(runNotice.conversationId)} onDismiss={() => setRunNotice(null)} /> : null}

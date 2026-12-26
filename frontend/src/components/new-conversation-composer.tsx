@@ -13,7 +13,6 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { renderModelOption } from "./form-field";
 import { Selector } from "@astryxdesign/core/Selector";
 import { ArrowRight, Check, Lightbulb } from "lucide-react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { api, type Agent, type Conversation, type Deployment, type UserProfile } from "@/lib/api";
 import { appendAttachments } from "@/lib/attachments";
@@ -25,10 +24,9 @@ import { startConversation } from "@/lib/start-conversation";
 import { PermissionMode } from "./permission-mode";
 import { AgentGlyph } from "./product-glyph";
 
-export function NewConversationComposer({ deployments, user, projectId, initialAgentSlug }: { deployments: Deployment[]; user: UserProfile; projectId?:string; initialAgentSlug?: string }) {
+export function NewConversationComposer({ deployments, user, projectId, initialAgentSlug, onOpen }: { onOpen: (id: string) => void; deployments: Deployment[]; user: UserProfile; projectId?:string; initialAgentSlug?: string }) {
   const t = useT();
 
-  const router = useRouter();
   const storageKey = viewKey(user.user_id, user.workspace_id, `new.${projectId || "default"}`);
   const [contexts, setContexts] = useContextReferences(storageKey);
   const [text, setText] = useState(() => readView(storageKey).text);
@@ -106,7 +104,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
       updateView(viewKey(user.user_id, user.workspace_id, conversation.id), { contexts: [], text: "", files: [], missingFiles: [], sendNotice: "" });
       clear();
       if (mounted.current) {
-        router.push(`/app/c/${conversation.id}`);
+        onOpen(conversation.id);
       }
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : t("发送失败");
@@ -114,7 +112,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
         updateView(viewKey(user.user_id, user.workspace_id, created.id), { sendNotice: t("会话已创建，但首条消息未确认发送成功：{0}。草稿已保留，请先检查消息和运行状态，再决定是否重新发送。", [t(message)]) });
         clear();
         if (mounted.current) {
-          router.push(`/app/c/${created.id}`);
+          onOpen(created.id);
         }
       } else {
         setError(message);
