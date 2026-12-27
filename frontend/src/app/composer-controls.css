@@ -121,7 +121,12 @@
   background: var(--lester-pen);
   color: var(--lester-color-on-brand);
 }
-.session-chat .next-task-queue .lucide-corner-down-left { margin-inline-start: var(--lester-space-1); }
+.session-chat .next-task-queue .queue-button-label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lester-space-1);
+  vertical-align: middle;
+}
 .workspace-shell .session-chat .astryx-chat-send-button[data-variant="secondary"]:not(:disabled) {
   background: var(--lester-wash);
   color: var(--lester-pen);

@@ -5,14 +5,28 @@
   padding: 2px 0;
   text-align: start;
 }
-.queue-message > .astryx-collapsible-trigger > span:not(.astryx-icon) { min-width: 0; }
-.queue-message-label { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Astryx trims labels to cap height. A clipped preview needs the full CJK line box. */
+.queue-message > .astryx-collapsible-trigger > span:not(.astryx-icon) {
+  min-width: 0;
+  text-box-trim: none;
+}
+.queue-message-label {
+  display: inline-block;
+  max-inline-size: 100%;
+  vertical-align: middle;
+  font-size: var(--lester-font-size-md);
+  line-height: 1.5;
+  color: var(--lester-pen);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .queue-message > [aria-expanded=true] .queue-message-label { white-space: pre-wrap; overflow-wrap: anywhere; }
 .queue-permission { display: block; padding-inline-start: var(--spacing-5); }
 .queue-remainder > .astryx-collapsible-trigger { width: fit-content; margin-inline-start: 36px; }
 .queue-remainder > .astryx-collapsible-content { border-block-start: 1px solid var(--line); }
-.composer-queue .queue-status { line-height: 28px; }
-.composer-queue .composer-queue-item > svg { margin-top: 6px; }
+.composer-queue .queue-status { font-size: var(--lester-font-size-sm); line-height: 28px; }
+.composer-queue .composer-queue-item > svg { margin-top: var(--lester-space-1-5); }
 .composer-queue .queue-actions button { min-width: 28px; min-height: 28px; }
 .composer-queue .queue-actions button:hover:not(:disabled) { background: var(--lester-color-surface); }
 

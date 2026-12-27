@@ -195,7 +195,7 @@ test("response copying confirms real clipboard writes; quoting appends without s
   await expect(reply.getByRole("button", { name: "复制选项", exact: true })).toBeFocused();
   const replyHeight = await reply.evaluate(node => node.clientHeight);
   await directCopy.click();
-  await expect(reply.locator(".copy-error")).toContainText("复制失败");
+  await expect(reply.locator(".message-actions > .copy-control > .copy-error")).toContainText("复制失败");
   expect(await reply.evaluate(node => node.clientHeight)).toBe(replyHeight);
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill("已有草稿");

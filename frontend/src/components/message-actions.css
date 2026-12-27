@@ -27,6 +27,7 @@
   background: var(--lester-color-surface-subtle);
   color: var(--lester-color-text);
 }
+.session-chat .message-actions .content-copy:active { background: var(--lester-color-brand-soft); }
 .session-chat .message-actions .content-copy:focus-visible {
   outline: 2px solid var(--lester-color-focus);
   outline-offset: -2px;

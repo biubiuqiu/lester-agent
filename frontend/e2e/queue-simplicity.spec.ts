@@ -44,6 +44,9 @@ test("the queue shows one accepted item, discloses the rest and keeps keyboard c
   await expect(remainder.locator(":scope > button")).toHaveAttribute("aria-expanded", "false");
   await remainder.locator(":scope > button").click(); await expect(rows.nth(1)).toBeVisible();
   expect(await rows.evaluateAll(elements => elements.map(element => element.getAttribute("data-input-id")))).toEqual(items.map(value => value.id));
+  const label = rows.first().locator(".queue-message-label");
+  await expect(label).toBeVisible();
+  expect(await label.evaluate(node => node.clientHeight >= parseFloat(getComputedStyle(node).fontSize))).toBeTruthy();
   const message = rows.nth(1).locator(".queue-message");
   await message.locator(":scope > button").click(); await expect(message.locator(".queue-permission")).toContainText("完全访问权限");
   expect(writes).toBe(0);

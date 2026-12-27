@@ -68,7 +68,11 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
         event.ctrlKey === event.metaKey || event.key.toLowerCase() !== "k") return;
       const active = document.activeElement;
       if (!trigger.current || trigger.current.closest("[inert]") || active?.closest(".terminal-shell") ||
-        document.querySelector('dialog:modal:not(.recent-conversations-dialog), .astryx-popover, [role="menu"]')) return;
+        document.querySelector("dialog:modal:not(.recent-conversations-dialog)")) return;
+      // Astryx keeps closed popovers mounted. Only an open layer owns the keys.
+      if (Array.from(document.querySelectorAll('.astryx-popover, [role="menu"]')).some(
+        layer => layer.getClientRects().length && getComputedStyle(layer).visibility === "visible",
+      )) return;
       event.preventDefault();
       if (event.repeat) return;
       if (open) {

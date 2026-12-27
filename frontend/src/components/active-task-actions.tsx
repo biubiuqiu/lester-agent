@@ -36,7 +36,7 @@ export function ActiveTaskActions({ disabled, hasText, textOnly, pending, onAcce
       label={queue} aria-label={queue} aria-description={nextHint} aria-keyshortcuts="Enter"
       isDisabled={disabled} isLoading={pending === "next"} loadingLabel={t("发送中")}
     >
-      {t("排队")}<CornerDownLeft size={13} aria-hidden="true" />
+      <span className="queue-button-label">{t("排队")}<CornerDownLeft size={13} aria-hidden="true" /></span>
     </ActionButton>
   </>;
 }
