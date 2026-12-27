@@ -2,9 +2,9 @@
 /* The inset highlight and the whitespace between groups carry the hierarchy. */
 .workspace-shell .conversation-sidebar {
   --rail-indent: var(--lester-space-6);
-  --rail-item-pad: 14px;
+  --rail-item-pad: var(--lester-space-2-5);
   --rail-gutter: var(--lester-space-3);
-  --rail-row: 36px;
+  --rail-row: 38px;
   --rail-action: 28px;
   background: var(--lester-paper);
   border-inline-end: 0;
@@ -12,7 +12,7 @@
 }
 .workspace-shell .sidebar-top { padding: 0 var(--lester-space-4) var(--lester-space-2); }
 .sidebar-top .mobile-close { background: transparent; border-color: transparent; color: var(--muted); }
-.rail-shortcuts { display: grid; gap: var(--lester-space-0-5); padding: 0 var(--rail-gutter) var(--lester-space-2); }
+.rail-shortcuts { display: grid; gap: var(--lester-space-0-5); padding: 0 var(--rail-gutter) var(--lester-space-0-5); }
 .conversation-sidebar .astryx-side-nav-item {
   min-height: var(--rail-row);
   border-radius: var(--lester-radius-control);
@@ -22,6 +22,9 @@
 .rail-shortcuts a.astryx-side-nav-item {
   font-weight: var(--lester-font-weight-medium);
   text-decoration: none;
+  background: var(--lester-color-surface);
+  box-shadow: var(--lester-shadow-control), 0 0 0 1px color-mix(in srgb, var(--line) 56%, transparent);
+  margin-block-end: var(--lester-space-1);
 }
 .rail-attention-count { color: var(--muted); font-size: var(--lester-font-size-sm); }
 .workspace-shell .conversation-list { padding: 0 var(--rail-gutter) var(--lester-space-2); min-height: 0; overflow: hidden; }
@@ -30,12 +33,13 @@
 .conversation-search .astryx-text-input {
   min-height: var(--rail-row);
   border-radius: var(--lester-radius-control);
-  background-color: color-mix(in srgb, var(--lester-color-border) 45%, transparent);
+  background-color: transparent;
   border-color: transparent;
   gap: var(--lester-space-2-5);
   padding-inline: calc(var(--lester-space-2) - 1px);
 }
-.conversation-search input { min-width: 0; font-size: var(--lester-font-size-md); }
+.conversation-search input { min-width: 0; font-size: var(--lester-font-size-base); }
+.conversation-search .astryx-text-input:hover { background-color: var(--lester-color-surface-subtle); }
 .conversation-search input::placeholder { color: var(--muted); }
 .conversation-search .astryx-text-input:focus-within {
   background-color: var(--lester-color-surface);
@@ -43,7 +47,7 @@
 }
 .tree-section-heading {
   display: flex; align-items: center; justify-content: space-between;
-  margin-block: var(--lester-space-4) var(--lester-space-1);
+  margin-block: var(--lester-space-5) var(--lester-space-1);
   padding-inline: var(--lester-space-2) var(--lester-space-1);
   color: var(--muted); font-size: var(--lester-font-size-sm); font-weight: var(--lester-font-weight-medium);
 }
@@ -73,10 +77,15 @@
 }
 .rail-project-tree { display: grid; gap: var(--lester-space-1); }
 .rail-project-tree, .rail-project-tree [role=group] { grid-template-columns: minmax(0, 1fr); }
-.rail-project-tree [role=group] { margin-inline-start: var(--rail-indent); }
+/* The thread below each open folder sits on its icon axis. */
+.rail-project-tree [role=group] {
+  margin-inline-start: var(--lester-space-4);
+  padding-inline-start: calc(var(--rail-indent) - var(--lester-space-4) - 1px);
+  border-inline-start: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+}
 .rail-project-tree [role=group][aria-hidden=false] { margin-block-end: var(--lester-space-1-5); }
 .rail-project-tree .astryx-side-nav-item {
-  min-height: 34px;
+  min-height: 36px;
   padding-inline-end: var(--lester-space-1);
   gap: var(--lester-space-1);
   border-radius: var(--lester-radius-md);
@@ -105,7 +114,7 @@
   padding-inline-start: 0;
   gap: var(--lester-space-1-5);
   font-size: var(--lester-font-size-base);
-  color: color-mix(in srgb, var(--muted) 54%, var(--ink));
+  color: color-mix(in srgb, var(--muted) 64%, var(--ink));
 }
 /* The first span is the title. Keep pins and run marks beside it, clear of the menu. */
 .rail-conversation-link > span:first-child { flex: 0 1 auto; }
@@ -134,7 +143,7 @@
 }
 .rail-project-tree :is(.rail-history-toggle, .rail-start-conversation):is(:hover, :focus-visible) { color: var(--ink); }
 .rail-project-tree .astryx-side-nav-item[data-selected] {
-  background-color: color-mix(in srgb, var(--lester-glyph-machine-ink) 7%, var(--lester-paper));
+  background-color: color-mix(in srgb, var(--lester-glyph-machine-ink) 8%, var(--lester-paper));
   color: var(--ink);
 }
 .rail-row-actions, .rail-row-actions .rail-menu { display: inline-flex; align-items: center; }
@@ -197,6 +206,8 @@
   .project-tree-scroll { flex: none; overflow: visible; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .rail-row-actions { transition: opacity var(--lester-duration-fast) var(--lester-ui-ease); }
+  .rail-project-link > .astryx-icon:last-child { transition: transform var(--lester-ui-duration) var(--lester-ui-ease); }
   .user-menu-chevron { transition: transform var(--lester-duration-standard) var(--lester-ease-standard); }
   .project-name-form { animation: workspace-chip-enter var(--lester-duration-standard) var(--lester-ease-enter); }
 }

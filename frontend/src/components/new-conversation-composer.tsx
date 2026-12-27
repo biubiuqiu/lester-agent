@@ -125,15 +125,15 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
     <div className="welcome-computer" aria-hidden="true">
       <Image src="/home/computer.webp" width={1254} height={1254} alt="" unoptimized />
     </div>
+    <div className="welcome-agent">
+      <AgentPicker agents={agents} selected={agentSlug} disabled={busy} onSelect={value => { setAgentSlug(value); updateView(storageKey, { agentSlug: value }); }} />
+    </div>
     <form ref={form} className="composer new-chat-composer" onSubmit={submit} aria-label={t("开始新对话")} aria-busy={busy}>
       <span role="status" className="visually-hidden">{busy ? t("正在创建会话并发送消息…") : null}</span>
       <div className="compose-box">
         {missing.length ? <p className="draft-attachment-notice" role="status"><T>{"请重新选择刷新前的附件："}</T>{missing.join("、")}<ActionButton label={t("知道了")} variant="ghost" type="button" onClick={() => { setMissing([]); updateView(storageKey, { missingFiles: [] }); }} /></p> : null}
         {attachmentNotice ? <p className="attachment-notice" role="status">{attachmentNotice}</p> : null}
-        <ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={busy} onRemove={index => { changeFiles(files.filter((_, i) => i !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} inputRef={messageInput} references={contexts} onReferences={setContexts} autoFocus aria-label={t("消息输入框")} placeholder={t("有什么想交给 {0}？", [selectedAgent?.builtin ? t(selectedAgent.name) : selectedAgent?.name || "Lester"])} value={text} disabled={busy} onText={(value) => { setError(""); setText(value); updateView(storageKey, { text: value }); }} onFiles={addFiles} onUpload={() => input.current?.click()} menuTools={<><AgentPicker agents={agents} selected={agentSlug} disabled={busy} onSelect={value => { setAgentSlug(value); updateView(storageKey, { agentSlug: value }); }} />
-          <DropdownMenu placement="below" button={{ label: t("试试一个任务"), children: t("试试一个任务"), className: "composer-examples", icon: <Lightbulb size={15} />, variant: "ghost", size: "sm", isDisabled: busy }}
-            items={examples} />
-        </>} sendButton={<DraftSendButton aria-label={t("发送消息")}
+        <ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={busy} onRemove={index => { changeFiles(files.filter((_, i) => i !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} inputRef={messageInput} references={contexts} onReferences={setContexts} autoFocus aria-label={t("消息输入框")} placeholder={t("有什么想交给 {0}？", [selectedAgent?.builtin ? t(selectedAgent.name) : selectedAgent?.name || "Lester"])} value={text} disabled={busy} onText={(value) => { setError(""); setText(value); updateView(storageKey, { text: value }); }} onFiles={addFiles} onUpload={() => input.current?.click()} sendButton={<DraftSendButton aria-label={t("发送消息")}
           pending={busy}
           disabled={busy || !model || (!text.trim() && !files.length)} />} tools={<>
 
@@ -147,6 +147,10 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
       {error ? <p role="alert" className="compose-error">{t(error)}</p> : null}
       {!deployments.length ? <div className="model-setup-prompt"><div><strong><T>{"再准备一个模型，就可以开始了"}</T></strong><p><T>{"连接你的模型服务，或使用管理员提供的共享模型。你的草稿会保留。"}</T></p></div><Link className="primary-button" href={modelSettingsURL}><T>{"配置第一个模型"}</T><ArrowRight size={16} /></Link></div> : null}
     </form>
+    <div className="welcome-examples">
+      <DropdownMenu placement="below" alignment="center" menuWidth={200} button={{ label: t("试试一个任务"), children: t("试试一个任务"), className: "composer-examples", icon: <Lightbulb size={15} />, variant: "ghost", size: "sm", isDisabled: busy }}
+        items={examples} />
+    </div>
   </div></div>;
 }
 
@@ -154,8 +158,8 @@ function AgentPicker({ agents, selected, disabled, onSelect }: { agents: Agent[]
   const t = useT();
   const name = (agent: Agent) => agent.builtin ? t(agent.name) : agent.name;
   const agent = agents.find(item => item.slug === selected);
-  return <DropdownMenu placement="above" button={{ label: t("选择 Agent"), children: agent ? name(agent) : "Lester",
-    variant: "ghost", size: "sm", isDisabled: disabled || !agents.length, icon: <AgentGlyph slug={selected} size={20} /> }}
+  return <DropdownMenu placement="below" alignment="center" menuWidth={216} button={{ label: t("选择 Agent"), children: agent ? name(agent) : "Lester",
+    variant: "ghost", size: "sm", isDisabled: disabled || !agents.length, icon: selected === "lester" ? undefined : <AgentGlyph slug={selected} size={20} /> }}
     items={[
       ...agents.map(item => ({ label: name(item), icon: <AgentGlyph slug={item.slug} size={20} />, endContent: item.slug === selected ? <Check size={16} /> : undefined, onClick: () => onSelect(item.slug) })),
       { type: "divider" },

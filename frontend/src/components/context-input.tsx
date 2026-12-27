@@ -30,7 +30,7 @@ type Props = {
   disabled?: boolean; autoFocus?: boolean; placeholder?: string; "aria-label": string; maxLength?: number;
   onFiles?: (files: File[]) => void; sendButton: ReactNode;
   value: string; onText: (text: string) => void; references: ContextReference[]; onReferences: (items: ContextReference[]) => void;
-  inputRef?: RefObject<HTMLDivElement | null>; attachments?: ReactNode; tools?: ReactNode; menuTools?: ReactNode; onUpload?: () => void; conversationId?: string; draftKey: string;
+  inputRef?: RefObject<HTMLDivElement | null>; attachments?: ReactNode; tools?: ReactNode; onUpload?: () => void; conversationId?: string; draftKey: string;
 };
 type PickerPage = "menu" | "all" | PickerKind;
 const kindLabels = { conversation: "选择会话", skill: "Skill" };
@@ -38,7 +38,7 @@ function ReferenceIcon({ kind }: { kind: ReferenceType }) {
   return <ProductGlyph kind={kind === "conversation" ? "conversation" : kind === "skill" ? "skill" : "context"} size={13} />;
 }
 
-export function ContextInput({ value, onText, references, onReferences, inputRef, sendButton, attachments, tools, menuTools, onUpload, conversationId, draftKey, ...props }: Props) {
+export function ContextInput({ value, onText, references, onReferences, inputRef, sendButton, attachments, tools, onUpload, conversationId, draftKey, ...props }: Props) {
   const t = useT();
   const listId = useId();
   const anchor = useRef<HTMLDivElement>(null), chips = useRef<HTMLDivElement>(null);
@@ -285,7 +285,6 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
     }}><ReferenceIcon kind={referenceType(item)} /><span>@{item.title}</span></ContentButton><ContentButton type="button" disabled={props.disabled} aria-label={t("移除引用 {0}", [item.title])} onClick={() => removeReference(item)}><X size={12} /></ContentButton></span>)}</div> : null}
       </ChatComposerDrawer> : undefined}
       value={value} onChange={onText} onSubmit={() => input.current?.closest("form")?.requestSubmit()} sendButton={sendButton}
-      headerActions={menuTools}
       input={<ChatDraftInput editorRef={input} label={props["aria-label"]} autoFocus={props.autoFocus} placeholder={props.placeholder}
         isDisabled={props.disabled} maxLength={props.maxLength} value={value} onFiles={props.onFiles}
         onFocus={closePreview} onClick={trackCaret} onKeyUp={event => {

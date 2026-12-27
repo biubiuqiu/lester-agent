@@ -5,7 +5,7 @@
   --lester-ui-duration: 200ms;
   --lester-ui-reveal: 340ms;
   --lester-paper: color-mix(in srgb, var(--lester-color-canvas) 68%, var(--lester-color-surface-subtle));
-  --lester-wash: color-mix(in srgb, var(--lester-glyph-machine-ink) 6%, var(--lester-color-canvas));
+  --lester-wash: color-mix(in srgb, var(--lester-glyph-machine-ink) 5%, var(--lester-color-canvas));
   --lester-pen: color-mix(in srgb, var(--lester-glyph-machine-ink) 33%, var(--lester-color-brand));
   --lester-soft-shadow: 0 1px 3px color-mix(in srgb, var(--lester-color-text) 4%, transparent),
     0 10px 38px -13px color-mix(in srgb, var(--lester-glyph-keycap-ink) 16%, transparent);
@@ -42,26 +42,22 @@ main.workspace-shell { background: var(--lester-paper); }
   }
 }
 
-/* A continuous image behind the toolbar and the composer, without intercepting scroll. */
-.conversation-main:has(.new-chat-home)::before {
+/* The little computer and its cloudbank travel together as the draft grows.
+   Fade into the paper on all four edges and keep the toolbar clear. */
+.welcome-computer { isolation: isolate; }
+.welcome-computer::before {
   content: "";
   position: absolute;
-  inset: 0 0 24%;
   z-index: -1;
+  width: min(100cqi, 1056px);
+  height: clamp(320px, 65dvh, 640px);
   pointer-events: none;
-  background: url("/home/sky.webp") center 74% / cover no-repeat;
-  mask-image: linear-gradient(to bottom, color-mix(in srgb, var(--ink) 30%, transparent), var(--ink) 38%, var(--ink) 46%, transparent 97%);
-  opacity: .52;
+  background: url("/home/sky.webp") center 80% / cover no-repeat;
+  mask-image: radial-gradient(ellipse closest-side, var(--ink) 12%, transparent 99%);
+  opacity: .65;
 }
-.conversation-main:has(.new-chat-composer[aria-busy=true])::before { opacity: 0; }
-@media (max-aspect-ratio: 1/1), (max-width: 900px) {
-  .conversation-main:has(.new-chat-home)::before {
-    background-image: url("/home/sky-portrait.webp");
-    background-position: center 68%;
-  }
-}
-@media (max-height: 560px) {
-  .conversation-main:has(.new-chat-home)::before { content: none; }
+@media (max-width: 700px) {
+  .welcome-computer::before { height: 360px; background-position: center 88%; }
 }
 .workspace-shell .session-toolbar :is(.mobile-menu, .guide-launcher):not(:hover, :focus-visible, :active) {
   background: transparent;
@@ -74,6 +70,15 @@ main.workspace-shell { background: var(--lester-paper); }
 .astryx-popover:has(:is(.mention-picker, .astryx-dropdown-menu, .rail-actions-popover, .user-account-header, .workspace-add-menu, .model-option-name)) {
   border-radius: var(--lester-radius-xl);
   box-shadow: var(--lester-soft-shadow), 0 0 0 1px color-mix(in srgb, var(--line) 48%, transparent);
+}
+/* Retain immediate keyboard focus inside the softly rounded menu edge. */
+.astryx-popover .astryx-dropdown-menu-item:focus-visible {
+  outline: var(--lester-focus-width) solid var(--lester-color-focus);
+  outline-offset: -2px;
+  background: var(--lester-wash);
+}
+@media (any-pointer: coarse), (max-width: 700px) {
+  .astryx-popover .astryx-dropdown-menu-item { min-height: var(--lester-control-size-touch); }
 }
 dialog:is(.astryx-dialog, .cloud-tasks-dialog, .deploy-dialog)::backdrop {
   background: var(--lester-veil);
@@ -95,13 +100,6 @@ dialog:is(.account-settings-dialog, .recent-conversations-dialog) {
   @starting-style {
     .workspace-shell .conversation-sidebar.mobile-open { opacity: 0; translate: -12px 0; }
   }
-  .conversation-main:has(.new-chat-home)::before {
-    transition: opacity var(--lester-ui-reveal) var(--lester-ui-ease);
-  }
-  @starting-style {
-    .conversation-main:has(.new-chat-home)::before { opacity: 0; }
-  }
-
   :is(.session-toolbar, .conversation-sidebar, .compose-actions, .cloud-tasks-dialog) :is(.astryx-button, .astryx-selector, .astryx-side-nav-item, .recent-conversation-row),
   .sidebar-footer .user-menu-trigger, .tool-progress-note > summary, .conversation-search .astryx-text-input {
     transition: background-color var(--lester-ui-duration) var(--lester-ui-ease),

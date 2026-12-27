@@ -9,9 +9,9 @@
 .workspace-tabs { display: flex; flex: 0 1 auto; align-items: center; min-width: 0; max-width: 100%; overflow-x: auto; gap: 4px; padding: 4px 2px; scrollbar-width: thin; scrollbar-color: var(--lester-color-border-strong) transparent; }
 .workspace-tabs:focus-visible { border-radius: 8px; outline: var(--lester-focus-width) solid var(--lester-color-focus); outline-offset: -2px; }
 .workspace-tab { display: flex; flex: none; align-items: center; gap: 1px; min-width: min(96px, 100%); max-width: min(220px, 100%); padding: 0 var(--lester-space-1); border-radius: var(--lester-radius-lg); color: var(--lester-color-text-muted); }
-.workspace-tab:not(.active):is(:hover,:focus-within) { background: var(--lester-color-brand-soft); color: var(--lester-color-text); }
+.workspace-tab:not(.active):is(:hover,:focus-within) { background: var(--lester-wash); color: var(--lester-pen); }
 .workspace-tab.active {
-  background: var(--lester-color-surface); color: var(--lester-color-text);
+  background: var(--lester-color-surface); color: var(--lester-pen);
   box-shadow: 0 1px 5px color-mix(in srgb, var(--lester-color-brand) 9%, transparent);
 }
 .computer-panel-header .workspace-tab span { font-weight: inherit; }
@@ -28,7 +28,7 @@
 .workspace-shell .computer-panel-header .workspace-tab :is(button[role=tab],.workspace-tab-close):focus-visible { outline-offset: -2px; }
 .workspace-shell .computer-panel-header :is(#workspace-tab-add,.workspace-expand-button,.close-files-panel) { display: inline-flex; align-items: center; justify-content: center; width: 30px; min-width: 30px; height: 32px; flex: none; border: 0; border-radius: 7px; padding: 0; background: transparent; color: var(--lester-color-text-muted); cursor: pointer; }
 .workspace-shell .computer-panel-header :is(#workspace-tab-add,.workspace-expand-button,.close-files-panel):hover { background: var(--lester-color-brand-soft); color: var(--lester-color-brand-text); }
-.workspace-shell .computer-panel-header #workspace-tab-add[aria-expanded=true] { background: var(--lester-color-brand-soft); color: var(--lester-color-text); }
+.workspace-shell .computer-panel-header #workspace-tab-add[aria-expanded=true] { background: var(--lester-wash); color: var(--lester-pen); }
 /* The Astryx label wrapper also contains the close/back icon. */
 .workspace-shell .computer-panel-header .close-files-panel span { display: none; }
 .workspace-shell .computer-panel-header .close-files-panel span:has(svg) { display: contents; }
@@ -78,7 +78,7 @@
   .workspace-shell .computer-panel > .computer-panel-header { padding: 0 var(--lester-space-1-5); gap: 2px; }
   .workspace-tab { max-width: min(180px, 100%); }
   .workspace-tab > button[role=tab] { height: 40px; }
-  .workspace-tab > .workspace-tab-close { width: 32px; height: 36px; }
-  .workspace-shell .computer-panel-header :is(#workspace-tab-add,.workspace-expand-button,.close-files-panel) { width: 34px; min-width: 34px; height: 40px; }
+  .workspace-tab > .workspace-tab-close { width: 36px; height: 36px; }
+  .workspace-shell .computer-panel-header :is(#workspace-tab-add,.workspace-expand-button,.close-files-panel) { width: 36px; min-width: 36px; height: 40px; }
   .workspace-add-menu > button { min-height: 44px; }
 }

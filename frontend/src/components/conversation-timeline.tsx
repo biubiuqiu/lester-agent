@@ -28,12 +28,13 @@ export function ConversationTimeline({ messages, events, isStreaming }: { messag
   const deliveries = useMemo(() => timelineDeliveries(items, deliverables, conversationId), [items, deliverables, conversationId]);
   const { locale } = useI18n();
   const date = useMemo(() => new Intl.DateTimeFormat(locale, { dateStyle: "long" }), [locale]);
+  const today = date.format(new Date());
   const dates = items.map(item => {
     const created = item.kind === "message" ? item.message.created_at : item.events[0]?.created_at;
     return created ? date.format(new Date(created)) : "";
   });
   return <><ChatMessageList className="conversation-stream" isStreaming={isStreaming}>{items.map((item, index) => {
-    const day = dates[index], showDate = day && day !== dates[index - 1];
+    const day = dates[index], showDate = day && day !== dates[index - 1] && (index > 0 || day !== today);
     const files = deliveries.get(item.id);
     return <Fragment key={item.id}>{showDate && <ChatSystemMessage className="conversation-day" variant={index ? "divider" : "default"}>{day}</ChatSystemMessage>}
       {item.kind === "message" ? <TimelineMessage message={item.message} deliveries={files} /> : <>

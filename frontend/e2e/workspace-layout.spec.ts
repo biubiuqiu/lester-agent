@@ -16,6 +16,13 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
       const errors: string[] = [];
       page.on("pageerror", error => errors.push(error.message));
       const compact = testInfo.project.name === "mobile";
+      const expectReadingColumn = async () => {
+        await expect.poll(() => page.evaluate(() => {
+          const elements = [".session-heading > :first-child", ".session-chat-content", ".session-chat .composer"];
+          const left = elements.map(selector => document.querySelector(selector)?.getBoundingClientRect().left ?? NaN);
+          return Math.max(...left) - Math.min(...left);
+        })).toBeLessThan(2);
+      };
       try {
         await page.goto("/app/new");
         await page.getByLabel(t("邮箱"), { exact: true }).fill("browser@example.test");
@@ -50,6 +57,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
         await expect(header).not.toContainText(prompt);
         await expect(page.locator(".chat-message.user")).toContainText(prompt);
         await expect.poll(() => api.streamCount).toBeGreaterThan(0);
+        if (!compact) await expectReadingColumn();
         await page.screenshot({ path: testInfo.outputPath("focused-task.png") });
         if (!compact) await composer.fill("阅读时保留的草稿");
         api.finish();
@@ -76,6 +84,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
           await resizer.press("ArrowRight");
           await expect(resizer).toHaveAttribute("aria-valuenow", "400");
           await expect.poll(async () => (await panel.boundingBox())?.width).toBeCloseTo(400, 0);
+          await expectReadingColumn();
           const bounds = await panel.boundingBox();
           expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(page.viewportSize()!.width + 1);
         } else {
@@ -109,6 +118,7 @@ for (const locale of ["zh-CN", "en", "ja", "ko", "fr", "es"] as Locale[]) {
             expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(321);
           }
         } else {
+          await expectReadingColumn();
           const bounds = await panel.boundingBox();
           expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(1101);
           await panel.getByRole("button", { name: t("专注预览"), exact: true }).click();
