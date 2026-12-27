@@ -123,6 +123,39 @@ test("local image previews, duplicate skipping and oversized rejection do not su
   expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toHaveLength(0);
 });
 
+test("short prompts stay compact and can be copied or reused without sending", async ({ page, context, api }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await login(page);
+  const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+  await input.fill("好");
+  await input.press("Enter");
+  await expect(page).toHaveURL(`/app/c/${conversationId}`);
+  await expect(page.getByRole("button", { name: "停止生成", exact: true })).toBeVisible();
+  const request = page.locator(".chat-message.user");
+  const bubble = request.locator(".astryx-chat-message-bubble");
+  await expect(bubble).toHaveText("好");
+  const width = await bubble.evaluate(node => node.clientWidth);
+  expect(width).toBeLessThan(85);
+  const copy = request.getByRole("button", { name: "复制消息", exact: true });
+  await copy.focus();
+  await expect(request.locator(".message-actions")).toHaveCSS("opacity", "1");
+  await copy.press("Enter");
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("好");
+  expect(await bubble.evaluate(node => node.clientWidth)).toBe(width);
+
+  await input.fill("已有草稿");
+  await page.locator('.composer input[type="file"]').setInputFiles({ name: "材料.txt", mimeType: "text/plain", buffer: Buffer.from("draft") });
+  const reuse = request.getByRole("button", { name: "将文字放回草稿", exact: true });
+  await reuse.click();
+  await expect(input).toBeFocused();
+  await expect(input).toHaveText("已有草稿\n\n好");
+  await reuse.click();
+  await expect(input).toHaveText("已有草稿\n\n好");
+  await expect(page.locator(".pending-attachments")).toContainText("材料.txt");
+  await expect(bubble).toHaveText("好");
+  expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
+});
+
 test("response copying confirms real clipboard writes; quoting appends without sending", async ({ page, context, api }, info) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   const errors: string[] = []; page.on("pageerror", error => errors.push(error.message));
@@ -137,8 +170,12 @@ test("response copying confirms real clipboard writes; quoting appends without s
   await expect(reply).toContainText("测试标题");
   await reply.getByRole("button", { name: "复制代码", exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("print('Lester')");
+  const directCopy = reply.getByRole("button", { name: "复制回答", exact: true });
+  const copyMenu = page.getByRole("dialog", { name: "复制选项", exact: true });
+  await directCopy.click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(api.messages[1].content);
+  await expect(copyMenu).toBeHidden();
   await reply.getByRole("button", { name: "复制选项", exact: true }).click();
-  const copyMenu = page.getByRole("dialog", { name: "复制回答", exact: true });
   await copyMenu.getByRole("button", { name: "保留格式复制", exact: true }).click();
   let rich = "";
   await expect.poll(async () => {
@@ -154,7 +191,12 @@ test("response copying confirms real clipboard writes; quoting appends without s
   await copyMenu.getByRole("button", { name: "复制回答", exact: true }).click();
   await expect(copyMenu.locator(".copy-error")).toContainText("复制失败");
   await page.keyboard.press("Escape");
+  await expect(copyMenu).toBeHidden();
   await expect(reply.getByRole("button", { name: "复制选项", exact: true })).toBeFocused();
+  const replyHeight = await reply.evaluate(node => node.clientHeight);
+  await directCopy.click();
+  await expect(reply.locator(".copy-error")).toContainText("复制失败");
+  expect(await reply.evaluate(node => node.clientHeight)).toBe(replyHeight);
   const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
   await input.fill("已有草稿");
   // Resizing the composer can scroll the thread and dismiss a text selection.

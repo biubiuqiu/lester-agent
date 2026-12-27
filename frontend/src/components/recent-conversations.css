@@ -1,0 +1,37 @@
+/* Hallmark · Lester · Graphite · recent conversations */
+/* Keep the destination of Enter distinct from the current chat and pointer hover. */
+.rail-shortcuts .recent-shortcut,
+.recent-conversation-meta .recent-return {
+  display: none;
+}
+.recent-conversations-dialog:has(input[aria-activedescendant]:focus) .recent-conversation-row[aria-current]:not([data-candidate], :hover) {
+  background: transparent;
+}
+.recent-conversations-dialog:has(input[aria-activedescendant]:focus) .recent-conversation-row[data-candidate] {
+  background: var(--lester-wash);
+}
+.recent-conversations-dialog .recent-conversation-row[aria-current] strong {
+  color: var(--lester-pen);
+}
+@media (min-width: 701px) and (pointer: fine) {
+  .rail-shortcuts .recent-shortcut {
+    display: inline;
+    visibility: hidden;
+    white-space: nowrap;
+    font: inherit;
+    font-size: var(--lester-font-size-sm);
+    color: var(--lester-color-text-muted);
+  }
+  .rail-shortcuts :is(:hover, :focus-visible) .recent-shortcut {
+    visibility: visible;
+  }
+  .recent-conversation-meta .recent-return {
+    display: block;
+    visibility: hidden;
+    color: var(--lester-pen);
+  }
+  .recent-conversations-dialog:has(input:focus) [data-candidate] .recent-return,
+  .recent-conversation-row:focus-visible .recent-return {
+    visibility: visible;
+  }
+}

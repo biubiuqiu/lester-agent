@@ -1,6 +1,7 @@
 .composer-queue :is(.queue-message,.queue-remainder) > .astryx-collapsible-trigger {
   justify-content: flex-start;
   gap: var(--spacing-1);
+  min-height: 28px;
   padding: 2px 0;
   text-align: start;
 }
@@ -10,8 +11,22 @@
 .queue-permission { display: block; padding-inline-start: var(--spacing-5); }
 .queue-remainder > .astryx-collapsible-trigger { width: fit-content; margin-inline-start: 36px; }
 .queue-remainder > .astryx-collapsible-content { border-block-start: 1px solid var(--line); }
+.composer-queue .queue-status { line-height: 28px; }
+.composer-queue .composer-queue-item > svg { margin-top: 6px; }
+.composer-queue .queue-actions button { min-width: 28px; min-height: 28px; }
+.composer-queue .queue-actions button:hover:not(:disabled) { background: var(--lester-color-surface); }
 
 @media(max-width:600px) {
+  .composer-queue .composer-queue-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 0;
+    padding-block: 4px;
+  }
+  .composer-queue .composer-queue-item > svg { display: none; }
+  .composer-queue .queue-actions { grid-area: 1 / 2 / span 2; gap: 0; }
+  .composer-queue .queue-actions button { min-width: 40px; min-height: 40px; }
+  .composer-queue .queue-status { grid-column: 1; max-width: 100%; padding-inline-start: var(--spacing-5); line-height: 16px; }
   .composer-queue :is(.queue-message,.queue-remainder) > .astryx-collapsible-trigger { min-height: 32px; }
-  .queue-remainder > .astryx-collapsible-trigger { margin-inline-start: 28px; }
+  .queue-remainder > .astryx-collapsible-trigger { margin-inline-start: 8px; }
 }

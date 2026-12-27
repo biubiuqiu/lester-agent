@@ -5,7 +5,7 @@ import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { SideNavItem } from "@astryxdesign/core/SideNav";
 import { LoadingStatus } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
-import { Activity as RecentListActivity, useEffect, useRef, useState } from "react";
+import { Activity as RecentListActivity, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Activity, ArrowLeft, ArrowUpRight, History, RefreshCw, X } from "lucide-react";
@@ -13,12 +13,30 @@ import { api, type Conversation, type Project } from "@/lib/api";
 import { useI18n, useT } from "./i18n";
 import { RecentConversationList } from "./recent-conversation-list";
 import type { UnreadRunResult } from "./run-awareness";
+import "./recent-conversations.css";
 
 type Task = { run_id: string; conversation_id: string; title: string; project: string; agent: string; state: string; started_at: string; completed_at: string | null; last_activity_at: string; queued: number; deliverables: number; background_commands: number; unknown_commands: number };
 type Feed = { tasks: Task[]; next_cursor: string; attention_count: number; observed_at: string };
 type Usage = { elapsed_seconds: number | null; requests: number; in_flight: number; actual_input_tokens: number; actual_input_requests: number; actual_output_tokens: number; actual_output_requests: number; estimated_input_tokens: number; estimated_input_requests: number; missing_output_requests: number; observed_at: string };
 const filters = { all: "全部任务", active: "进行中", attention: "需处理", finished: "已结束" };
 const states: Record<string, string> = { running: "正在工作", cancelling: "正在停止", waiting_permission: "等待操作确认", waiting_plan: "等待计划审阅", waiting_schedule: "定时任务等待确认", waiting_question: "等待你的回答", completed: "已完成", failed: "需要检查", cancelled: "已停止" };
+
+// A native dialog can return focus without restoring a contenteditable selection.
+function returnTo(element: HTMLElement) {
+  const selection = element.isContentEditable ? window.getSelection() : null;
+  const range = selection?.rangeCount && element.contains(selection.getRangeAt(0).commonAncestorContainer)
+    ? selection.getRangeAt(0).cloneRange() : null;
+  const backwards = range && selection && selection.anchorNode === range.endContainer && selection.anchorOffset === range.endOffset;
+  return () => {
+    if (!element.isConnected || element.closest("[inert]") || !element.getClientRects().length) return;
+    if (document.activeElement !== document.body && document.activeElement !== element) return;
+    element.focus({ preventScroll: true });
+    if (document.activeElement !== element || !range || !element.contains(range.commonAncestorContainer)) return;
+    const { startContainer, startOffset, endContainer, endOffset } = range;
+    if (backwards) window.getSelection()?.setBaseAndExtent(endContainer, endOffset, startContainer, startOffset);
+    else window.getSelection()?.setBaseAndExtent(startContainer, startOffset, endContainer, endOffset);
+  };
+}
 
 export function RecentConversations({ revision, onOpen, conversations, projects, currentId, unread }: { revision: number; onOpen: (id: string) => void; conversations: Conversation[]; projects: Project[]; currentId?: string; unread: Record<string, UnreadRunResult> }) {
   const t = useT(), { locale } = useI18n();
@@ -31,7 +49,39 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
   const [attention, setAttention] = useState(0);
   const pagesExpanded = useRef(false);
   const trigger = useRef<HTMLButtonElement>(null), dialog = useRef<HTMLDialogElement>(null), generation = useRef(0), morePending = useRef(false);
-  const close = () => { setOpen(false); requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true })); };
+  const restore = useRef<(() => void) | null>(null);
+  const close = () => setOpen(false);
+  const choose = (id: string) => {
+    if (id !== currentId) restore.current = null;
+    close();
+    onOpen(id);
+  };
+  useLayoutEffect(() => {
+    if (!open) {
+      restore.current?.();
+      restore.current = null;
+    }
+  }, [open]);
+  useEffect(() => {
+    const shortcut = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229 || event.altKey || event.shiftKey ||
+        event.ctrlKey === event.metaKey || event.key.toLowerCase() !== "k") return;
+      const active = document.activeElement;
+      if (!trigger.current || trigger.current.closest("[inert]") || active?.closest(".terminal-shell") ||
+        document.querySelector('dialog:modal:not(.recent-conversations-dialog), .astryx-popover, [role="menu"]')) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (open) {
+        dialog.current?.querySelector<HTMLInputElement>('input[type="search"]')?.select();
+        return;
+      }
+      restore.current = active instanceof HTMLElement ? returnTo(active) : null;
+      setView("recent");
+      setOpen(true);
+    };
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [open]);
   useEffect(() => {
     const panel = dialog.current;
     if (!open || !panel) return;
@@ -73,14 +123,16 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
   const stamp = (value: string) => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
   return <>
     <SideNavItem ref={trigger} label={t("最近会话")} aria-label={t("最近会话")} icon={<History size={17} />}
-      onClick={() => { setView("recent"); setOpen(true); }}
-      endContent={attention > 0 ? <small className="rail-attention-count" aria-label={t("{0} 个任务需要处理", [attention])}>{attention > 99 ? "99+" : attention}</small> : undefined} />
-    {open ? createPortal(<Dialog ref={dialog} isOpen purpose="form" padding={0} width={680} maxHeight="90dvh"
+      aria-keyshortcuts="Control+k Meta+k"
+      onClick={() => { if (trigger.current) restore.current = returnTo(trigger.current); setView("recent"); setOpen(true); }}
+      endContent={attention > 0 ? <small className="rail-attention-count" aria-label={t("{0} 个任务需要处理", [attention])}>{attention > 99 ? "99+" : attention}</small>
+        : <kbd aria-hidden="true" className="recent-shortcut">{typeof navigator !== "undefined" && /Mac|iPad|iPhone/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>} />
+    {open ? createPortal(<Dialog ref={dialog} isOpen purpose="info" padding={0} width={680} maxHeight="90dvh"
       className={`cloud-tasks-dialog ${taskOpen ? "" : "recent-conversations-dialog"}`} aria-label={t(taskOpen ? "任务状态" : "最近会话")}
       onOpenChange={next => { if (!next) close(); }}>
       <header className="cloud-task-header">{taskOpen ? <ContentButton type="button" className="recent-conversations-back" onClick={() => setView("recent")} aria-label={t("返回最近会话")}><ArrowLeft size={18} /></ContentButton> : null}<div><h2>{t(taskOpen ? "任务状态" : "最近会话")}</h2>{taskOpen ? <p>{t("每个会话的最近任务")}</p> : null}</div>{taskOpen ? <ContentButton type="button" onClick={refresh} aria-label={t("刷新任务")} disabled={loading || more} isLoading={refreshing && !!current} loadingLabel={t("正在加载…")}><RefreshCw size={17} /></ContentButton> : <ContentButton type="button" className="recent-task-status" onClick={() => setView("tasks")} aria-label={t("查看任务状态")}><Activity size={15} /><span>{t("任务状态")}</span></ContentButton>}<ContentButton type="button" onClick={close} aria-label={t("关闭会话面板")}><X size={19} /></ContentButton></header>
       <RecentListActivity mode={taskOpen ? "hidden" : "visible"}>
-        <RecentConversationList conversations={conversations} projects={projects} currentId={currentId} unread={unread} onOpen={id => { close(); onOpen(id); }} />
+        <RecentConversationList conversations={conversations} projects={projects} currentId={currentId} unread={unread} onOpen={choose} />
       </RecentListActivity>
       {taskOpen && <>
       <div className="cloud-task-filters" role="group" aria-label={t("筛选任务")}>{(Object.keys(filters) as (keyof typeof filters)[]).map(value => <ContentButton type="button" key={value} aria-pressed={filter === value} onClick={() => { if (filter === value) return; setError(null); setMore(false); setFilter(value); }}>{t(filters[value])}</ContentButton>)}</div>
@@ -89,7 +141,7 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
         {!current && !error ? <p><LoadingStatus label={t("正在加载…")} /></p> : null}
         {current?.tasks.map(task => <article key={task.run_id} className="cloud-task-card">
           <div className="cloud-task-heading"><span className={`cloud-task-state ${task.state}`}>{t(states[task.state] || "状态尚未确认")}</span><span>{stamp(task.started_at)}</span></div>
-          <ContentButton type="button" className="cloud-task-open" onClick={() => { close(); onOpen(task.conversation_id); }}><strong>{task.title}</strong><ArrowUpRight size={16} /></ContentButton>
+          <ContentButton type="button" className="cloud-task-open" onClick={() => choose(task.conversation_id)}><strong>{task.title}</strong><ArrowUpRight size={16} /></ContentButton>
           <p className="cloud-task-meta">{task.project} · {task.agent || "Lester"}</p>
           <div className="cloud-task-facts"><span>{t("最近活动：{0}", [stamp(task.last_activity_at)])}</span>{task.queued > 0 ? <span>{t("{0} 条排队或暂缓任务", [task.queued])}</span> : null}{task.background_commands > 0 ? <span>{t("{0} 个会话后台命令运行中", [task.background_commands])}</span> : null}{task.unknown_commands > 0 ? <span>{t("{0} 个后台命令状态待确认", [task.unknown_commands])}</span> : null}{task.deliverables > 0 ? <span>{t("{0} 项已登记成果", [task.deliverables])}</span> : null}</div>
           <UsageDetails task={task} revision={revision + attempt} />

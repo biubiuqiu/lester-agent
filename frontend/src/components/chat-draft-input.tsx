@@ -2,7 +2,7 @@
 
 import { ChatComposerInput, ChatSendButton, type ChatSendButtonProps, type ChatComposerInputProps } from "@astryxdesign/core/Chat";
 import { useCallback, useRef, type RefObject } from "react";
-import { ArrowUp } from "lucide-react";
+import { ArrowUp, Square } from "lucide-react";
 import { PendingSlot } from "./activity-mark";
 import { submitOnEnter } from "./composer-keyboard";
 
@@ -45,5 +45,6 @@ export function DraftSendButton({ disabled = false, pending = false, ...props }:
 }) {
   const native = { label: props["aria-label"], type: props.isStopShown ? "button" as const : "submit" as const, disabled };
   return <ChatSendButton {...props} {...native} isDisabled={disabled} aria-busy={pending || props["aria-busy"] || undefined}
+    stopIcon={<Square size={12} fill="currentColor" />}
     sendIcon={pending ? <PendingSlot><ArrowUp size={16} /></PendingSlot> : props.sendIcon} onSend={() => {}} />;
 }

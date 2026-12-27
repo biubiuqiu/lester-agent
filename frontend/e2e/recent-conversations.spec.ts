@@ -61,11 +61,67 @@ test("recent conversations sort across projects, search both names and bound the
   await search.fill("未归属"); await expect(rows.locator("small")).toHaveText("项目不可用");
   await search.fill("没有这样的会话"); await expect(dialog.getByRole("status")).toHaveText("没有找到匹配的会话");
   await search.press("Escape"); await expect(search).toHaveValue(""); await expect(rows).toHaveCount(20);
-  await search.press("ArrowDown"); await expect(rows.first()).toBeFocused();
+  await search.press("ArrowDown"); await expect(search).toBeFocused();
+  await expect(search).toHaveAttribute("aria-activedescendant", (await rows.first().getAttribute("id"))!);
+  await search.press("Tab"); await expect(rows.first()).toBeFocused();
   await rows.first().press("ArrowUp"); await expect(search).toBeFocused();
   expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
   await page.keyboard.press("Escape"); await expect(dialog).toHaveCount(0); await expect(trigger).toBeFocused();
   await expect(input).toHaveText("还没发出的目标"); expect(history.api.mutations).toEqual([]);
+});
+
+test("the quick switcher works with the sidebar hidden and returns to the draft selection", async ({ page, history }, info) => {
+  await page.goto("/app/new");
+  if (info.project.name === "desktop") await page.getByRole("button", { name: "收起会话栏" }).click();
+  const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+  await input.fill("我的草稿");
+  await input.press("Home");
+  await input.press("Shift+ArrowRight");
+  await input.press("Shift+ArrowRight");
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString())).toBe("我的");
+  await input.press("Control+k");
+  const dialog = page.getByRole("dialog", { name: "最近会话", exact: true });
+  const search = dialog.getByRole("searchbox");
+  await expect(search).toBeFocused();
+  await search.fill("历史");
+  await expect(dialog.locator("[data-candidate]")).toContainText("历史记录 1");
+  await search.press("ArrowDown");
+  await expect(dialog.locator("[data-candidate]")).toContainText("历史记录 2");
+  await page.keyboard.insertText("记录 18");
+  await expect(dialog.locator("[data-candidate]")).toContainText("历史记录 18");
+  await search.press("Escape");
+  await expect(search).toHaveValue("");
+  await search.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(input).toBeFocused();
+  await page.keyboard.insertText("原来");
+  await expect(input).toHaveText("原来草稿");
+  await expect(page.getByRole("button", { name: "最近会话", exact: true })).toBeHidden();
+  expect(history.api.mutations).toEqual([]);
+});
+
+test("quick switch keeps the chosen result through live updates and ignores IME confirmation", async ({ page, history }) => {
+  await page.goto("/app/new");
+  const input = page.getByRole("textbox", { name: "消息输入框", exact: true });
+  await input.fill("留在这个项目");
+  await expect.poll(() => history.api.streamCount).toBe(1);
+  await input.press("Meta+k");
+  const dialog = page.getByRole("dialog", { name: "最近会话", exact: true });
+  const search = dialog.getByRole("searchbox");
+  await search.fill("Lester");
+  const chosen = dialog.locator("[data-candidate]");
+  await expect(chosen).toContainText("检查发布前的页面细节");
+  await search.press("ArrowDown");
+  await expect(chosen).toContainText("整理季度报告");
+  await search.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await expect(search).toBeFocused();
+  history.api.finish();
+  await expect(dialog.locator(".recent-conversation-row").first()).toContainText("整理季度报告");
+  await expect(chosen).toContainText("整理季度报告");
+  await search.press("Enter");
+  await expect(page).toHaveURL(`/app/c/${conversationId}`);
+  await expect(input).toHaveText("");
+  expect(history.api.mutations).toEqual([]);
 });
 
 test("opening an existing conversation keeps project and conversation drafts without starting a task", async ({ page, history }, info) => {
@@ -258,4 +314,32 @@ test("an older conversation remains reachable with only five recent siblings in 
   await rail.getByRole("button", { name: "收起历史会话", exact: true }).click();
   await expect(rail.getByText("历史记录 10", { exact: true })).toHaveCount(0);
   await expect(current).toBeVisible();
+});
+
+test("switching chats keeps the same expanded history, collapsed folders and reading position", async ({ page, history }, info) => {
+  history.items[0].project_id = "fixture-project";
+  history.items[0].updated_at = "2026-10-15T23:10:00Z";
+  await page.goto("/app/new");
+  const reveal = async () => {
+    if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
+  };
+  await reveal();
+  const tree = page.locator(".project-tree-scroll");
+  const group = tree.getByRole("button", { name: "Lester 官网", exact: true });
+  await group.click();
+  await expect(group).toHaveAttribute("aria-expanded", "false");
+  await tree.getByRole("button", { name: "显示更多会话", exact: true }).click();
+  const older = tree.getByRole("button", { name: "整理季度报告", exact: true });
+  await older.evaluate(row => row.scrollIntoView({ block: "center" }));
+  const top = () => tree.evaluate(node => node.scrollTop);
+  await expect.poll(top).toBeGreaterThan(0);
+  const position = await top();
+  await older.click();
+  await expect(page.locator(".session-chat .composer")).toBeVisible();
+  await reveal();
+  await expect(group).toHaveAttribute("aria-expanded", "false");
+  await expect(tree.getByRole("button", { name: "收起历史会话", exact: true })).toBeAttached();
+  await expect.poll(top).toBeCloseTo(position, -1);
+  await expect(older).toBeInViewport();
+  expect(history.api.mutations).toEqual([]);
 });

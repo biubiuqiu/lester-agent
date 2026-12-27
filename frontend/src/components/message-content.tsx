@@ -2,16 +2,15 @@
 import { Popover } from "@astryxdesign/core/Popover";
 import { ContentButton } from "@/components/action-button";
 import { useT } from "@/components/i18n";
-
-
-import { memo, type RefObject } from "react";
+import { memo, useEffect, useState, type RefObject } from "react";
 import { chartPlugins, streamingChartPlugins } from "./openui-chart";
-import { Copy } from "lucide-react";
+import { Check, ChevronDown, CornerDownRight } from "lucide-react";
 import { Markdown, type MarkdownComponents } from "@astryxdesign/core/Markdown";
 import { useOptionalFileWorkspace } from "./file-workspace";
 import { relativeFilePath } from "@/lib/file-inventory";
 import { CopyButton } from "./copy-button";
 import { SelectionQuote } from "./selection-quote";
+import "./message-actions.css";
 
 export const MessageContent = memo(function MessageContent({ content, fullWidth = false, charts = false, linkFiles = false, contentRef, quoteSource, isStreaming = false }: { content: string; fullWidth?: boolean; charts?: boolean; isStreaming?: boolean; linkFiles?: boolean; contentRef?: RefObject<HTMLDivElement | null>; quoteSource?: string }) {
   const t = useT();
@@ -31,6 +30,28 @@ export const MessageContent = memo(function MessageContent({ content, fullWidth 
   </SelectionQuote>;
 });
 
+export function UserMessageActions({ content, onReuse }: { content: string; onReuse?: (text: string) => void }) {
+  const t = useT();
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    if (!restored) return;
+    const timer = setTimeout(() => setRestored(false), 1800);
+    return () => clearTimeout(timer);
+  }, [restored]);
+
+  return <div className="message-actions" data-copy-exclude="true" data-restored={restored || undefined}>
+    <CopyButton compact text={content} label={t("复制消息")} />
+    {onReuse && <>
+      <ContentButton type="button" className="content-copy" aria-label={t("将文字放回草稿")}
+        title={restored ? t("已放回草稿") : t("将文字放回草稿")}
+        onClick={() => { onReuse(content); setRestored(true); }}>
+        {restored ? <Check size={15} aria-hidden /> : <CornerDownRight size={15} aria-hidden />}
+      </ContentButton>
+      <span className="interaction-sr-only" role="status">{restored ? t("已放回草稿") : ""}</span>
+    </>}
+  </div>;
+}
+
 export function MessageCopyActions({ content, contentRef }: { content: string; contentRef: RefObject<HTMLDivElement | null> }) {
   function formattedHTML() {
     const copy = contentRef.current?.cloneNode(true) as HTMLElement | undefined;
@@ -42,12 +63,13 @@ export function MessageCopyActions({ content, contentRef }: { content: string; c
   const t = useT();
   const label = t("复制选项");
   return <div className="message-actions" data-copy-exclude="true">
-    <Popover placement="above" label={t("复制回答")} width={230} padding={2} isModal={false} hasCloseButton={false}
+    <CopyButton compact text={content} label={t("复制回答")} />
+    <Popover placement="above" label={label} width={230} padding={2} isModal={false} hasCloseButton={false}
       content={<div className="message-copy-options">
         <CopyButton text={content} label={t("复制回答")} />
         <CopyButton text={content} html={formattedHTML} label={t("保留格式复制")} />
       </div>}>
-      <ContentButton type="button" className="content-copy" aria-label={label} title={label}><Copy size={14} aria-hidden="true" /></ContentButton>
+      <ContentButton type="button" className="content-copy message-copy-toggle" aria-label={label} title={label}><ChevronDown size={13} aria-hidden /></ContentButton>
     </Popover>
   </div>;
 }

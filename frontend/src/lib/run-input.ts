@@ -2,7 +2,7 @@ import { readAttemptStorage, writeAttemptStorage, removeAttemptStorage, clearAtt
 import { api, ApiError, type MentionInput } from "./api";
 import { randomId } from "./random-id";
 export type RunInputRequest = { id: string; run_id: string; kind: "adjust" | "next"; content: string; attachment_ids?: string[]; context_ids?: string[]; references?: MentionInput[]; execution_mode?: "plan"; permission_mode?: "standard" | "auto" | "full" };
-export type RunInput = { id: string; after_run_id: string; kind: "adjust" | "next"; status: "pending" | "queued" | "applied" | "held" | "started" | "cancelled"; revision: number; content: string; request?: RunInputRequest; accepted_order: number };
+export type RunInput = { id: string; after_run_id: string; kind: "adjust" | "next"; status: "pending" | "queued" | "applied" | "held" | "started" | "cancelled"; revision: number; content: string; request?: RunInputRequest; request_digest?: string; accepted_order: number };
 const prefix = "lester.run-input.v1.";
 const attempts = new Map<string, RunInputRequest>();
 let epoch = 0;
@@ -30,6 +30,14 @@ export function clearRunInputs() {
   attempts.clear();
   clearAttemptStorage(prefix);
 }
+// A lost acceptance may have been cancelled in the queue before this tab
+// recovers the original receipt. It resolves the old attempt, not this send.
+function resolveAttempt(storageKey: string, startedEpoch: number, request: RunInputRequest, receipt: RunInput) {
+  if (receipt?.id !== request.id || receipt.after_run_id !== request.run_id || receipt.kind !== request.kind ||
+      !receipt.request || !sameRunInput(receipt.request, request)) throw new RunInputUnconfirmed();
+  if (epoch === startedEpoch && readAttempt(storageKey)?.id === request.id) forget(storageKey);
+  if (receipt.status === "cancelled") throw new Error("这条消息已取消，草稿已保留。确认后可重新发送。");
+}
 export async function acceptRunInput(conversationId: string, storageKey: string, payload: Omit<RunInputRequest, "id">): Promise<RunInput> {
   const startedEpoch = epoch;
   const previous = readAttempt(storageKey);
@@ -38,7 +46,10 @@ export async function acceptRunInput(conversationId: string, storageKey: string,
   const path = `/api/v1/conversations/${conversationId}/permissions/inputs`;
   // A changed draft cannot replace a request whose mutation result is unknown.
   if (previous && !sameRunInput(previous, request)) {
-    try { const receipt = await api<RunInput>(`${path}/${previous.id}`); if (!receipt.request || !sameRunInput(receipt.request, previous)) throw new RunInputUnconfirmed(); if (epoch === startedEpoch) forget(storageKey); if (sameRunInput(previous, { ...request, run_id: previous.run_id })) return receipt; } catch { throw new RunInputUnconfirmed(); }
+    let receipt: RunInput;
+    try { receipt = await api<RunInput>(`${path}/${previous.id}`); } catch { throw new RunInputUnconfirmed(); }
+    resolveAttempt(storageKey, startedEpoch, previous, receipt);
+    if (sameRunInput(previous, { ...request, run_id: previous.run_id })) return receipt;
     throw new RunInputUnconfirmed();
   }
   attempts.set(storageKey, request);
@@ -53,8 +64,7 @@ export async function acceptRunInput(conversationId: string, storageKey: string,
     }
     try { receipt = await api<RunInput>(`${path}/${request.id}`); } catch { throw new RunInputUnconfirmed(); }
   }
-  if (receipt.id !== request.id || !receipt.request || !sameRunInput(receipt.request, request)) throw new RunInputUnconfirmed();
-  if (epoch === startedEpoch) forget(storageKey);
+  resolveAttempt(storageKey, startedEpoch, request, receipt);
   return receipt;
 }
 
@@ -66,8 +76,7 @@ export async function confirmPendingRunInput(conversationId: string, storageKey:
   const startedEpoch = epoch;
   let receipt: RunInput;
   try { receipt = await api<RunInput>(`/api/v1/conversations/${conversationId}/permissions/inputs/${previous.id}`); } catch { throw new RunInputUnconfirmed(); }
-  if (!receipt.request || !sameRunInput(receipt.request, previous)) throw new RunInputUnconfirmed();
-  if (epoch === startedEpoch) forget(storageKey);
+  resolveAttempt(storageKey, startedEpoch, previous, receipt);
   const current = { ...payload, id: previous.id, run_id: previous.run_id, kind: previous.kind };
   if (previous.kind === "adjust") { delete current.execution_mode; delete current.permission_mode; }
   if (!sameRunInput(previous, current)) throw new RunInputUnconfirmed();

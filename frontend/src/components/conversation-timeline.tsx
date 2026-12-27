@@ -2,11 +2,12 @@
 import { Card } from "@astryxdesign/core/Card";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { useI18n, useT } from "@/components/i18n";
+import { ActivityMark } from "./activity-mark";
 import { ChatMessageList, ChatMessage, ChatMessageBubble, ChatMessageMetadata, ChatSystemMessage } from "@astryxdesign/core/Chat";
 import type { Deliverable, Message } from "@/lib/api";
 import Link from "next/link";
 import { ProjectRulesReceipt } from "./project-rules";
-import { MessageContent, MessageCopyActions } from "./message-content";
+import { MessageContent, MessageCopyActions, UserMessageActions } from "./message-content";
 import { RunEvent, RunNarrative } from "./tool-timeline";
 import { timelineDeliveries } from "@/lib/deliverables";
 import { useFileWorkspace } from "./file-workspace";
@@ -22,7 +23,16 @@ type TimelineItem =
   | { kind: "message"; id: string; order: number; message: Message }
   | { kind: "run"; id: string; order: number; events: RunEvent[]; hideFinalText: boolean };
 
-export function ConversationTimeline({ messages, events, isStreaming }: { messages: Message[]; events: RunEvent[]; isStreaming: boolean }) {
+type TimelineProps = {
+  messages: Message[];
+  events: RunEvent[];
+  isStreaming: boolean;
+  onReuse?: (text: string) => void;
+  awaitingFirstOutput?: boolean;
+};
+
+export function ConversationTimeline({ messages, events, isStreaming, onReuse, awaitingFirstOutput }: TimelineProps) {
+  const t = useT();
   const items = useMemo(() => buildTimeline(messages, events), [messages, events]);
   const { deliverables, conversationId } = useFileWorkspace();
   const deliveries = useMemo(() => timelineDeliveries(items, deliverables, conversationId), [items, deliverables, conversationId]);
@@ -37,16 +47,20 @@ export function ConversationTimeline({ messages, events, isStreaming }: { messag
     const day = dates[index], showDate = day && day !== dates[index - 1] && (index > 0 || day !== today);
     const files = deliveries.get(item.id);
     return <Fragment key={item.id}>{showDate && <ChatSystemMessage className="conversation-day" variant={index ? "divider" : "default"}>{day}</ChatSystemMessage>}
-      {item.kind === "message" ? <TimelineMessage message={item.message} deliveries={files} /> : <>
+      {item.kind === "message" ? <TimelineMessage message={item.message} deliveries={files} onReuse={item.message.role === "user" ? onReuse : undefined} /> : <>
         <RunNarrative presentation="focus" events={item.events} hideFinalText={item.hideFinalText} />
         {files && <DeliveryFiles records={files} />}
       </>}
     </Fragment>;
-  })}</ChatMessageList>
+  })}
+    {awaitingFirstOutput && <span className="session-first-output" role="status">
+      <ActivityMark size={18} /><span className="visually-hidden">{t("正在生成回复")}</span>
+    </span>}
+  </ChatMessageList>
   </>;
 }
 
-const TimelineMessage = memo(function TimelineMessage({ message, deliveries }: { message: Message; deliveries?: Deliverable[] }) {
+const TimelineMessage = memo(function TimelineMessage({ message, deliveries, onReuse }: { message: Message; deliveries?: Deliverable[]; onReuse?: TimelineProps["onReuse"] }) {
   const { locale } = useI18n();
   const t = useT();
   const contentRef = useRef<HTMLDivElement>(null);
@@ -57,7 +71,9 @@ const TimelineMessage = memo(function TimelineMessage({ message, deliveries }: {
       <ChatMessageBubble width={isUser ? "fit-content" : "100%"} variant={isUser ? "filled" : "ghost"} metadata={
         <ChatMessageMetadata
           timestamp={<time dateTime={message.created_at}>{new Date(message.created_at).toLocaleTimeString(locale, { hour: "2-digit", minute: "2-digit" })}</time>}
-          footer={isUser ? undefined : <MessageCopyActions content={message.content} contentRef={contentRef} />}
+          footer={message.content.trim() ? (isUser
+            ? <UserMessageActions content={message.content} onReuse={onReuse} />
+            : <MessageCopyActions content={message.content} contentRef={contentRef} />) : undefined}
         />
       }>
         <MessageContent fullWidth charts={!isUser} content={message.content} linkFiles={!isUser} contentRef={contentRef} quoteSource={!isUser ? t("引用回答") : undefined} />

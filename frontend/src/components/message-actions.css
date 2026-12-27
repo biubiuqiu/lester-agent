@@ -1,0 +1,58 @@
+/* Hallmark · Lester · Graphite · message actions */
+/* Reserve the same row during streaming, hover and copy feedback. */
+.session-chat .astryx-chat-message-metadata {
+  font-variant-numeric: tabular-nums;
+  gap: var(--lester-space-1-5);
+}
+.session-chat .astryx-chat-message-metadata > span:has(time) + span { display: none; }
+.session-chat .astryx-chat-message-metadata time {
+  font-size: var(--lester-font-size-xs);
+  white-space: nowrap;
+}
+.session-chat .chat-message.assistant .astryx-chat-message-metadata { flex-direction: row-reverse; }
+.session-chat .chat-message.user .astryx-chat-message-metadata { flex-direction: row; }
+.session-chat .astryx-chat-message-bubble[data-sender="user"] + div { padding-inline: 0; }
+.session-chat .message-actions {
+  --message-hit: var(--lester-control-size);
+  flex-wrap: nowrap;
+  gap: 0;
+}
+.session-chat .message-actions .content-copy {
+  min-inline-size: var(--message-hit);
+  min-block-size: var(--message-hit);
+  padding: 0;
+  color: inherit;
+}
+.session-chat .message-actions .content-copy:is(:hover, :focus-visible, [aria-expanded="true"]) {
+  background: var(--lester-color-surface-subtle);
+  color: var(--lester-color-text);
+}
+.session-chat .message-actions .content-copy:focus-visible {
+  outline: 2px solid var(--lester-color-focus);
+  outline-offset: -2px;
+}
+.session-chat .message-actions .copy-error {
+  position: absolute;
+  inset-block: auto calc(100% + var(--lester-space-1));
+  margin: 0;
+  background: var(--lester-color-danger-soft);
+  color: var(--lester-color-danger);
+  border-color: transparent;
+}
+.session-chat .chat-message.user .copy-error { inset-inline: auto 0; }
+@media (hover: none) {
+  .session-chat .message-actions { --message-hit: var(--lester-control-size-touch); }
+}
+@media (hover: hover) and (pointer: fine) {
+  .session-chat .message-actions .message-copy-toggle { min-inline-size: 24px; }
+  .session-chat .chat-message:not(:hover, :focus-within) .astryx-chat-message-metadata time,
+  .session-chat .chat-message:not(:hover, :focus-within) .message-copy-toggle:not([aria-expanded="true"]),
+  .session-chat .chat-message.user:not(:hover, :focus-within) .message-actions:not([data-restored], :has([data-feedback])) {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .session-chat .chat-message:not(:focus-within) :is(time, .message-copy-toggle, .message-actions) {
+    transition: opacity var(--lester-duration-fast) ease-out;
+  }
+}

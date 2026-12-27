@@ -92,3 +92,88 @@ test("an uncertain cancellation reads its receipt once and does not steal a move
     await expect(input).toHaveText("等待取消时继续写的内容"); expect(writes).toBe(1); expect(inspected).toBe(1);
   } finally { release(); }
 });
+
+function queuedText(index: number, content: string) {
+  const entry = item(index, { content });
+  entry.request = { id: entry.id, run_id: entry.after_run_id, kind: "next", content, permission_mode: "full" };
+  return entry;
+}
+
+test("recall reads the full request and merges a confirmed cancellation into the latest draft exactly once", async ({ context, page, api }) => {
+  const entry = queuedText(1, "整理原文".repeat(505) + "最后一句也要保留");
+  const summary = { ...entry, request: undefined, content: entry.content.slice(0, 2000) };
+  let writes = 0, reads = 0, release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await context.route(`**${prefix}`, route => route.fulfill({ json: { inputs: [summary] } }));
+  await context.route(`**${prefix}/${entry.id}`, route => {
+    reads++;
+    return route.fulfill({ json: writes ? { ...entry, status: "cancelled", revision: 2 } : entry });
+  });
+  await context.route(`**${prefix}/${entry.id}/action`, async route => {
+    expect(route.request().postDataJSON()).toEqual({ action: "cancel" });
+    writes++;
+    await gate;
+    return route.fulfill({ status: 503, json: { error: "lost receipt" } });
+  });
+  try {
+    const input = await start(page, api);
+    const row = page.locator(".composer-queue-item");
+    await row.locator(".queue-message > button").click();
+    await expect(row).toContainText("最后一句也要保留");
+    expect(writes).toBe(0);
+    const recall = row.getByRole("button", { name: "撤回到草稿", exact: true });
+    await recall.focus();
+    await page.keyboard.press("Enter");
+    await expect(recall).toBeDisabled();
+    await expect(row.getByRole("button", { name: "取消", exact: true })).toBeDisabled();
+    await input.fill("撤回期间刚写的内容");
+    await page.locator('.composer input[type="file"]').setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("notes") });
+    await expect(input).toHaveText("撤回期间刚写的内容");
+    release();
+    await expect(row).toHaveCount(0);
+    await expect(input).toHaveText("撤回期间刚写的内容\n\n" + entry.content);
+    await expect(page.locator(".pending-attachments")).toContainText("notes.txt");
+    expect(writes).toBe(1);
+    expect(reads).toBe(2);
+    expect(api.mutations.filter(value => value.path.endsWith("/messages"))).toHaveLength(1);
+  } finally { release(); }
+});
+
+test("recall is not offered when a draft would lose materials", async ({ context, page, api }) => {
+  const entries = [queuedText(1, "附表"), queuedText(2, "引用技能"), queuedText(3, "引用资料")];
+  entries[0].request!.attachment_ids = ["attachment"];
+  entries[1].request!.references = [{ type: "skill", id: "skill" }];
+  entries[2].request!.context_ids = ["context"];
+  await context.route(`**${prefix}`, route => route.fulfill({ json: { inputs: entries } }));
+  await start(page, api);
+  await page.locator(".queue-remainder > button").click();
+  const queue = page.locator(".composer-queue-list");
+  await expect(queue.getByRole("button", { name: "取消", exact: true })).toHaveCount(3);
+  await expect(queue.getByRole("button", { name: "撤回到草稿", exact: true })).toHaveCount(0);
+});
+
+test("a mismatched cancellation cannot restore text and checking a raced start only reads", async ({ context, page, api }) => {
+  const entry = queuedText(1, "即将开始");
+  let writes = 0, reads = 0;
+  await context.route(`**${prefix}`, route => route.fulfill({ json: { inputs: [entry] } }));
+  await context.route(`**${prefix}/${entry.id}/action`, route => {
+    writes++;
+    return route.fulfill({ json: { ...queuedText(2, "另一项"), status: "cancelled", revision: 2 } });
+  });
+  await context.route(`**${prefix}/${entry.id}`, route => {
+    reads++;
+    return route.fulfill({ json: { ...entry, status: "started", revision: 2 } });
+  });
+  const input = await start(page, api);
+  await input.fill("草稿不能被覆盖");
+  await page.getByRole("button", { name: "撤回到草稿", exact: true }).click();
+  const notice = page.locator(".queue-error");
+  await expect(notice).toContainText("操作结果未确认");
+  await expect(input).toHaveText("草稿不能被覆盖");
+  await notice.getByRole("button", { name: "检查状态" }).click();
+  await expect(notice).toContainText("下一任务已开始");
+  await expect(page.locator(".composer-queue-item")).toHaveCount(0);
+  await expect(input).toHaveText("草稿不能被覆盖");
+  expect(writes).toBe(1);
+  expect(reads).toBe(1);
+});

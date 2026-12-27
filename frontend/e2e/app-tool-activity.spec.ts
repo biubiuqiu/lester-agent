@@ -44,11 +44,26 @@ test("a live tool expands inline and keeps streaming output private without losi
  await input.press("Enter");
  await expect(page).toHaveURL(`/app/c/${conversationId}`);
  await expect.poll(() => api.streamCount).toBeGreaterThan(0);
+ const waiting = page.locator(".conversation-stream .session-first-output");
+ await expect(waiting).toBeVisible();
+ await expect(page.locator(".session-heading .session-first-output")).toHaveCount(0);
+ const stopAction = page.getByRole("button", { name: "停止生成", exact: true });
+ const stopPosition = await stopAction.boundingBox();
  await input.fill("问题解决后再发送这条补充");
  api.toolEvent("TOOL_STARTED", { tool: "bash", tool_call_id: "fixture-tool", arguments: '{"command":"printf fixture"}' });
  const call = page.locator(".conversation-stream .tool-progress-note");
  const summary = call.locator("summary");
  await expect(summary).toHaveAttribute("data-active", "true");
+ await expect(waiting).toHaveCount(0);
+ await expect(page.locator(".next-task-queue")).toHaveText("排队");
+ await expect(page.locator(".next-task-queue")).toHaveAttribute("aria-keyshortcuts", "Enter");
+ await expect(page.locator(".current-task-supplement .lucide-corner-down-left")).toHaveCount(0);
+ if (info.project.name === "desktop") {
+   await expect(page.locator(".next-task-queue .lucide-corner-down-left")).toBeVisible();
+   expect((await stopAction.boundingBox())!.x).toBeCloseTo(stopPosition!.x, 0);
+ } else {
+   await expect(page.locator(".current-task-short")).toBeVisible();
+ }
  await expect(summary).toContainText("正在：运行命令");
  await summary.press("Enter");
  const toggle = call.locator(".tool-progress-list [role=button][aria-expanded]").filter({ hasText: "bash" });

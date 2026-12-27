@@ -1,5 +1,6 @@
 "use client";
 
+import { useProjectTree } from "./workspace-navigation";
 import { ProjectIcon } from "./workspace-icons";
 import { NativeSelect } from "@/components/ui/native-select";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
@@ -17,6 +18,7 @@ import { api, type Conversation, type Project } from "@/lib/api";
 import { ConversationRunMark, type UnreadRunResult } from "./run-awareness";
 
 export function ProjectRail({
+  owner,
   projects,
   conversations,
   currentId,
@@ -31,6 +33,7 @@ export function ProjectRail({
   onProjects,
   onConversation,
 }: {
+  owner: string;
   projects: Project[];
   conversations: Conversation[];
   currentId?: string;
@@ -47,9 +50,8 @@ export function ProjectRail({
 }) {
   const t = useT();
 
-  const [collapsed, setCollapsed] = useState<Record<string, boolean>>({});
+  const { viewport, collapsed, setCollapsed, showAll, setShowAll } = useProjectTree(owner, Boolean(search.trim()));
   const [searchCollapsed, setSearchCollapsed] = useState<Record<string, boolean>>({});
-  const [showAll, setShowAll] = useState<Record<string, boolean>>({});
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [rulesProject, setRulesProject] = useState<Project | null>(null);
@@ -191,7 +193,7 @@ export function ProjectRail({
           </div>
         </form>
       ) : null}
-      <div className="project-tree-scroll">
+      <div className="project-tree-scroll" ref={viewport}>
         {searching && !conversations.length && !projects.some(matchesProject) ? <p className="tree-empty"><T>{"没有找到匹配的会话"}</T></p> : null}
         <nav ref={projectTree} className="rail-project-tree" aria-label={t("项目与会话")}>
           {sorted.map(project => {

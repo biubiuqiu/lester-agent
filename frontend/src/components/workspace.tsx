@@ -18,7 +18,7 @@ import { HStack, VStack } from "@astryxdesign/core/Layout";
 import { Text } from "@astryxdesign/core/Text";
 import { ChatLayout } from "@astryxdesign/core/Chat";
 import { ContextInput, useContextReferences } from "./context-input";
-import { CSSProperties, FormEvent, ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { CSSProperties, FormEvent, ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoadingStatus } from "./activity-mark";
@@ -655,9 +655,6 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   }
   const conversationError = conversationLoad.id === conversationId ? conversationLoad.error : "";
   const visibleError = bootstrapError || conversationError || pageError || (streamError.conversationId === "*" || streamError.conversationId === conversationId ? streamError.message : "");
-  const awaitingFirstOutput = runState === "running" && !!runStatus.runId &&
-    !eventsByConversation[conversationId ?? ""]?.some(event => event.run_id === runStatus.runId &&
-      (event.type === "TOOL_STARTED" || event.type === "MODEL_TEXT" || event.type === "MODEL_DELTA" || event.type === "INTERACTION_CREATED"));
   const activeLabel = runState === "failed" ? t("上次运行失败") : runState === "unconfirmed" ? t("发送结果待确认") : "";
   const renderedSidebarCollapsed = layoutHydrated && sidebarCollapsed;
   const renderedPanelWidth = layoutHydrated && viewportWidth ? clampPanelWidth(panelWidth, renderedSidebarCollapsed) : defaultPanelWidth;
@@ -685,7 +682,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
           <Skeleton height={10} width="76%" index={1} />
           <Skeleton height={10} width="62%" index={2} />
         </div>
-      ) : <ProjectRail projects={railProjects} conversations={visibleConversations} currentId={conversationId} selectedProject={selectedProject} unread={unreadRunResults} onOpen={openConversation} onNew={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}`);}} onProject={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}/overview`);}} projectPage={projectOverview} search={conversationSearch} onSearch={setConversationSearch} onProjects={setProjects} onConversation={updateOrganizedConversation}/>}</div>
+      ) : <ProjectRail owner={`${railUser?.user_id}:${railUser?.workspace_id}`} projects={railProjects} conversations={visibleConversations} currentId={conversationId} selectedProject={selectedProject} unread={unreadRunResults} onOpen={openConversation} onNew={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}`);}} onProject={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}/overview`);}} projectPage={projectOverview} search={conversationSearch} onSearch={setConversationSearch} onProjects={setProjects} onConversation={updateOrganizedConversation}/>}</div>
       <div className="sidebar-footer">{loading && !railUser ? (
         <div className="account-pending" aria-hidden="true">
           <Skeleton width={34} height={34} radius="rounded" />
@@ -694,7 +691,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       ) : <UserMenu user={railUser ?? null} onSettingsClose={() => { if (mobileMenu) dismissMenu(); setWorkspaceAttempt(value => value + 1); }} />}</div>
     </aside>
     <section inert={mobileMenu} className={`conversation-main ${displayedCurrent ? "" : "empty-conversation"} ${projectOverview ? "project-overview-mode" : ""}`}>
-      <Toolbar className="session-toolbar" label={t("会话")} dividers={[]} startContent={<HStack className="session-toolbar-leading" gap={2} vAlign="center"><ActionButton label={t("打开会话栏")} variant="ghost" icon={<Menu />} isIconOnly ref={menuTrigger} aria-controls="conversation-sidebar" aria-expanded={mobileMenu} className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} /><ActionButton label={t("展开会话栏")} variant="ghost" icon={<PanelLeftOpen />} isIconOnly type="button" className="sidebar-restore-button" onClick={() => setConversationSidebar(false)} tooltip={t("展开会话栏")} />{displayedCurrent ? <VStack className="session-heading" gap={0}><Text type="label" weight="semibold" maxLines={1}>{displayedCurrent.title}</Text><Text type="supporting" className={displayedCurrent.agent_slug === "lester" && !awaitingFirstOutput && !activeLabel ? "default-agent" : undefined} color="secondary" maxLines={1}>{agentName(displayedCurrent.agent_slug,displayedCurrent.agent_name,t)}{awaitingFirstOutput && <span className="session-first-output" role="status"><span className="visually-hidden">{t("正在生成回复")}</span></span>}{activeLabel && ` · ${activeLabel}`}</Text></VStack> : conversationId && opening ? null : <Brand />}</HStack>} endContent={<HStack className="session-toolbar-actions" gap={1} vAlign="center"><AssistantLauncherSlot />{!displayedCurrent && !opening && <><GuideLauncher /><Link className="workspace-artifacts-link" href={`/app/artifacts?returnTo=${encodeURIComponent(conversationId ? `/app/c/${conversationId}` : newConversationPath)}`} aria-label={t("打开已发布站点")} title={t("已发布站点")}><ArtifactIcon size={18}/><span><T>{"已发布站点"}</T></span></Link></>}{displayedCurrent?.created_agent_id ? <OpenAgentButton /> : null}{displayedCurrent ? <OpenWorkspaceButton /> : null}</HStack>} />
+      <Toolbar className="session-toolbar" label={t("会话")} dividers={[]} startContent={<HStack className="session-toolbar-leading" gap={2} vAlign="center"><ActionButton label={t("打开会话栏")} variant="ghost" icon={<Menu />} isIconOnly ref={menuTrigger} aria-controls="conversation-sidebar" aria-expanded={mobileMenu} className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} /><ActionButton label={t("展开会话栏")} variant="ghost" icon={<PanelLeftOpen />} isIconOnly type="button" className="sidebar-restore-button" onClick={() => setConversationSidebar(false)} tooltip={t("展开会话栏")} />{displayedCurrent ? <VStack className="session-heading" gap={0}><Text type="label" weight="semibold" maxLines={1}>{displayedCurrent.title}</Text><Text type="supporting" className={displayedCurrent.agent_slug === "lester" && !activeLabel ? "default-agent" : undefined} color="secondary" maxLines={1}>{agentName(displayedCurrent.agent_slug,displayedCurrent.agent_name,t)}{activeLabel && ` · ${activeLabel}`}</Text></VStack> : conversationId && opening ? null : <Brand />}</HStack>} endContent={<HStack className="session-toolbar-actions" gap={1} vAlign="center"><AssistantLauncherSlot />{!displayedCurrent && !opening && <><GuideLauncher /><Link className="workspace-artifacts-link" href={`/app/artifacts?returnTo=${encodeURIComponent(conversationId ? `/app/c/${conversationId}` : newConversationPath)}`} aria-label={t("打开已发布站点")} title={t("已发布站点")}><ArtifactIcon size={18}/><span><T>{"已发布站点"}</T></span></Link></>}{displayedCurrent?.created_agent_id ? <OpenAgentButton /> : null}{displayedCurrent ? <OpenWorkspaceButton /> : null}</HStack>} />
       {visibleError ? <div className="workspace-error" role="alert">{t(visibleError)}{bootstrapError || conversationError ? <ActionButton label={t("重试")} variant="ghost" type="button" isDisabled={loading || conversationLoad.pending} onClick={() => { if (bootstrapError) { setLoading(true); setWorkspaceAttempt(value => value + 1); } if (conversationError && conversationId) { setConversationLoad({ id: conversationId, pending: true, error: "" }); setConversationAttempt(value => value + 1); } }} /> : syncRetryConversation === conversationId ? <ActionButton label={t("重新同步状态")} variant="ghost" type="button" onClick={() => { void refreshConversationRef.current?.("sync"); }} /> : null}</div> : null}
       {displayedCurrent ? <ConversationView key={displayedCurrent.id} user={user} conversation={displayedCurrent} messages={messages} events={eventsByConversation[displayedCurrent.id] ?? []} runState={runState} modelSaving={modelSaving} runId={runStatus.conversationId === conversationId ? runStatus.runId : undefined} onSend={sendMessage} onStop={stopRun} modelPicker={submitting => <Selector label={t("当前模型")} containerClassName="composer-model-picker" presentation="adaptive" renderOption={renderModelOption} isLabelHidden variant="ghost" size="sm" isDisabled={modelLocked || submitting} value={displayedCurrent.model_deployment_id || ""} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} onChange={chooseModel} />} /> : opening ? (
         <div className="workspace-loading" role="status">
@@ -718,7 +715,7 @@ function ConversationView({ user, conversation, messages, events, runState, mode
   const [permissionMode, setPermissionMode] = useState(() => readView(storageKey).permissionMode);
   const [files, setFilesState] = useState<File[]>(() => readView(storageKey).files);
   const [missingFiles, setMissingFiles] = useState(() => readView(storageKey).missingFiles);
-  const setText = (value: string) => { updateView(storageKey, { text: value }); setTextState(value); };
+  const setText = useCallback((value: string) => { updateView(storageKey, { text: value }); setTextState(value); }, [storageKey]);
   const setFiles = (value: File[] | ((current: File[]) => File[])) => {
     const next = typeof value === "function" ? value(readView(storageKey).files) : value;
     updateView(storageKey, { files: next }); setFilesState(next);
@@ -833,12 +830,28 @@ function ConversationView({ user, conversation, messages, events, runState, mode
   const busy = submitting || runActive || modelSaving;
   const failure = events.findLast((event) => (!runId || event.run_id === runId) && event.type === "RUN_FAILED");
   const [recoveryNotice, setRecoveryNotice] = useState("");
-  const prepareRecovery = (content: string) => {
+  const restoreText = useCallback((content: string, fromQueue = false) => {
     const draft = readView(storageKey).text;
-    setText(draft.trim() && draft.trim() !== content.trim() ? `${draft}\n\n${content}` : content);
-    setRecoveryNotice(t("恢复指令已添加到草稿，请确认后发送。"));
-    window.requestAnimationFrame(() => textInput.current?.focus());
-  };
+    const next = !draft.trim() ? content
+      : draft.trim() === content.trim() || draft.endsWith(`\n\n${content}`) ? draft
+      : `${draft}\n\n${content}`;
+    if (next !== draft) setText(next);
+    setRecoveryNotice(fromQueue ? t("已放回草稿") : "");
+    const editor = textInput.current;
+    if (!editor || (fromQueue && document.activeElement !== document.body && document.activeElement !== editor
+      && !document.activeElement?.closest(".composer-queue"))) return;
+    editor.focus({ preventScroll: true });
+    requestAnimationFrame(() => {
+      if (editor !== textInput.current || document.activeElement !== editor || readView(storageKey).text !== next) return;
+      const range = document.createRange();
+      range.selectNodeContents(editor);
+      range.collapse(false);
+      const selection = window.getSelection();
+      selection?.removeAllRanges();
+      selection?.addRange(range);
+      editor.scrollTop = editor.scrollHeight;
+    });
+  }, [storageKey, setText, t]);
   const recap = useSessionRecap(storageKey, messages, events, Boolean(text.trim() || files.length || missingFiles.length || contexts.length || reference));
   const awareness = <SessionAwareness messages={messages} events={events} references={contexts} attachmentNames={[...files.map(file => file.name), ...missingFiles]} fileReference={reference} recap={recap} working={runState === "running"} />;
   const sending = submitting || runState === "sending";
@@ -846,17 +859,39 @@ function ConversationView({ user, conversation, messages, events, runState, mode
     : submitPhase === "uploading" && files.length > 0 ? t("正在上传 {0} 个附件…", [files.length])
     : runState === "stopping" ? t("正在安全停止当前任务…")
     : sending ? t("发送中")
-    : runActive && (text.trim() || files.length || contexts.length || reference) ? t("发送后排队，当前任务完成后开始。")
     // The transcript already shows the interruption when its event is available.
     : runState === "cancelled" && !events.some(event => event.type === "RUN_CANCELLED" && (!runId || event.run_id === runId)) ? t("已停止")
-    : reference ? t("围绕已引用的文件继续修改") : "";
+    : "";
+  const awaitingFirstOutput = runState === "running" && !!runId &&
+    !events.some(event => event.run_id === runId && (
+      event.type === "TOOL_STARTED" || event.type === "INTERACTION_CREATED" || event.type === "INTERACTION_REQUESTED" ||
+      event.type === "MODEL_TEXT" && event.payload.text || event.type === "MODEL_DELTA" && event.payload.delta
+    )) && !messages.some(message => message.role === "assistant" && message.run_id === runId);
+  const placeholder = reference ? t("描述要如何修改这个文件…")
+    : runState === "running" ? t("补充当前任务，或排队下一条…")
+    : messages.length ? t("继续追问…")
+    : conversation.agent_slug === "agent-designer" ? t("描述你想创建的智能体…")
+    : t("给 {0} 一个目标…", [agentName(conversation.agent_slug, conversation.agent_name, t)]);
+  const sendButton = runState === "running" || runState === "stopping" ? <>
+    {runState === "running" && (text.trim() || files.length > 0) && <ActiveTaskActions
+      pending={inputAction} disabled={livePermission.busy || submitting || modelSaving || !runId}
+      hasText={Boolean(text.trim())} textOnly={!files.length && !contexts.length}
+      onAccept={() => submitRunInput("adjust")}
+    />}
+    <DraftSendButton isStopShown aria-busy={runState === "stopping" || undefined}
+      aria-label={runState === "stopping" ? t("正在停止任务") : t("停止生成")}
+      disabled={!runId || runState === "stopping"} onStop={() => void onStop()} />
+  </> : <DraftSendButton pending={sending} aria-label={t("发送消息")} disabled={busy || (!text.trim() && files.length === 0)} />;
   const composer = <><div className="question-dock" id={`question-dock-${conversation.id}`} /><form className="composer" onSubmit={submit}>
     {recap.open && <SessionRecapNotice messages={messages} recap={recap} onView={jump} onDismiss={() => {
       recap.close(); textInput.current?.focus({ preventScroll: true });
     }} />}
-    {runState === "failed" && !failure ? <RunFailureMark /> : null}{recoveryNotice ? <p role="status" className="composer-status">{recoveryNotice}</p> : null}{helper ? <p role="status" className={sending && submitPhase !== "uploading" && runState !== "stopping" ? "visually-hidden" : busy ? "composer-status active" : "composer-status"}>{helper}</p> : null}{livePermission.error ? <p className="compose-error" role="alert">{t(livePermission.error)}<ActionButton label={t("检查状态")} variant="ghost" type="button" onClick={livePermission.refresh} /></p> : null}<div className="composer-dock"><PermissionApprovals key={`permissions.${conversation.id}`} conversationId={conversation.id} runId={runId} active={runActive} revision={events.findLast(event => event.type.startsWith("PERMISSION_") || event.type === "RUN_INPUT_ACCEPTED")?.id || 0} /><RunInputs key={conversation.id} conversationId={conversation.id} active={runActive} accepted={inputReceipt?.conversationId === conversation.id ? inputReceipt.items : undefined} revision={inputRevision + (events.findLast(event => event.type.startsWith("RUN_INPUT_"))?.id || 0)} onRestore={prepareRecovery} /><div className="compose-box"><FileReferenceChip />{missingFiles.length ? <p className="draft-attachment-notice" role="status"><T>{"草稿已恢复；刷新前的本地附件需要重新选择："}</T>{missingFiles.join("、")}<ActionButton label={t("知道了")} variant="ghost" type="button" onClick={() => { setMissingFiles([]); updateView(storageKey, { missingFiles: [] }); }} /></p> : null}{attachmentNotice ? <p className="attachment-notice" role="status">{attachmentNotice}</p> : null}<ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={submitting || runState === "sending"} onRemove={index => { setFiles(current => current.filter((_, itemIndex) => itemIndex !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} conversationId={conversation.id} references={contexts} onReferences={setContexts} inputRef={textInput} value={text} onText={value => { setText(value); setRecoveryNotice(""); }} onFiles={addFiles} aria-label={t("消息输入框")} placeholder={reference ? t("描述要如何修改这个文件…") : conversation.agent_slug === "agent-designer" ? t("描述你想创建的智能体…") : t("给 {0} 一个目标…", [agentName(conversation.agent_slug,conversation.agent_name,t)])} disabled={submitting || runState === "sending"} onUpload={() => fileInput.current?.click()} sendButton={<>{runState === "running" && text.trim() ? <ActiveTaskActions pending={inputAction === "adjust"} disabled={livePermission.busy || submitting || modelSaving || !runId} textOnly={!files.length && !contexts.length} onAccept={() => submitRunInput("adjust")} /> : null}{runState === "running" && (text.trim() || files.length > 0) ? <DraftSendButton pending={inputAction === "next"} aria-label={t("发送到队列")} disabled={livePermission.busy || submitting || modelSaving || !runId || (!text.trim() && files.length === 0)} /> : null}{runState === "running" || runState === "stopping" ? <DraftSendButton isStopShown aria-busy={runState === "stopping" || undefined} aria-label={runState === "stopping" ? t("正在停止任务") : t("停止生成")} disabled={!runId || runState === "stopping"} onStop={() => void onStop()} /> : <DraftSendButton pending={sending} aria-label={t("发送消息")} disabled={busy || (!text.trim() && files.length === 0)} />} </>} tools={<> <div hidden><FileInput ref={fileInput} label={t("添加附件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div><PermissionMode mode={livePermission.mode} saving={livePermission.saving} currentTask={runActive} disabled={submitting || runState === "sending" || runState === "stopping" || livePermission.busy} onChange={mode => { void livePermission.change(mode); }} />{modelPicker(submitting)} </>} />{error ? <p className="compose-error" role="alert">{t(error)}</p> : null}</div></div></form></>;
+    {runState === "failed" && !failure ? <RunFailureMark /> : null}{recoveryNotice ? <p role="status" className="composer-status">{recoveryNotice}</p> : null}{helper ? <p role="status" className={sending && submitPhase !== "uploading" && runState !== "stopping" ? "visually-hidden" : busy ? "composer-status active" : "composer-status"}>{helper}</p> : null}{livePermission.error ? <p className="compose-error" role="alert">{t(livePermission.error)}<ActionButton label={t("检查状态")} variant="ghost" type="button" onClick={livePermission.refresh} /></p> : null}<div className="composer-dock"><PermissionApprovals key={`permissions.${conversation.id}`} conversationId={conversation.id} runId={runId} active={runActive} revision={events.findLast(event => event.type.startsWith("PERMISSION_") || event.type === "RUN_INPUT_ACCEPTED")?.id || 0} /><RunInputs key={conversation.id} conversationId={conversation.id} active={runActive} accepted={inputReceipt?.conversationId === conversation.id ? inputReceipt.items : undefined} revision={inputRevision + (events.findLast(event => event.type.startsWith("RUN_INPUT_"))?.id || 0)} onRestore={value => restoreText(value, true)} /><div className="compose-box"><FileReferenceChip />{missingFiles.length ? <p className="draft-attachment-notice" role="status"><T>{"草稿已恢复；刷新前的本地附件需要重新选择："}</T>{missingFiles.join("、")}<ActionButton label={t("知道了")} variant="ghost" type="button" onClick={() => { setMissingFiles([]); updateView(storageKey, { missingFiles: [] }); }} /></p> : null}{attachmentNotice ? <p className="attachment-notice" role="status">{attachmentNotice}</p> : null}<ContextInput attachments={files.length ? <PendingAttachments files={files} disabled={submitting || runState === "sending"} onRemove={index => { setFiles(current => current.filter((_, itemIndex) => itemIndex !== index)); setAttachmentNotice(""); }} /> : undefined} draftKey={storageKey} conversationId={conversation.id} references={contexts} onReferences={setContexts} inputRef={textInput} value={text} onText={value => { setText(value); setRecoveryNotice(""); }} onFiles={addFiles} aria-label={t("消息输入框")} placeholder={placeholder} disabled={sending} onUpload={() => fileInput.current?.click()} sendButton={sendButton} tools={<> <div hidden><FileInput ref={fileInput} label={t("添加附件")} isMultiple value={null} onChange={files => { if (Array.isArray(files)) addFiles(files); }} /></div><PermissionMode mode={livePermission.mode} saving={livePermission.saving} currentTask={runActive} disabled={submitting || runState === "sending" || runState === "stopping" || livePermission.busy} onChange={mode => { void livePermission.change(mode); }} />{modelPicker(submitting)} </>} />{error ? <p className="compose-error" role="alert">{t(error)}</p> : null}</div></div></form></>;
   return <>{awareness}<ChatLayout scrollButton={null} ref={thread} className="session-chat" density="balanced" composer={composer}>
-    <div ref={threadContent} className="session-chat-content">{conversation.agent_slug === "agent-designer" && messages.length === 0 ? <div className="designer-welcome"><span><ProductGlyph kind="designer" size={22} /></span><h2><T>{"先聊聊，你想创建怎样的智能体？"}</T></h2><p><T>{"我是智能体设计师。告诉我它要帮谁做什么，平时会收到哪些材料，以及你希望它如何交付结果。我会先了解需求，再和你一起确定配置。"}</T></p></div> : null}<ConversationTimeline isStreaming={runActive} messages={messages} events={events} /><RunInteractions questionTargetId={`question-dock-${conversation.id}`} key={events.findLast(event => event.type === "EXECUTION_MODE_CHANGED")?.id || 0} conversationId={conversation.id} storageKey={storageKey} active={runActive} runId={runId} revision={events.findLast(event => (event.type.startsWith("INTERACTION_") || event.type === "EXECUTION_MODE_CHANGED" || event.type === "RUN_INPUT_ACCEPTED"))?.id || 0} /></div>
+    <div ref={threadContent} className="session-chat-content">{conversation.agent_slug === "agent-designer" && messages.length === 0 ? <div className="designer-welcome"><span><ProductGlyph kind="designer" size={22} /></span><h2><T>{"先聊聊，你想创建怎样的智能体？"}</T></h2><p><T>{"我是智能体设计师。告诉我它要帮谁做什么，平时会收到哪些材料，以及你希望它如何交付结果。我会先了解需求，再和你一起确定配置。"}</T></p></div> : null}<ConversationTimeline
+      isStreaming={runActive} messages={messages} events={events} awaitingFirstOutput={awaitingFirstOutput}
+      onReuse={sending ? undefined : restoreText}
+    /><RunInteractions questionTargetId={`question-dock-${conversation.id}`} key={events.findLast(event => event.type === "EXECUTION_MODE_CHANGED")?.id || 0} conversationId={conversation.id} storageKey={storageKey} active={runActive} runId={runId} revision={events.findLast(event => (event.type.startsWith("INTERACTION_") || event.type === "EXECUTION_MODE_CHANGED" || event.type === "RUN_INPUT_ACCEPTED"))?.id || 0} /></div>
   </ChatLayout></>;
 }
 

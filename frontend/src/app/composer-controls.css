@@ -106,11 +106,57 @@
 .session-heading { flex: 1; min-width: 0; }
 .session-toolbar-leading > button { flex-shrink: 0; }
 
-@container (max-width: 460px) {
-  .session-chat .astryx-chat-composer > div > div:has(> div > .current-task-supplement) { align-items: flex-end; }
-  .workspace-shell .session-chat .astryx-chat-composer:has(.current-task-supplement) .compose-actions { column-gap: 0; }
-  .session-chat .current-task-supplement { width: 32px; padding-inline: 0; }
-  .session-chat .current-task-supplement .current-task-label { display: none; }
+/* Keep the Enter hint with the actual submit action and reserve its footprint while pending. */
+.session-chat .compose-box { container: task-input / inline-size; }
+.session-chat .astryx-chat-composer :is(.current-task-supplement, .next-task-queue) {
+  border-radius: var(--lester-radius-pill);
+  min-inline-size: var(--lester-control-size);
+  padding-inline: var(--lester-space-3);
+  font-size: var(--lester-font-size-md);
+  white-space: nowrap;
+}
+.session-chat .astryx-chat-composer .current-task-supplement { color: var(--lester-color-text-muted); }
+.session-chat .current-task-short { display: none; }
+.session-chat .astryx-chat-composer .next-task-queue:not(:disabled) {
+  background: var(--lester-pen);
+  color: var(--lester-color-on-brand);
+}
+.session-chat .next-task-queue .lucide-corner-down-left { margin-inline-start: var(--lester-space-1); }
+.workspace-shell .session-chat .astryx-chat-send-button[data-variant="secondary"]:not(:disabled) {
+  background: var(--lester-wash);
+  color: var(--lester-pen);
+}
+.workspace-shell .session-chat .astryx-chat-send-button[data-variant="secondary"]:not(:disabled):hover,
+.session-chat .astryx-chat-composer .current-task-supplement:not(:disabled):hover {
+  color: var(--ink);
+  background: var(--lester-color-brand-soft);
+}
+.session-chat .astryx-chat-composer .next-task-queue:not(:disabled):hover { background: var(--lester-color-brand-hover); }
+@container task-input (max-width: 590px) {
+  .session-chat .current-task-supplement .current-task-label,
+  .session-chat .next-task-queue .lucide-corner-down-left { display: none; }
+  .session-chat .current-task-supplement .current-task-short { display: inline; }
+  .session-chat .astryx-chat-composer :is(.current-task-supplement, .next-task-queue) {
+    padding-inline: var(--lester-space-2);
+  }
+  .session-chat .astryx-chat-composer > div > div:has(> div > .next-task-queue) {
+    flex-wrap: wrap;
+    gap: var(--lester-space-1);
+  }
+  .workspace-shell .session-chat .astryx-chat-composer:has(.next-task-queue) div:has(> .compose-actions) {
+    flex: 1 1 188px;
+  }
+  .workspace-shell .session-chat .astryx-chat-composer:has(.next-task-queue) .compose-actions {
+    width: 100%;
+    column-gap: 0;
+  }
+  .session-chat .astryx-chat-composer div:has(> .next-task-queue) { margin-inline-start: auto; }
+}
+@media (pointer: coarse) {
+  .session-chat .astryx-chat-composer :is(.current-task-supplement, .next-task-queue, .astryx-chat-send-button[data-variant="secondary"]) {
+    min-width: var(--lester-control-size-touch);
+    min-height: var(--lester-control-size-touch);
+  }
 }
 
 .builder-chat-layout { flex: 1; min-height: 0; }
@@ -145,8 +191,6 @@
   font-size: var(--lester-font-size-xl);
 }
 .session-chat :is(.conversation-day, .astryx-chat-message-metadata) { color: var(--lester-color-text-muted); }
-.session-chat .astryx-chat-message-metadata { font-variant-numeric: tabular-nums; }
-.session-chat .astryx-chat-message-metadata .content-copy { color: inherit; }
 .session-chat .run-narrative { gap: var(--spacing-4); }
 /* Keep a collapsed thought next to the reply, both during and after streaming. */
 .session-chat .run-narrative:has(> .tool-progress-note:only-child:not([open])) + .chat-message.assistant,
@@ -157,20 +201,11 @@
 @media (hover: none) {
   .session-chat .reply-footer-space { block-size: var(--lester-control-size-touch); }
 }
-@media (hover: hover) and (pointer: fine) {
-  .session-chat .chat-message:not(:hover, :focus-within) .astryx-chat-message-metadata > span:has(time) {
-    opacity: 0;
-  }
-  .session-chat .astryx-chat-message-metadata:has(.message-actions) { flex-direction: row-reverse; }
-}
 @media (prefers-reduced-motion: no-preference) {
   /* Astryx fades only the new text spans. Keep that fade shorter than a
      line break, without a second typewriter clock or another cursor. */
   .session-chat .assistant-progress[data-streaming] .astryx-markdown {
     --duration-medium: var(--lester-duration-standard);
-  }
-  .session-chat .astryx-chat-message-metadata > span:has(time) {
-    transition: opacity var(--lester-duration-fast) ease-out;
   }
 }
 
@@ -277,17 +312,12 @@
   background: var(--lester-color-brand-soft);
 }
 
-/* The header keeps its height while the first model response is pending. */
+/* The first sign of life belongs where the answer will appear. */
 .session-first-output {
-  display: inline-block;
-  vertical-align: baseline;
-  margin-inline-start: var(--lester-space-1);
-  color: var(--lester-color-text-muted);
-}
-.session-first-output::after { content: "…"; }
-@media (prefers-reduced-motion: no-preference) {
-  .session-first-output { animation: session-wait 1.6s ease-in-out infinite; }
-  @keyframes session-wait { 50% { opacity: .4; } }
+  display: flex;
+  align-items: center;
+  min-block-size: var(--lester-control-size);
+  color: var(--lester-color-brand-text);
 }
 
 /* Bring the cloud computer into the empty workspace. No heading competes with the draft. */
@@ -363,7 +393,6 @@
 }
 .session-chat .astryx-markdown .astryx-markdown-heading:not(:first-child) { margin-block-start: var(--lester-space-5); }
 .session-chat .astryx-markdown .astryx-markdown-heading + .astryx-markdown-list { margin-block-start: var(--lester-space-2); }
-.session-chat .astryx-chat-message-metadata > span:has(time) + span:not(:has(time)) { display: none; }
 .session-chat .astryx-markdown a[href] {
   color: var(--lester-color-success);
   text-decoration: underline;
