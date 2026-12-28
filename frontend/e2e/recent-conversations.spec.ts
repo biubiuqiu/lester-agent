@@ -152,7 +152,7 @@ test("project renames and conversation moves immediately update recent project l
   await page.keyboard.press("Escape");
   await expect(panel.dialog).toBeHidden();
   if (info.project.name === "desktop") {
-    await page.locator(".rail-project-tree").getByText("整理季度报告", { exact: true }).hover();
+    await page.locator(".rail-recent-list").getByRole("button", { name: "整理季度报告", exact: true }).hover();
   }
   await page.getByRole("button", { name: "会话 整理季度报告 的操作", exact: true }).click();
   await page.getByRole("combobox", { name: "移动会话 整理季度报告", exact: true }).selectOption("fixture-project");
@@ -220,33 +220,103 @@ test("empty recent history and an empty search remain distinct without creating 
   expect(history.api.mutations).toEqual([]);
 });
 
-test("the sidebar keeps project disclosure separate from navigation and search", async ({ page, history }, info) => {
+test("the sidebar lists pinned chats first, then recent activity across collapsed projects", async ({ page, history }, info) => {
+  await page.goto("/app/new");
+  if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
+  const tree = page.getByRole("navigation", { name: "项目与会话" });
+  await expect(tree.getByRole("button", { name: "个人项目", exact: true })).toHaveAttribute("aria-expanded", "false");
+  await expect(tree.getByRole("button", { name: "Lester 官网", exact: true })).toHaveAttribute("aria-expanded", "false");
+  const flat = tree.locator(".rail-recent-list");
+  const rows = flat.locator(".rail-conversation-link");
+  // The older pin should not displace the twentieth most recent chat.
+  await expect(rows).toHaveCount(21);
+  await expect(rows.first()).toHaveAttribute("title", "历史记录 22");
+  await expect(rows.nth(1)).toHaveAttribute("title", "检查发布前的页面细节");
+  await expect(rows.nth(2)).toHaveAttribute("title", "整理季度报告");
+  await expect(rows.nth(3)).toHaveAttribute("title", "历史记录 1");
+  await expect(rows.last()).toHaveAttribute("title", "历史记录 18");
+  const older = flat.getByRole("button", { name: "历史记录 21", exact: true });
+  await expect(older).toHaveCount(0);
+  await flat.getByRole("button", { name: "显示更多会话", exact: true }).click();
+  await expect(older).toBeVisible();
+  await expect(flat.getByRole("button", { name: "历史记录 22", exact: true })).toHaveCount(1);
+  expect(history.api.mutations).toEqual([]);
+});
+
+test("project disclosure moves chats between the group and the flat list without duplicates", async ({ page, history }, info) => {
   await page.goto(`/app/c/${conversationId}`);
   if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
   const tree = page.getByRole("navigation", { name: "项目与会话" });
   expect(await tree.evaluate(element => element.scrollWidth)).toBeLessThanOrEqual(await tree.evaluate(element => element.clientWidth));
   const disclosure = tree.getByRole("button", { name: "Lester 官网", exact: true });
   const current = tree.getByRole("button", { name: "整理季度报告", exact: true });
+  const flat = tree.locator(".rail-recent-list");
+  const flatCurrent = flat.getByRole("button", { name: "整理季度报告", exact: true });
+  await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+  await expect(flatCurrent).toHaveAttribute("aria-current", "page");
+  await disclosure.click();
+  await expect(disclosure).toHaveAttribute("aria-expanded", "true");
   await expect(current).toHaveAttribute("aria-current", "page");
+  await expect(flatCurrent).toHaveCount(0);
+  await expect(flat.getByRole("button", { name: "检查发布前的页面细节", exact: true })).toHaveCount(0);
+  await expect(flat.getByRole("button", { name: "历史记录 22", exact: true })).toBeVisible();
   await disclosure.click();
   await expect(disclosure).toHaveAttribute("aria-expanded", "false");
-  await expect(current).toBeHidden();
+  await expect(flatCurrent).toHaveAttribute("aria-current", "page");
   const search = page.getByRole("textbox", { name: "搜索会话或项目", exact: true });
   await search.fill("季度");
+  await expect(disclosure).toHaveAttribute("aria-expanded", "true");
+  await expect(flatCurrent).toHaveCount(0);
   await expect(current).toBeVisible();
   await search.fill("lester");
   await expect(current).toBeVisible();
   await search.press("Escape");
   await expect(search).toHaveValue("");
-  await expect(current).toBeHidden();
+  await expect(disclosure).toHaveAttribute("aria-expanded", "false");
+  await expect(flatCurrent).toBeVisible();
   await disclosure.focus();
   await disclosure.press("Enter");
+  await expect(disclosure).toHaveAttribute("aria-expanded", "true");
+  await expect(flatCurrent).toHaveCount(0);
   await expect(current).toBeVisible();
   await expect(page).toHaveURL(`/app/c/${conversationId}`);
   expect(history.api.mutations).toEqual([]);
 });
 
-test("the sidebar keeps long conversations inset and empty projects compact", async ({ page, history }, info) => {
+test("hiding extra projects restores their chats to recent activity and remembers open folders", async ({ page, history }, info) => {
+  // Four earlier projects put Lester 官网 last, after the default project and these four.
+  for (let i = 1; i <= 4; i++) {
+    history.projects.push({
+      ...history.projects[1], id: `extra-${i}`, name: `资料 ${i}`, conversation_count: 0, created_at: `2026-09-0${i}T09:00:00Z`,
+    });
+  }
+  await page.goto("/app/new");
+  if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
+  const tree = page.getByRole("navigation", { name: "项目与会话" });
+  const more = tree.getByRole("button", { name: "显示更多项目", exact: true });
+  const last = tree.getByRole("button", { name: "Lester 官网", exact: true });
+  const recentChat = tree.locator(".rail-recent-list").getByRole("button", { name: "整理季度报告", exact: true });
+  const nestedChat = tree.getByRole("group").getByRole("button", { name: "整理季度报告", exact: true });
+  await expect(last).toHaveCount(0);
+  await expect(recentChat).toBeVisible();
+  await more.click();
+  await expect(tree.locator(".rail-project-link")).toHaveCount(6);
+  await last.click();
+  await expect(nestedChat).toBeVisible();
+  await expect(recentChat).toHaveCount(0);
+
+  await tree.getByRole("button", { name: "收起项目", exact: true }).click();
+  await expect(more).toHaveAttribute("aria-expanded", "false");
+  await expect(last).toHaveCount(0);
+  await expect(recentChat).toBeVisible();
+  await more.click();
+  await expect(last).toHaveAttribute("aria-expanded", "true");
+  await expect(nestedChat).toBeVisible();
+  await expect(recentChat).toHaveCount(0);
+  expect(history.api.mutations).toEqual([]);
+});
+
+test("long chat rows align with folders until nested and keep their size when actions appear", async ({ page, history }, info) => {
   const title = "周末书店活动准备清单和宣传海报的修改建议".repeat(3);
   history.items[0].title = title;
   history.projects.push({ ...history.projects[1], id: "empty", name: "旅途见闻", conversation_count: 0 });
@@ -262,18 +332,29 @@ test("the sidebar keeps long conversations inset and empty projects compact", as
   const row = tree.getByRole("button", { name: title, exact: true });
   await expect(row).toHaveAttribute("title", title);
   const position = () => row.evaluate(button => {
-    const group = button.closest('[role="group"]')!;
-    const project = group.previousElementSibling!;
+    const project = button.closest(".rail-project-tree")!.querySelector(".rail-project-link")!.closest(".astryx-side-nav-item")!;
     const bounds = button.closest(".astryx-side-nav-item")!.getBoundingClientRect();
-    return { inset: Math.round(bounds.left - project.getBoundingClientRect().left), height: Math.round(bounds.height) };
+    const folder = project.getBoundingClientRect();
+    const sidebar = button.closest(".conversation-sidebar")!.getBoundingClientRect();
+    return {
+      inset: Math.round(bounds.left - folder.left),
+      widthDelta: Math.round(bounds.width - folder.width),
+      titleInset: Math.round(button.firstElementChild!.getBoundingClientRect().left - sidebar.left),
+      height: Math.round(bounds.height),
+    };
   });
   const initial = await position();
-  expect(initial.inset).toBeGreaterThan(0);
+  expect(initial.inset).toBe(0);
+  expect(initial.widthDelta).toBe(0);
+  expect(initial.titleInset).toBeGreaterThanOrEqual(16);
+  expect(initial.titleInset).toBeLessThanOrEqual(24);
   if (info.project.name === "desktop") await row.hover();
   else expect(initial.height).toBeGreaterThanOrEqual(44);
   const menu = tree.getByRole("button", { name: `会话 ${title} 的操作`, exact: true });
   await expect(menu).toHaveCSS("pointer-events", "auto");
   expect(await position()).toEqual(initial);
+  await tree.getByRole("button", { name: "Lester 官网", exact: true }).click();
+  await expect.poll(async () => (await position()).inset).toBeGreaterThan(0);
   expect(await tree.evaluate(node => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(0);
   expect(history.api.mutations).toEqual([]);
 });
@@ -306,14 +387,26 @@ test("an older conversation remains reachable with only five recent siblings in 
   await page.goto(`/app/c/${conversationId}`);
   if (info.project.name === "mobile") await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
   const rail = page.locator(".rail-project-tree");
-  const current = rail.getByText("整理季度报告", { exact: true });
-  await expect(current).toBeVisible();
-  await expect(rail.getByText("历史记录 10", { exact: true })).toHaveCount(0);
-  await rail.getByRole("button", { name: "显示更多会话", exact: true }).click();
-  await expect(rail.getByText("历史记录 10", { exact: true })).toBeVisible();
-  await rail.getByRole("button", { name: "收起历史会话", exact: true }).click();
-  await expect(rail.getByText("历史记录 10", { exact: true })).toHaveCount(0);
-  await expect(current).toBeVisible();
+  const flat = rail.locator(".rail-recent-list");
+  await expect(flat.locator(".rail-conversation-link")).toHaveCount(22);
+  await expect(flat.getByRole("button", { name: "整理季度报告", exact: true })).toHaveAttribute("aria-current", "page");
+  await rail.getByRole("button", { name: "个人项目", exact: true }).click();
+  const group = rail.getByRole("group").filter({ hasText: "整理季度报告" });
+  const current = group.getByRole("button", { name: "整理季度报告", exact: true });
+  const recentChat = flat.getByRole("button", { name: "历史记录 10", exact: true });
+  const nestedChat = group.getByRole("button", { name: "历史记录 10", exact: true });
+  await expect(current).toHaveAttribute("aria-current", "page");
+  await expect(group.locator(".rail-conversation-link")).toHaveCount(6);
+  await expect(recentChat).toBeVisible();
+  await expect(nestedChat).toHaveCount(0);
+  await group.getByRole("button", { name: "显示更多会话", exact: true }).click();
+  await expect(nestedChat).toBeVisible();
+  await expect(recentChat).toHaveCount(0);
+  await group.getByRole("button", { name: "收起历史会话", exact: true }).click();
+  await expect(group.locator(".rail-conversation-link")).toHaveCount(6);
+  await expect(recentChat).toBeVisible();
+  await expect(nestedChat).toHaveCount(0);
+  await expect(current).toHaveAttribute("aria-current", "page");
 });
 
 test("switching chats keeps the same expanded history, collapsed folders and reading position", async ({ page, history }, info) => {
@@ -326,10 +419,12 @@ test("switching chats keeps the same expanded history, collapsed folders and rea
   await reveal();
   const tree = page.locator(".project-tree-scroll");
   const group = tree.getByRole("button", { name: "Lester 官网", exact: true });
-  await group.click();
   await expect(group).toHaveAttribute("aria-expanded", "false");
-  await tree.getByRole("button", { name: "显示更多会话", exact: true }).click();
-  const older = tree.getByRole("button", { name: "整理季度报告", exact: true });
+  const personal = tree.getByRole("button", { name: "个人项目", exact: true });
+  await personal.click();
+  const chats = tree.getByRole("group").filter({ hasText: "历史记录 22" });
+  await chats.getByRole("button", { name: "显示更多会话", exact: true }).click();
+  const older = chats.getByRole("button", { name: "整理季度报告", exact: true });
   await older.evaluate(row => row.scrollIntoView({ block: "center" }));
   const top = () => tree.evaluate(node => node.scrollTop);
   await expect.poll(top).toBeGreaterThan(0);
@@ -338,7 +433,8 @@ test("switching chats keeps the same expanded history, collapsed folders and rea
   await expect(page.locator(".session-chat .composer")).toBeVisible();
   await reveal();
   await expect(group).toHaveAttribute("aria-expanded", "false");
-  await expect(tree.getByRole("button", { name: "收起历史会话", exact: true })).toBeAttached();
+  await expect(personal).toHaveAttribute("aria-expanded", "true");
+  await expect(chats.getByRole("button", { name: "收起历史会话", exact: true })).toBeAttached();
   await expect.poll(top).toBeCloseTo(position, -1);
   await expect(older).toBeInViewport();
   expect(history.api.mutations).toEqual([]);

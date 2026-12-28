@@ -1,10 +1,13 @@
 /* Hallmark · Lester · Graphite · conversation sidebar */
-/* The inset highlight and the whitespace between groups carry the hierarchy. */
+/* Give the full column to titles. Only the current page earns a background. */
 .workspace-shell .conversation-sidebar {
-  --rail-indent: var(--lester-space-6);
-  --rail-item-pad: var(--lester-space-2-5);
-  --rail-gutter: var(--lester-space-3);
-  --rail-row: 38px;
+  --rail-gutter: var(--lester-space-2);
+  --rail-item-pad: var(--lester-space-3);
+  --rail-indent: var(--lester-space-5);
+  --rail-rest: color-mix(in srgb, var(--ink) 87%, var(--muted));
+  --rail-over: color-mix(in srgb, var(--ink) 4.5%, var(--lester-paper));
+  --rail-here: color-mix(in srgb, var(--ink) 8%, var(--lester-paper));
+  --rail-row: 36px;
   --rail-action: 28px;
   background: var(--lester-paper);
   border-inline-end: 0;
@@ -12,19 +15,19 @@
 }
 .workspace-shell .sidebar-top { padding: 0 var(--lester-space-4) var(--lester-space-2); }
 .sidebar-top .mobile-close { background: transparent; border-color: transparent; color: var(--muted); }
-.rail-shortcuts { display: grid; gap: var(--lester-space-0-5); padding: 0 var(--rail-gutter) var(--lester-space-0-5); }
+.rail-shortcuts { display: grid; padding-inline: var(--rail-gutter); }
 .conversation-sidebar .astryx-side-nav-item {
   min-height: var(--rail-row);
   border-radius: var(--lester-radius-control);
   color: var(--lester-color-brand-text);
 }
-.rail-shortcuts .astryx-side-nav-item { gap: var(--lester-space-2-5); padding-inline: var(--lester-space-2); }
 .rail-shortcuts a.astryx-side-nav-item {
-  font-weight: var(--lester-font-weight-medium);
+  gap: var(--lester-space-2-5);
+  padding-inline: var(--rail-item-pad);
+  color: var(--ink);
+  font-size: var(--lester-font-size-base);
+  font-weight: var(--lester-font-weight-regular);
   text-decoration: none;
-  background: var(--lester-color-surface);
-  box-shadow: var(--lester-shadow-control), 0 0 0 1px color-mix(in srgb, var(--line) 56%, transparent);
-  margin-block-end: var(--lester-space-1);
 }
 .rail-attention-count { color: var(--muted); font-size: var(--lester-font-size-sm); }
 .workspace-shell .conversation-list { padding: 0 var(--rail-gutter) var(--lester-space-2); min-height: 0; overflow: hidden; }
@@ -36,21 +39,36 @@
   background-color: transparent;
   border-color: transparent;
   gap: var(--lester-space-2-5);
-  padding-inline: calc(var(--lester-space-2) - 1px);
+  padding-inline: calc(var(--rail-item-pad) - 1px);
 }
 .conversation-search input { min-width: 0; font-size: var(--lester-font-size-base); }
-.conversation-search .astryx-text-input:hover { background-color: var(--lester-color-surface-subtle); }
-.conversation-search input::placeholder { color: var(--muted); }
+.conversation-search .astryx-text-input:hover { background-color: var(--rail-over); }
+.conversation-search input::placeholder { color: var(--rail-rest); }
 .conversation-search .astryx-text-input:focus-within {
   background-color: var(--lester-color-surface);
   border-color: var(--lester-color-border-strong);
 }
-.tree-section-heading {
-  display: flex; align-items: center; justify-content: space-between;
-  margin-block: var(--lester-space-5) var(--lester-space-1);
-  padding-inline: var(--lester-space-2) var(--lester-space-1);
-  color: var(--muted); font-size: var(--lester-font-size-sm); font-weight: var(--lester-font-weight-medium);
+.tree-section-heading, .rail-project-tree .rail-recent-trigger {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  margin-block: var(--lester-space-4) var(--lester-space-0-5);
+  padding-inline: var(--rail-item-pad) var(--lester-space-1);
+  color: var(--muted);
+  font-size: var(--lester-font-size-md);
+  font-weight: var(--lester-font-weight-medium);
 }
+.tree-section-heading { justify-content: space-between; }
+.rail-project-tree .rail-recent-trigger {
+  width: 100%;
+  justify-content: flex-start;
+  gap: var(--lester-space-1);
+  padding-block: 0;
+  padding-inline-end: var(--rail-item-pad);
+  border-radius: var(--lester-radius-control);
+}
+.rail-recent-trigger > :is(.recent-shortcut, .rail-attention-count) { margin-inline-start: auto; }
+.rail-project-tree .rail-recent-trigger:is(:hover, :focus-visible) { color: var(--ink); }
 .tree-section-heading button, .rail-row-actions .astryx-button {
   width: var(--rail-action); height: var(--rail-action); min-width: var(--rail-action); min-height: var(--rail-action);
   padding: 0; color: var(--muted); border-radius: var(--lester-radius-md);
@@ -73,24 +91,27 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
-  scrollbar-color: var(--lester-color-border-strong) transparent;
+  scrollbar-color: transparent transparent;
 }
-.rail-project-tree { display: grid; gap: var(--lester-space-1); }
-.rail-project-tree, .rail-project-tree [role=group] { grid-template-columns: minmax(0, 1fr); }
-/* The thread below each open folder sits on its icon axis. */
+.project-tree-scroll:is(:hover, :focus-within) {
+  scrollbar-color: color-mix(in srgb, var(--ink) 15%, transparent) transparent;
+}
+.rail-project-tree, .rail-recent-list:not([hidden]) {
+  display: grid;
+  gap: var(--lester-space-0-5);
+  grid-template-columns: minmax(0, 1fr);
+}
 .rail-project-tree [role=group] {
-  margin-inline-start: var(--lester-space-4);
-  padding-inline-start: calc(var(--rail-indent) - var(--lester-space-4) - 1px);
-  border-inline-start: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
+  grid-template-columns: minmax(0, 1fr);
+  margin-inline-start: var(--rail-indent);
+  padding-inline-start: 0;
 }
-.rail-project-tree [role=group][aria-hidden=false] { margin-block-end: var(--lester-space-1-5); }
+.rail-project-tree [role=group][aria-hidden=false] { margin-block-end: var(--lester-space-2); }
 .rail-project-tree .astryx-side-nav-item {
-  min-height: 36px;
-  padding-inline-end: var(--lester-space-1);
+  padding-inline: var(--rail-item-pad) var(--lester-space-1);
   gap: var(--lester-space-1);
-  border-radius: var(--lester-radius-md);
+  border-radius: var(--lester-radius-control);
 }
-.rail-project-tree [role=group] .astryx-side-nav-item { padding-inline-start: var(--rail-item-pad); }
 .rail-project-link, .rail-conversation-link { min-width: 0; }
 /* One inset focus ring per row. The trailing menu remains a separate focus target. */
 .rail-project-tree .astryx-side-nav-item:is(:focus-visible, :has(> :first-child:focus-visible)) {
@@ -98,27 +119,39 @@
 }
 .rail-project-tree .astryx-side-nav-item > :is(.rail-project-link, .rail-conversation-link):focus-visible { outline: none; }
 .rail-project-tree .rail-row-actions button:focus-visible { outline-offset: -1px; }
-.rail-project-tree .rail-project-link { font-weight: var(--lester-font-weight-medium); }
-/* Keep the disclosure next to the name, leaving the end of the row for actions. */
-.rail-project-link > .rail-folder + span { flex: 0 1 auto; }
+.rail-project-tree .rail-project-link {
+  gap: var(--lester-space-2-5);
+  font-weight: var(--lester-font-weight-regular);
+  color: var(--rail-rest);
+}
+.rail-project-link[aria-expanded=false]:not(:hover, :focus-visible) > .rail-folder { filter: saturate(.34); }
+.rail-project-link > .rail-folder + span { flex: 1 1 auto; }
 .rail-project-link > .astryx-icon:last-child {
   margin: 0;
   width: 14px;
   color: var(--muted);
   font-size: var(--lester-font-size-sm);
   transform: rotate(-90deg);
+  opacity: .7;
 }
 .rail-project-link[aria-expanded=true] > .astryx-icon:last-child { transform: rotate(0deg); }
 .rail-project-tree .rail-conversation-link {
-  /* Astryx indents the primary button. Here the entire group is already inset. */
   padding-inline-start: 0;
   gap: var(--lester-space-1-5);
   font-size: var(--lester-font-size-base);
-  color: color-mix(in srgb, var(--muted) 64%, var(--ink));
+  color: var(--rail-rest);
+  font-weight: var(--lester-font-weight-regular);
+  text-align: start;
 }
-/* The first span is the title. Keep pins and run marks beside it, clear of the menu. */
-.rail-conversation-link > span:first-child { flex: 0 1 auto; }
-.rail-conversation-link > span + span { gap: var(--lester-space-1); }
+.rail-conversation-link > span:first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  line-height: 1.5;
+  mask-image: linear-gradient(to right, currentColor calc(100% - 16px), transparent);
+}
+.rail-conversation-link > span + span { flex: none; gap: var(--lester-space-1); }
 .rail-conversation-link > span:empty { display: none; }
 .rail-project-tree .rail-conversation-link[aria-current=page] {
   font-weight: var(--lester-font-weight-medium);
@@ -134,6 +167,7 @@
   min-height: 30px;
   padding-inline: var(--rail-item-pad);
   max-width: 100%;
+  justify-self: start;
 }
 .rail-project-tree :is(.rail-history-toggle, .rail-start-conversation) svg.lucide,
 .rail-project-tree svg.lucide-pin {
@@ -143,7 +177,7 @@
 }
 .rail-project-tree :is(.rail-history-toggle, .rail-start-conversation):is(:hover, :focus-visible) { color: var(--ink); }
 .rail-project-tree .astryx-side-nav-item[data-selected] {
-  background-color: color-mix(in srgb, var(--lester-glyph-machine-ink) 8%, var(--lester-paper));
+  background-color: var(--rail-here);
   color: var(--ink);
 }
 .rail-row-actions, .rail-row-actions .rail-menu { display: inline-flex; align-items: center; }
@@ -176,29 +210,39 @@
 
 /* Retain visible action affordances for touch and hybrid devices. */
 @media (min-width: 701px) and (not (any-pointer: coarse)) {
-  /* Lend the menu space to long titles only when the status slot is empty. */
   .astryx-side-nav-item:not(:hover, :focus-within, :has(.rail-row-actions [aria-expanded=true]))
-    > .rail-conversation-link:has(> span:empty) {
+    > .rail-project-link[aria-expanded=false] > .astryx-icon:last-child { opacity: 0; }
+  .astryx-side-nav-item:not(:hover, :focus-within, :has(.rail-row-actions [aria-expanded=true]))
+    > .rail-conversation-link {
     margin-inline-end: calc(-1 * var(--rail-action));
   }
+  .rail-project-tree [role=group] .astryx-side-nav-item { min-height: 34px; }
   .rail-row-actions { opacity: 0; pointer-events: none; }
   .astryx-side-nav-item:is(:hover,:focus-within) .rail-row-actions,
   .rail-row-actions:has([aria-expanded=true]) { opacity: 1; pointer-events: auto; }
 }
 @media (hover: hover), (not (any-pointer: coarse)) {
   .conversation-sidebar .astryx-side-nav-item:not([data-selected]):hover {
-    background-color: var(--lester-color-surface-subtle);
+    background-color: var(--rail-over);
   }
   .rail-project-tree .rail-conversation-link:hover { color: var(--ink); }
 }
 .conversation-sidebar .astryx-side-nav-item:not([aria-disabled=true]):active {
-  background-color: var(--lester-color-brand-soft);
+  background-color: var(--rail-here);
 }
 @media (max-width: 700px), (any-pointer: coarse) {
   .workspace-shell .conversation-sidebar { --rail-row: 44px; --rail-action: 36px; }
   .rail-project-tree .astryx-side-nav-item, .rail-project-tree .rail-history-toggle, .project-name-form :is(.astryx-text-input, button) { min-height: 44px; }
   .rail-row-actions .astryx-button { color: var(--faint); }
-  .project-tree-rail input { font-size: var(--lester-font-size-lg); }
+  .tree-section-heading, .rail-project-tree .rail-recent-trigger { margin-block-start: var(--lester-space-2); }
+  .rail-project-tree .rail-recent-trigger { min-height: 44px; }
+  .rail-project-link[aria-expanded=false] > .astryx-icon:last-child { display: none; }
+  .workspace-shell .sidebar-top .mobile-close:focus-visible {
+    border-radius: var(--lester-radius-pill);
+    outline-offset: -4px;
+  }
+  .project-tree-rail input, .rail-project-tree .rail-conversation-link,
+  .rail-project-tree .rail-project-link, .rail-shortcuts a.astryx-side-nav-item { font-size: var(--lester-font-size-lg); }
 }
 @media (max-height: 540px) {
   .workspace-shell .conversation-list { overflow-y: auto; }
@@ -206,11 +250,15 @@
   .project-tree-scroll { flex: none; overflow: visible; }
 }
 @media (prefers-reduced-motion: no-preference) {
+  .project-tree-scroll { transition: scrollbar-color var(--lester-duration-standard) ease-out; }
   .rail-row-actions { transition: opacity var(--lester-duration-fast) var(--lester-ui-ease); }
-  .rail-project-link > .astryx-icon:last-child { transition: transform var(--lester-ui-duration) var(--lester-ui-ease); }
+  .rail-project-link > .rail-folder { transition: filter var(--lester-duration-fast) ease-out; }
+  .rail-project-link > .astryx-icon:last-child { transition: transform var(--lester-ui-duration) var(--lester-ui-ease), opacity var(--lester-duration-fast) ease-out; }
   .user-menu-chevron { transition: transform var(--lester-duration-standard) var(--lester-ease-standard); }
   .project-name-form { animation: workspace-chip-enter var(--lester-duration-standard) var(--lester-ease-enter); }
 }
 @media (forced-colors: active) {
+  .project-tree-scroll { scrollbar-color: auto; }
+  .rail-conversation-link > span:first-child { mask-image: none; text-overflow: ellipsis; }
   .rail-project-tree .astryx-side-nav-item[data-selected] { outline: 2px solid Highlight; outline-offset: -2px; }
 }

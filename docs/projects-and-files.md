@@ -15,7 +15,7 @@ Project workspaces, deliverables, previews and published sites.
 
 ## Project workspace
 
-Click a project name in the sidebar to open its workspace. The separate chevron expands conversations; **+** starts a task using the existing project draft. The workspace opens with **Deliverables** and also provides **Conversations**, project rules and a project-filtered **Published sites** entry.
+The sidebar shows pinned conversations first, then recent conversations across projects. Click a project to expand its conversations in place. Use the project’s **…** menu to open the workspace or start a conversation from the existing project draft. The **+** next to Projects creates a project. The workspace opens with **Deliverables** and also provides **Conversations**, project rules and a project-filtered **Published sites** entry.
 
 The catalogue combines registered HTML/Markdown deliverables from the project's conversations, including unpublished work. Search by title, file path or source conversation, filter by type, and load 24 records at a time. Each card retains its source and registration update time. Registration does not prove file availability, review or task success. Preview/continue first check the source file; continuing returns to the original conversation with the file reference and existing draft, without sending. Files discovered only through a live directory listing remain available inside their conversation.
 

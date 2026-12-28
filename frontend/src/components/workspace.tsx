@@ -674,7 +674,6 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
       <div className="sidebar-top"><div className="sidebar-brand-row"><Brand /><ActionButton label={t("收起会话栏")} variant="ghost" icon={<PanelLeftClose />} isIconOnly type="button" className="sidebar-collapse-button" onClick={() => setConversationSidebar(true)} tooltip={t("收起会话栏")} /></div><ActionButton label={t("关闭")} variant="ghost" icon={<X />} isIconOnly ref={menuClose} className="icon-button mobile-close" onClick={dismissMenu} /></div>
       <nav className="rail-shortcuts" aria-label={t("主要导航")}>
         <SideNavItem as={Link} href={newConversationPath} onClick={() => setMobileMenu(false)} icon={<SquarePen size={17} />} label={t("新任务")} />
-        {railUser ? <RecentConversations key={`${railUser.user_id}:${railUser.workspace_id}`} revision={taskRevision} onOpen={openConversation} conversations={railConversations} projects={railProjects} currentId={conversationId} unread={unreadRunResults} /> : null}
       </nav>
       <div className="conversation-list" aria-busy={loading}>{loading && !navigation.rail ? (
         <div className="rail-pending" aria-hidden="true">
@@ -682,7 +681,10 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
           <Skeleton height={10} width="76%" index={1} />
           <Skeleton height={10} width="62%" index={2} />
         </div>
-      ) : <ProjectRail owner={`${railUser?.user_id}:${railUser?.workspace_id}`} projects={railProjects} conversations={visibleConversations} currentId={conversationId} selectedProject={selectedProject} unread={unreadRunResults} onOpen={openConversation} onNew={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}`);}} onProject={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}/overview`);}} projectPage={projectOverview} search={conversationSearch} onSearch={setConversationSearch} onProjects={setProjects} onConversation={updateOrganizedConversation}/>}</div>
+      ) : <ProjectRail
+        recent={railUser ? <RecentConversations key={`${railUser.user_id}:${railUser.workspace_id}`} revision={taskRevision} onOpen={openConversation} conversations={railConversations} projects={railProjects} currentId={conversationId} unread={unreadRunResults} /> : null}
+        compact={viewportWidth > 0 && viewportWidth <= 700}
+        owner={`${railUser?.user_id}:${railUser?.workspace_id}`} projects={railProjects} conversations={visibleConversations} currentId={conversationId} selectedProject={selectedProject} unread={unreadRunResults} onOpen={openConversation} onNew={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}`);}} onProject={id=>{setMobileMenu(false);setConversationSearch("");router.push(`/app/p/${id}/overview`);}} projectPage={projectOverview} search={conversationSearch} onSearch={setConversationSearch} onProjects={setProjects} onConversation={updateOrganizedConversation}/>}</div>
       <div className="sidebar-footer">{loading && !railUser ? (
         <div className="account-pending" aria-hidden="true">
           <Skeleton width={34} height={34} radius="rounded" />

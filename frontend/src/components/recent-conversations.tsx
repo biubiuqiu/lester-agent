@@ -2,13 +2,12 @@
 
 import { Dialog } from "@astryxdesign/core/Dialog";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
-import { SideNavItem } from "@astryxdesign/core/SideNav";
 import { LoadingStatus } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { Activity as RecentListActivity, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Activity, ArrowLeft, ArrowUpRight, History, RefreshCw, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowUpRight, ChevronRight, RefreshCw, X } from "lucide-react";
 import { api, type Conversation, type Project } from "@/lib/api";
 import { useI18n, useT } from "./i18n";
 import { RecentConversationList } from "./recent-conversation-list";
@@ -126,11 +125,14 @@ export function RecentConversations({ revision, onOpen, conversations, projects,
   const refresh = () => { setRefreshing(true); setAttempt(value => value + 1); };
   const stamp = (value: string) => new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(value));
   return <>
-    <SideNavItem ref={trigger} label={t("最近会话")} aria-label={t("最近会话")} icon={<History size={17} />}
+    <ContentButton type="button" ref={trigger} className="rail-recent-trigger" aria-label={t("最近会话")}
       aria-keyshortcuts="Control+k Meta+k"
       onClick={() => { if (trigger.current) restore.current = returnTo(trigger.current); setView("recent"); setOpen(true); }}
-      endContent={attention > 0 ? <small className="rail-attention-count" aria-label={t("{0} 个任务需要处理", [attention])}>{attention > 99 ? "99+" : attention}</small>
-        : <kbd aria-hidden="true" className="recent-shortcut">{typeof navigator !== "undefined" && /Mac|iPad|iPhone/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>} />
+    >
+      <span>{t("最近会话")}</span><ChevronRight size={14} aria-hidden />
+      {attention > 0 ? <small className="rail-attention-count" aria-label={t("{0} 个任务需要处理", [attention])}>{attention > 99 ? "99+" : attention}</small>
+        : <kbd aria-hidden="true" className="recent-shortcut">{typeof navigator !== "undefined" && /Mac|iPad|iPhone/.test(navigator.platform) ? "⌘ K" : "Ctrl K"}</kbd>}
+    </ContentButton>
     {open ? createPortal(<Dialog ref={dialog} isOpen purpose="info" padding={0} width={680} maxHeight="90dvh"
       className={`cloud-tasks-dialog ${taskOpen ? "" : "recent-conversations-dialog"}`} aria-label={t(taskOpen ? "任务状态" : "最近会话")}
       onOpenChange={next => { if (!next) close(); }}>
