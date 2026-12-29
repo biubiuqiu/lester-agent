@@ -1,19 +1,27 @@
 import type { GlyphPaint, ProductGlyphKind } from "./types";
 
-type Family = "sky" | "keycap" | "machine" | "amber" | "blue" | "violet" | "teal" | "indigo" | "coral" | "slate";
+type Family = "sky" | "keycap" | "amber" | "blue" | "violet" | "teal" | "indigo" | "coral" | "slate";
 export const glyphFamilies: Record<ProductGlyphKind, Family> = {
   folder: "sky", terminal: "keycap", image: "teal", json: "amber",
   "personal-project": "sky", project: "sky", artifact: "violet", document: "blue",
   conversation: "blue", web: "teal", context: "indigo", analysis: "teal", code: "keycap",
   review: "violet", skill: "violet", designer: "coral", strategy: "blue", bolt: "amber",
-  model: "indigo", agent: "indigo", compass: "teal", computer: "machine", profile: "coral",
+  model: "indigo", agent: "indigo", compass: "teal", computer: "slate", profile: "coral",
   automation: "blue", connections: "blue", publish: "teal", memory: "coral", onboarding: "teal",
 };
 
 /** Object identity has its own palette; application status and theme remain separate. */
-export function glyphPaint(kind: ProductGlyphKind, inherited?: string): GlyphPaint {
-  if (inherited) return { ink: inherited, main: inherited, light: inherited, shade: inherited, accent: inherited, paper: "var(--lester-color-surface, #fff)" };
+export function glyphPaint(kind: ProductGlyphKind, inherited?: string, navigation = false): GlyphPaint {
   const family = glyphFamilies[kind];
   const color = (role: keyof GlyphPaint) => `var(--lester-glyph-${family}-${role})`;
-  return { ink: color("ink"), main: color("main"), light: color("light"), shade: color("shade"), accent: kind === "automation" || kind === "context" ? "var(--lester-glyph-amber-main)" : color("accent"), paper: color("paper") };
+  const paper = "var(--lester-color-surface)";
+  if (inherited) return { ink: inherited, main: inherited, light: paper, paper };
+  // In a menu, keep a trace of the object colour, with the same ink across rows.
+  if (navigation) return {
+    ink: "currentColor",
+    main: `color-mix(in srgb, ${color("main")} 40%, currentColor)`,
+    light: `color-mix(in srgb, ${color("main")} 24%, ${paper})`,
+    paper: "var(--lester-paper)",
+  };
+  return { ink: color("ink"), main: color("main"), light: color("light"), paper: color("paper") };
 }

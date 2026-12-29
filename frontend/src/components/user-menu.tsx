@@ -74,11 +74,11 @@ export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; 
         setSettingsReturn(workspaceReturnPath(window.location.pathname + window.location.search));
       }} />
       {user?.role === "admin" && <DropdownMenuItem label={t("管理后台")} icon={<ShieldCheck size={19} />} onClick={() => navigate("/admin/users")} />}
-      {menuItems.map(item => <DropdownMenuItem key={item.path} label={t(item.label)} icon={<ProductGlyph kind={item.kind} size={19} />}
+      {menuItems.map(item => <DropdownMenuItem key={item.path} label={t(item.label)} icon={<ProductGlyph appearance="navigation" kind={item.kind} size={19} />}
         onClick={() => navigate(item.path)} />)}
       <DropdownMenuDivider />
-      {guide && <DropdownMenuItem label={t("新手引导")} icon={<ProductGlyph kind="onboarding" size={19} />} onClick={guide.open} />}
-      <DropdownMenuItem label={t("帮助文档")} icon={<ProductGlyph kind="document" size={19} />} onClick={() => navigate("/docs")} />
+      {guide && <DropdownMenuItem label={t("新手引导")} icon={<ProductGlyph appearance="navigation" kind="onboarding" size={19} />} onClick={guide.open} />}
+      <DropdownMenuItem label={t("帮助文档")} icon={<ProductGlyph appearance="navigation" kind="document" size={19} />} onClick={() => navigate("/docs")} />
       <DropdownMenuDivider />
       <DropdownMenuItem className="user-menu-logout" label={t(loggingOut ? "正在退出…" : "退出登录")} variant="destructive"
         icon={<LogOut size={19} />} isDisabled={loggingOut} hasCloseOnSelect={false} onClick={() => void logout()} />

@@ -9,18 +9,23 @@ import { glyphFamilies, glyphPaint } from "./glyph-art/palette";
 import type { GlyphArtProps, ProductGlyphKind } from "./glyph-art/types";
 export type { ProductGlyphKind } from "./glyph-art/types";
 
-/** Filled object marks with local paints and simplified compact geometry. */
-export function ProductGlyph({ kind, open, size = 24, className = "", appearance = "color", style, strokeWidth, stroke, ...props }: Omit<SVGProps<SVGSVGElement>, "children"> & { kind: ProductGlyphKind; open?: boolean; size?: number; appearance?: "color" | "monochrome" }) {
+/** Compact silhouettes share the same keylines as the larger, two-tone illustrations. */
+export function ProductGlyph({ kind, open, size = 24, className = "", appearance = "color", style, strokeWidth, stroke, ...props }: Omit<SVGProps<SVGSVGElement>, "children"> & { kind: ProductGlyphKind; open?: boolean; size?: number; appearance?: "color" | "monochrome" | "navigation" }) {
   const instance = useId();
   const prefix = `pg-${kind}-${instance.replace(/[^a-zA-Z0-9_-]/g, "")}`;
   const compact = size <= 20;
   const inherited = appearance === "monochrome" || stroke && stroke !== "none" ? stroke || "currentColor" : undefined;
-  const paint = glyphPaint(kind, inherited);
-  const art: GlyphArtProps = { kind, open, compact, paint, gradient: `url(#${prefix}-light)`, depth: `url(#${prefix}-depth)` };
-  return <svg className={`product-glyph ${className}`.trim()} data-product-glyph={kind} data-glyph-family={glyphFamilies[kind]} data-glyph-appearance={inherited ? "monochrome" : "color"} data-optical-size={compact ? "compact" : "regular"} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="none" style={{ strokeWidth: strokeWidth ?? 1.2, ...style }} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...props}>
+  const paint = glyphPaint(kind, inherited, appearance === "navigation");
+  const art: GlyphArtProps = { kind, open, compact, paint, gradient: `url(#${prefix})` };
+  return <svg className={`product-glyph ${className}`.trim()} data-product-glyph={kind} data-glyph-family={glyphFamilies[kind]}
+    data-glyph-appearance={inherited ? "monochrome" : appearance} data-optical-size={compact ? "compact" : "regular"}
+    width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={paint.ink}
+    style={{ strokeWidth: strokeWidth ?? (compact ? "var(--lester-icon-stroke-width-small)" : "var(--lester-icon-stroke-width)"), ...style }}
+    strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false" {...props}>
     <defs>
-      <linearGradient id={`${prefix}-light`} x1="4" y1="3" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stopColor={paint.light} /><stop offset="1" stopColor={paint.main} /></linearGradient>
-      <linearGradient id={`${prefix}-depth`} x1="4" y1="4" x2="20" y2="22" gradientUnits="userSpaceOnUse"><stop stopColor={paint.main} /><stop offset="1" stopColor={paint.shade} /></linearGradient>
+      <linearGradient id={prefix} x1="5" y1="2" x2="16" y2="22" gradientUnits="userSpaceOnUse">
+        <stop stopColor={paint.paper} /><stop offset="1" stopColor={paint.light} />
+      </linearGradient>
     </defs>
     <CloudArt {...art} /><ProjectContentArt {...art} /><WorkArt {...art} /><SystemArt {...art} />
   </svg>;

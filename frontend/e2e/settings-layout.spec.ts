@@ -190,6 +190,12 @@ test("the account dialog exposes every section and keyboard navigation never sub
     const nav = dialog.getByRole("navigation");
     const section = (name: string) => nav.getByRole("button", { name, exact: true });
     await expect(nav.getByRole("button")).toHaveCount(7);
+    const icons = nav.locator('svg[data-glyph-appearance="navigation"][aria-hidden="true"]');
+    await expect(icons).toHaveCount(7);
+    await expect.poll(() => icons.evaluateAll(nodes => nodes.map(svg => {
+      const box = svg.getBoundingClientRect();
+      return [box.width, box.height];
+    }))).toEqual(Array(7).fill(mobile ? [0, 0] : [20, 20]));
     for (const label of ["个人资料", "记忆", "模型", "应用连接", "Computer", "Skill 广场", "自动任务"]) {
       const text = section(label).getByText(label, { exact: true });
       await expect(text).toBeVisible();

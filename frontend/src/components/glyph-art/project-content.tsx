@@ -1,49 +1,27 @@
 import type { GlyphArtProps } from "./types";
 
-/** Filled, layered objects: the silhouette carries identity before the detail. */
-export function ProjectContentArt({ kind, compact, paint, gradient, depth }: GlyphArtProps) {
+export function ProjectContentArt({ kind, compact, paint, gradient }: GlyphArtProps) {
   switch (kind) {
-    case "artifact":
-      return <>
-        <rect x="7" y="2.8" width="14.1" height="16.3" rx="2.4" fill={depth} />
-        {!compact && <path d="M10 5h7.9" stroke={paint.paper} strokeWidth=".8" strokeOpacity=".5" />}
-        <rect x="2.9" y="6.1" width="15.3" height="15.2" rx="2.6" fill={gradient} stroke={paint.shade} strokeWidth=".65" strokeOpacity=".45" />
-        <rect x="5.2" y="9.1" width="10.7" height="7.2" rx="1.1" fill={paint.paper} />
-        <path d="m5.9 15.5 3.2-3 2.4 2 2.3-2.6 1.4 3.6H5.9Z" fill={paint.accent} />
-        <rect x="5.6" y="18.1" width={compact ? "5.5" : "7.8"} height="1.1" rx=".55" fill={paint.paper} fillOpacity=".9" />
-      </>;
-    case "document":
-      return <>
-        <path d="M7 2.6h7.7l5 5.2v11.6a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4.6a2 2 0 0 1 2-2Z" fill={gradient} stroke={paint.shade} strokeWidth=".65" strokeOpacity=".5" />
-        <path d="M14.7 2.6v4c0 .7.6 1.2 1.2 1.2h3.8l-5-5.2Z" fill={paint.paper} />
-        <path d="M14.7 3.2v3.7c0 .8.6 1.4 1.4 1.4h3.1" fill="none" stroke={paint.shade} strokeWidth=".65" strokeOpacity=".3" />
-        <rect x="8.1" y={compact ? "11.1" : "10.5"} width="8.1" height="1.25" rx=".625" fill={paint.ink} fillOpacity=".85" />
-        <rect x="8.1" y={compact ? "15.1" : "14"} width={compact ? "5.6" : "8.1"} height="1.25" rx=".625" fill={paint.ink} fillOpacity=".65" />
-        {!compact && <rect x="8.1" y="17.5" width="5.2" height="1.1" rx=".55" fill={paint.ink} fillOpacity=".45" />}
-      </>;
-    case "web":
-      return <>
-        <rect x="2.1" y="3.5" width="19.8" height="17" rx="2.9" fill={depth} stroke={paint.shade} strokeWidth=".6" strokeOpacity=".5" />
-        <path d="M5 3.5h14a2.9 2.9 0 0 1 2.9 2.9v1H2.1v-1A2.9 2.9 0 0 1 5 3.5Z" fill={gradient} />
-        <rect x="4.4" y="5.1" width="5.2" height="1.1" rx=".55" fill={paint.paper} fillOpacity=".9" />
-        <rect x="3.5" y="8.1" width="17" height="10.9" rx="1.2" fill={paint.paper} />
-        <rect x="5.2" y="10.1" width="5.7" height="6.8" rx="1.05" fill={paint.accent} />
-        <rect x="12.8" y="10.3" width="4.8" height="1.3" rx=".65" fill={paint.ink} fillOpacity=".85" />
-        <rect x="12.8" y="13.2" width="3.7" height="1.1" rx=".55" fill={paint.ink} fillOpacity=".5" />
-        {!compact && <rect x="12.8" y="16" width="4.8" height="1" rx=".5" fill={paint.ink} fillOpacity=".3" />}
-      </>;
-    case "context":
-      return <>
-        <path d="M2.6 5.6c3.5-1.2 6.4-.6 9.4 1.2 3-1.8 5.9-2.4 9.4-1.2v14.9c-3.5-1.1-6.4-.6-9.4 1.4-3-2-5.9-2.5-9.4-1.4V5.6Z" fill={depth} />
-        <path d="M3.7 4.2c3.1-.9 5.7-.2 8.3 1.5v14.5c-2.6-1.7-5.2-2.3-8.3-1.4V4.2Z" fill={gradient} />
-        <path d="M12 5.7c2.6-1.7 5.2-2.4 8.3-1.5v14.6c-3.1-.9-5.7-.3-8.3 1.4V5.7Z" fill={paint.paper} />
-        <path d="M12 6.2v14" stroke={paint.ink} strokeWidth=".65" strokeOpacity=".25" />
-        <path d="M6 9.1c1.3-.1 2.3.2 3.6.9m-3.6 3c1.3-.1 2.3.2 3.6.9" stroke={paint.paper} strokeWidth="1.1" strokeLinecap="round" />
-        <path d="M14.3 12.8c1.2-.5 2.3-.7 3.5-.5" stroke={paint.shade} strokeWidth="1.1" strokeLinecap="round" strokeOpacity=".75" />
-        {!compact && <path d="M14.3 16c1.2-.5 2.3-.7 3.5-.5" stroke={paint.shade} strokeWidth="1" strokeLinecap="round" strokeOpacity=".5" />}
-        <path d="M16.2 3.5h3v6.9l-1.5-1.2-1.5 1.2V3.5Z" fill={paint.accent} />
-      </>;
-    default:
-      return null;
+    case "artifact": return <>
+      <path d="M10.9 2.6a2.4 2.4 0 0 1 2.2 0l7.3 3.9c.8.4 1.1 1 1.1 1.8v7.6c0 .9-.3 1.5-1.1 1.9l-7.3 3.8a2.4 2.4 0 0 1-2.2 0l-7.3-3.8c-.8-.4-1.1-1-1.1-1.9V8.3c0-.8.3-1.4 1.1-1.8Z" fill={gradient} />
+      <path d="m2.9 7.3 9.1 4.8 9.1-4.8M12 12.1v9.6" />
+      {!compact && <path d="m7.3 4.9 9.3 4.9V13" />}
+    </>;
+    case "document": return <>
+      <path d="M4 5.2a2.7 2.7 0 0 1 2.7-2.7h6.1c.8 0 1.3.2 1.8.7l4.7 4.7c.5.5.7 1 .7 1.8v9.1a2.7 2.7 0 0 1-2.7 2.7H6.7A2.7 2.7 0 0 1 4 18.8Z" fill={gradient} />
+      <path d="M13.5 2.7v4.1a2.2 2.2 0 0 0 2.2 2.1h4" fill={paint.light} />
+      <path d={compact ? "M8.2 14.3h6.4" : "M8 12.8h8m-8 3.9h5.2"} />
+    </>;
+    case "web": return <>
+      <circle cx="12" cy="12" r="9.6" fill={gradient} />
+      <ellipse cx="12" cy="12" rx="4.2" ry="9.5" />
+      <path d="M2.5 12h19" />
+    </>;
+    case "context": return <>
+      <path d="M6.8 14.6V5.5a3 3 0 0 1 3-3h8.7a3 3 0 0 1 3 3v9.1a3 3 0 0 1-3 3" fill={paint.light} />
+      <rect x="2.5" y="6.5" width="14.7" height="15" rx="3" fill={gradient} />
+      <path d={compact ? "M7 14h5.8" : "M6.7 12h6.2m-6.2 4h4"} />
+    </>;
+    default: return null;
   }
 }

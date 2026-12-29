@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -43,9 +44,41 @@ const glyphs = [
   ["computer", "Cloud computer · 云电脑", "Lester 的执行环境"], ["terminal", "Terminal · 终端", "命令行与后台任务"],
   ["folder", "Folder · 文件夹", "工作目录"], ["image", "Image · 图片", "图像文件"], ["json", "JSON · 数据", "结构化数据文件"],
   ["personal-project", "Personal project · 个人项目", "个人工作项目"], ["artifact", "Results · 成果", "会话交付与成果集合"],
-  ["document", "Document · 文档", "文件 / 内容"], ["analysis", "Analysis · 分析", "图表 / 数据"], ["web", "Web · 网页", "站点 / 页面"], ["code", "Code · 代码", "源代码"], ["review", "Review · 审查", "检查，不代表已通过"], ["project", "Project · 项目", "文件夹 / 项目"], ["conversation", "Conversation · 会话", "消息 / 对话"], ["skill", "Skill · 能力", "可复用能力"], ["agent", "Agent · 助理", "自定义 Agent"], ["designer", "Designer · 设计", "编辑 / 创作"], ["compass", "Compass · 探索", "方向 / 探索"], ["strategy", "Strategy · 策略", "层次 / 规划"], ["bolt", "Bolt · 执行", "动作 / 活力"], ["model", "Model · 模型", "模型 / 芯片"], ["context", "Context · 上下文", "参考资料"], ["profile", "Profile · 个人资料", "身份，无在线状态"], ["automation", "Automation · 自动任务", "时钟 / 触发"], ["connections", "Connections · 连接", "应用授权"], ["publish", "Publish · 发布", "显式发布动作"], ["memory", "Memory · 记忆", "笔记 / 书签"], ["onboarding", "Guide · 引导", "入门 / 路标"],
+  ["document", "Document · 文档", "文件 / 内容"], ["analysis", "Analysis · 分析", "图表 / 数据"], ["web", "Web · 网页", "站点 / 页面"], ["code", "Code · 代码", "源代码"], ["review", "Review · 审查", "检查，不代表已通过"], ["project", "Project · 项目", "文件夹 / 项目"], ["conversation", "Conversation · 会话", "消息 / 对话"], ["skill", "Skill · 能力", "可复用能力"], ["agent", "Agent · 助理", "自定义 Agent"], ["designer", "Designer · 设计", "编辑 / 创作"], ["compass", "Compass · 探索", "方向 / 探索"], ["strategy", "Strategy · 策略", "层次 / 规划"], ["bolt", "Bolt · 执行", "动作 / 活力"], ["model", "Model · 模型", "模型 / 分层"], ["context", "Context · 上下文", "参考资料"], ["profile", "Profile · 个人资料", "身份，无在线状态"], ["automation", "Automation · 自动任务", "时钟 / 触发"], ["connections", "Connections · 连接", "应用授权"], ["publish", "Publish · 发布", "显式发布动作"], ["memory", "Memory · 记忆", "笔记 / 书签"], ["onboarding", "Guide · 引导", "入门 / 路标"],
 ];
-const categories = glyphs.map(([kind, name, usage]) => `<button type="button" class="glyph-tile" data-kind="${kind}" data-name="${escape(name)}" disabled aria-label="复制 ${escape(name)} SVG"><span class="glyph-stage">${[16, 20, 24, 32].map(size => renderToStaticMarkup(createElement(ProductGlyph, { kind, size }), { identifierPrefix: `reference-${kind}-${size}-` }).replace("<svg ", `<svg data-size="${size}" `)).join("")}</span><strong>${escape(name)}</strong><small>${escape(usage)}</small></button>`).join("\n");
+const { glyphFamilies } = loadTSX("src/components/glyph-art/palette.ts");
+assert.deepEqual(glyphs.map(([kind]) => kind).sort(), Object.keys(glyphFamilies).sort(), "Gallery must list each product glyph exactly once");
+
+const galleryIds = new Set();
+const tokens = new Set();
+postcss.parse(css).walkDecls(/^--/, decl => tokens.add(decl.prop));
+function renderGlyph(kind, size) {
+  const svg = renderToStaticMarkup(createElement(ProductGlyph, { kind, size }), { identifierPrefix: `reference-${kind}-${size}-` });
+  const label = `${kind} at ${size}px`;
+  const root = svg.split(">", 1)[0];
+  for (const attribute of [`data-product-glyph="${kind}"`, `width="${size}"`, `height="${size}"`, 'viewBox="0 0 24 24"', 'aria-hidden="true"', 'focusable="false"']) {
+    assert.ok(root.includes(` ${attribute}`), `${label}: missing ${attribute}`);
+  }
+  const body = svg.replace(/<defs\b[^>]*>[\s\S]*?<\/defs>/g, "");
+  assert.match(body, /<(?:path|rect|circle|ellipse|polygon|polyline|line)\b/, `${label}: missing artwork`);
+
+  // All sizes share a page, but each SVG must also work when copied by itself.
+  const localIds = new Set();
+  for (const [, id] of svg.matchAll(/\sid="([^"]+)"/g)) {
+    assert.ok(!galleryIds.has(id), `${label}: duplicate SVG id ${id}`);
+    galleryIds.add(id);
+    localIds.add(id);
+  }
+  for (const [, token] of svg.matchAll(/var\(\s*(--[\w-]+)/g)) {
+    assert.ok(tokens.has(token), `${label}: unknown token ${token}`);
+  }
+  for (const [, url, href] of svg.matchAll(/url\(([^)]+)\)|href="([^"]+)"/g)) {
+    const ref = url ?? href;
+    assert.ok(ref.startsWith("#") && localIds.has(ref.slice(1)), `${label}: unresolved local reference ${ref}`);
+  }
+  return svg.replace("<svg ", `<svg data-size="${size}" `);
+}
+const categories = glyphs.map(([kind, name, usage]) => `<button type="button" class="glyph-tile" data-kind="${kind}" data-name="${escape(name)}" disabled aria-label="复制 ${escape(name)} SVG"><span class="glyph-stage">${[16, 20, 24, 32].map(size => renderGlyph(kind, size)).join("")}</span><strong>${escape(name)}</strong><small>${escape(usage)}</small></button>`).join("\n");
 const actions = [["add", "Add · 添加", Plus], ["send", "Send · 发送", Send], ["stop", "Stop · 停止", Square], ["mention", "Mention · 引用", AtSign], ["attach", "Attach · 附件", Paperclip], ["workspace", "Workspace · 工作区", PanelRight], ["more", "More · 更多", Ellipsis], ["search", "Search · 搜索", Search]];
 const actionGallery = actions.map(([kind, name, Icon]) => `<button type="button" class="glyph-tile" data-kind="action-${kind}" data-name="${escape(name)}" disabled aria-label="复制 ${escape(name)} SVG"><span class="glyph-stage">${[16,20,24,32].map(size => renderToStaticMarkup(createElement(Icon, { size, "data-size": size, "aria-hidden": true, focusable: false, style: { strokeWidth: size <= 20 ? "var(--lester-icon-stroke-width-small)" : "var(--lester-icon-stroke-width)" } }))).join("")}</span><strong>${escape(name)}</strong><small>Action · Lucide / 保持单色</small></button>`).join("\n");
 const gallery = categories + "\n" + actionGallery;

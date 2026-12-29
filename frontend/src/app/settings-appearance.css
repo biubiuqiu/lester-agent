@@ -30,14 +30,21 @@
 .settings-navigation .settings-nav-item {
   display: inline-flex;
   align-items: center;
-  gap: var(--lester-space-2-5);
+  gap: var(--lester-space-2);
 }
 .settings-navigation button .product-glyph {
-  width: 18px;
-  height: 18px;
+  width: var(--lester-icon-size-md);
+  height: var(--lester-icon-size-md);
+  color: var(--lester-color-brand);
   flex: none;
 }
-.settings-navigation button:not([aria-current], :hover, :focus-visible) .product-glyph { filter: saturate(.5); }
+.settings-navigation button[aria-current="page"] .product-glyph { color: var(--ink); }
+:is(.account-settings-frame, .settings-sidebar) .language-trigger .language-flag {
+  width: 18px;
+  height: 12px;
+  margin-inline: 1px;
+  border-radius: var(--lester-space-0-5);
+}
 :is(.settings-shell, .account-settings-frame) .settings-navigation button[aria-current="page"] {
   background: color-mix(in srgb, var(--ink) 8%, var(--lester-paper));
   color: var(--ink);

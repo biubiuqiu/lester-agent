@@ -1,6 +1,5 @@
-/* Filled category identities are deliberately colored; action and state semantics stay separate. */
+/* Hallmark · Lester · Graphite · product icons */
 .product-glyph { display: inline-block; flex: none; vertical-align: middle; }
-.settings-sidebar nav .product-glyph,.user-menu-popover .product-glyph { width: 19px; height: 19px; }
 .category-glyph { display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .context-library-header .product-glyph { width: 20px; height: 20px; }
 .context-library-empty > .product-glyph { width: 42px; height: 42px; }
@@ -12,6 +11,8 @@
 .artifact-empty > .product-glyph { width: 42px; height: 42px; }
 .workspace-shell .task-suggestions .product-glyph { width: 18px; height: 18px; }
 @media (forced-colors: active) {
-  .product-glyph { stroke: CanvasText; }
-  .product-glyph :is(path,rect,circle,ellipse,line,polygon,polyline) { stroke: CanvasText; fill: Canvas; }
+  .product-glyph { forced-color-adjust: none; stroke: CanvasText; }
+  .product-glyph [fill]:not([fill="none"]) { fill: Canvas; }
+  .product-glyph [stroke]:not([stroke="none"]) { stroke: CanvasText; }
+  .product-glyph [fill][stroke="none"] { fill: CanvasText; }
 }
