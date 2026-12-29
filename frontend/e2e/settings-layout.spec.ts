@@ -22,13 +22,12 @@ test("settings navigation remains compact and reachable on narrow screens", asyn
     const fields = page.locator(".profile-settings .astryx-text-input");
     await expect(fields).toHaveCount(2);
     for (const field of await fields.all()) {
-      const { height, contained } = await field.evaluate(wrapper => {
+      // During the editor's slide-in, fractional translations can round a 44px box down.
+      await expect.poll(() => field.evaluate((wrapper, mobile) => {
         const frame = wrapper.getBoundingClientRect();
         const input = wrapper.querySelector("input")!.getBoundingClientRect();
-        return { height: frame.height, contained: input.top >= frame.top && input.bottom <= frame.bottom };
-      });
-      expect(contained).toBe(true);
-      if (info.project.name === "mobile") expect(height).toBeGreaterThanOrEqual(44);
+        return { tallEnough: !mobile || frame.height >= 44, contained: input.top >= frame.top && input.bottom <= frame.bottom };
+      }, info.project.name === "mobile")).toEqual({ tallEnough: true, contained: true });
     }
     await profile.getByRole("button", { name: "取消", exact: true }).click();
     await expect(profile.getByRole("button", { name: "编辑", exact: true })).toBeFocused();
