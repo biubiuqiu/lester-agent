@@ -1,76 +1,113 @@
-/* Hallmark · app: Lester · theme: Graphite · scope: account settings · navigation: compact rail and mobile selector */
-/* Navigation and title sit on a single canvas. Each section opens on a lighter reading surface. */
+/* Hallmark · Lester · Graphite · account settings */
 .account-settings-dialog {
   border: 0;
   border-radius: var(--lester-radius-panel);
-  background: var(--lester-paper);
   color: var(--lester-color-text);
+  background: var(--lester-color-surface);
 }
 .account-settings-frame {
   display: grid;
-  grid-template: auto minmax(0, 1fr) / 184px minmax(0, 1fr);
-  height: min(680px, calc(100dvh - 32px));
+  grid-template:
+    "bar panel" auto
+    "nav panel" minmax(0, 1fr)
+    "locale panel" auto / 196px minmax(0, 1fr);
+  height: min(628px, calc(100dvh - 32px));
   background: var(--lester-paper);
   isolation: isolate;
 }
 .account-settings-bar {
-  grid-column: 1 / -1;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: var(--lester-space-2-5) var(--lester-space-4) var(--lester-space-2-5) var(--lester-space-6);
-}
-.account-settings-bar > button {
-  flex: 0 0 var(--lester-control-size); width: var(--lester-control-size); height: var(--lester-control-size);
-  min-width: var(--lester-control-size); padding: 0; color: var(--lester-color-text-muted); border-radius: var(--lester-radius-pill);
+  grid-area: bar;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--lester-space-5) var(--lester-space-3) var(--lester-space-2) var(--lester-space-6);
 }
 .account-settings-bar h2 {
-  flex: 1; margin: 0; line-height: var(--lester-line-height-compact);
-  font-size: var(--lester-font-size-lg); font-weight: var(--lester-font-weight-semibold); color: var(--lester-pen);
+  margin: 0;
+  font-size: var(--lester-font-size-lg);
+  font-weight: var(--lester-font-weight-semibold);
+  line-height: var(--lester-line-height-compact);
+  color: var(--lester-pen);
+}
+.account-settings-bar > button {
+  flex: none;
+  min-width: var(--lester-control-size);
+  width: var(--lester-control-size);
+  height: var(--lester-control-size);
+  padding: 0;
+  color: var(--muted);
+  border-radius: var(--lester-radius-pill);
 }
 .account-settings-nav {
-  min-height: 0; display: flex; flex-direction: column; gap: var(--lester-space-4);
-  padding: var(--lester-space-1) var(--lester-space-3) var(--lester-space-4); overflow-y: auto;
+  grid-area: nav;
+  min-height: 0;
+  padding-inline: var(--lester-space-3);
+  overflow-y: auto;
+  scrollbar-width: thin;
 }
-.account-settings-nav nav { display: grid; gap: var(--lester-space-1); }
-.account-settings-nav nav button { justify-content: flex-start; width: 100%; min-height: 40px; padding-inline: var(--lester-space-3); }
-.account-settings-nav .language-control { margin: auto var(--lester-space-0-5) 0; }
-.account-settings-nav .language-trigger:not(:hover,:focus-visible,[aria-expanded=true]) { background: transparent; border-color: transparent; }
-.account-settings-picker { display: none; }
+.account-settings-frame > .language-control {
+  grid-area: locale;
+  padding: var(--lester-space-3);
+  justify-self: start;
+}
+.account-settings-frame .language-trigger:not(:hover, :focus-visible, [aria-expanded=true]) {
+  border-color: transparent;
+  background: transparent;
+}
 .account-settings-frame .account-settings-content[hidden] { display: none; }
 .account-settings-frame .account-settings-content {
-  width: auto; max-width: none; min-width: 0; min-height: 0;
-  margin: 0 var(--lester-space-2-5) var(--lester-space-2-5) 0;
-  padding: var(--lester-space-6) clamp(var(--lester-space-4), 3vw, var(--lester-space-8)) var(--lester-space-8);
-  background: var(--lester-color-surface); border-radius: var(--lester-radius-xl);
-  overflow: auto; overscroll-behavior: contain; scrollbar-gutter: stable;
-  scrollbar-width: thin; scrollbar-color: var(--lester-color-border) transparent;
+  grid-area: panel;
+  min-width: 0;
+  min-height: 0;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  padding: var(--lester-space-6) clamp(var(--lester-space-5), 3.2vw, 28px) var(--lester-space-8);
+  background: var(--lester-color-surface);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--lester-color-border) transparent;
+  scrollbar-gutter: stable;
 }
-.account-settings-content :is(.settings-heading h1, .personal-memory-page h1) {
-  margin: 0; font-size: var(--lester-font-size-xl); line-height: var(--lester-line-height-compact); letter-spacing: normal;
-}
-.account-settings-content .eyebrow { display: none; }
-.account-settings-content .settings-heading p:not(.eyebrow) { font-size: var(--lester-font-size-md); line-height: var(--lester-line-height-body); }
-.account-settings-content .settings-card { max-width: 100%; min-width: 0; box-shadow: none; }
-.account-settings-content .profile-card .card-icon { display: none; }
+.account-settings-content .settings-card { box-shadow: none; max-width: 100%; min-width: 0; }
 .account-settings-content .settings-grid { grid-template-columns: minmax(0, 1fr); }
+.account-settings-content .profile-card .card-icon { display: none; }
 .account-settings-content .personal-model-list { margin-top: var(--lester-space-4); gap: var(--lester-space-3); }
-@media (max-width: 660px) {
-  .account-settings-frame { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr); height: min(760px, calc(100dvh - 28px)); }
-  .account-settings-bar { padding: var(--lester-space-1) var(--lester-space-2) var(--lester-space-1) var(--lester-space-4); }
-  .account-settings-bar > button { flex-basis: var(--lester-control-size-touch); height: var(--lester-control-size-touch); }
-  .account-settings-nav { flex-direction: row; align-items: center; justify-content: space-between; gap: var(--lester-space-2); padding: 0 var(--lester-space-4) var(--lester-space-3); overflow: visible; }
-  .account-settings-nav nav { display: none; }
-  .account-settings-picker { display: block; min-width: 0; flex: 1; max-width: 240px; }
-  .account-settings-nav .language-control { flex: none; margin: 0; }
-  .account-settings-frame .account-settings-content {
-    padding: var(--lester-space-5) var(--lester-space-4) calc(var(--lester-space-5) + env(safe-area-inset-bottom, 0px));
-    margin: 0; scrollbar-gutter: auto;
-  }
-}
 .account-settings-frame :is(h1, h2) { text-wrap: balance; }
 .account-settings-frame :is(.account-settings-bar, .account-settings-nav) button:focus-visible {
   outline: var(--lester-focus-width) solid var(--lester-color-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
-.account-settings-frame :is(.account-settings-bar, .account-settings-nav) button:active {
-  background: var(--lester-color-brand-soft);
+.account-settings-frame :is(.account-settings-bar, .account-settings-nav) button:active { background: var(--lester-color-brand-soft); }
+@media (max-width: 700px) {
+  .account-settings-frame {
+    grid-template:
+      "bar" auto
+      "nav" auto
+      "panel" minmax(0, 1fr) / minmax(0, 1fr);
+    height: calc(100dvh - 32px);
+    background: var(--lester-color-surface);
+  }
+  .account-settings-bar { padding: var(--lester-space-1-5) var(--lester-space-2) 0 var(--lester-space-4); }
+  .account-settings-bar > button { width: var(--lester-control-size-touch); height: var(--lester-control-size-touch); }
+  .account-settings-frame > .language-control {
+    grid-area: bar;
+    justify-self: end;
+    align-self: center;
+    padding: var(--lester-space-1-5) 0 0;
+    margin-inline-end: calc(var(--lester-control-size-touch) + var(--lester-space-3));
+  }
+  .account-settings-nav { padding: 0; overflow: visible; border-bottom: 1px solid var(--lester-color-border); }
+  .account-settings-frame .account-settings-content {
+    padding: var(--lester-space-5) var(--lester-space-4) calc(var(--lester-space-5) + env(safe-area-inset-bottom, 0px));
+    scrollbar-gutter: auto;
+  }
+}
+@media (max-height: 460px) and (min-width: 701px) {
+  .account-settings-bar { padding-block: var(--lester-space-1); }
+  .account-settings-frame > .language-control { padding-block: var(--lester-space-1); }
+}
+@media (forced-colors: active) {
+  .account-settings-frame .account-settings-content { scrollbar-color: auto; }
 }

@@ -14,14 +14,15 @@ import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 
-import { FormEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { FormEvent, Fragment, type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
 import { ProductGlyph } from "@/components/product-glyph";
 import { ModelEditor } from "@/components/model-editor";
-import { ModelDeploymentControls } from "@/components/model-deployment-controls";
+import { canVerifyModel, ModelDeploymentControls } from "@/components/model-deployment-controls";
 import { api, Deployment } from "@/lib/api";
 import { workspaceReturnPath } from "@/lib/workspace-return";
+import "./model-settings.css";
 
 export type Connection = {
   id: string;
@@ -45,8 +46,14 @@ const providers = [
   ["anthropic_compatible", "Anthropic Compatible", "Anthropic"],
 ];
 
+function SetupFields({ admin, title, children }: { admin: boolean; title: string; children: ReactNode }) {
+  if (admin) return <Card padding={5}><FormLayout><Heading level={2}>{title}</Heading>{children}</FormLayout></Card>;
+  return <FormLayout className="model-fields">{children}</FormLayout>;
+}
+
 export function ModelSettings({ admin = false, requestedReturn = "/app", onReturn }: { admin?: boolean; requestedReturn?: string; onReturn?: () => void }) {
   const t = useT();
+  const costHintId = useId();
 
   const returnTo = workspaceReturnPath(requestedReturn);
   const [step, setStep] = useState<"connection" | "model" | "list">("connection");
@@ -205,16 +212,18 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
   const structuredCredential = provider === "bedrock";
   const cloudConfiguration = cloudProviders.includes(provider);
   const hasAvailableModel = deployments.some(item => item.enabled !== false);
+  const showListPanel = admin || step === "list" || !hasAvailableModel;
 
   const savedConnections = (
         <Collapsible className="saved-connections" defaultIsOpen={admin} trigger={<>{t("服务商连接")} ({connections.length})</>}>
+        {!admin && <p className="model-provider-note">{t("个人连接仅供自己使用，也可以直接选用管理员提供的共享模型。")}</p>}
         <div className="provider-list">
           {connections.length === 0 ? (
             <p className="muted-block">{t("还没有配置模型连接。")}</p>
           ) : (
             connections.map((item) => (
               <article key={item.id}>
-                <span className="status-dot" aria-label={t("已保存")} />
+                {admin && <span className="status-dot" aria-label={t("已保存")} />}
                 <div>
                   <strong>{item.name}</strong>
                   <small>{providers.find((providerItem) => providerItem[0] === item.provider)?.[1] || item.provider}</small>
@@ -224,7 +233,10 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
             ))
           )}
         </div>
-        {!admin ? <ActionButton label={t("添加连接")} variant="ghost" icon={<Plus size={15} />} type="button" className="text-button" isDisabled={loading || busy !== ""} onClick={() => showSetup("connection")} /> : null}
+        {!admin && <div className="model-provider-actions">
+          <span><ShieldCheck size={15} aria-hidden />{t("凭证加密保存")}</span>
+          <ActionButton label={t("添加连接")} variant="ghost" icon={<Plus size={15} />} type="button" className="text-button" isDisabled={loading || busy !== ""} onClick={() => showSetup("connection")} />
+        </div>}
         </Collapsible>
   );
   const savedDeployments = (
@@ -232,15 +244,20 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
           {deployments.map((item) => (
             <article key={item.id}>
               <div className="model-identity">
-                {!admin && <ProductGlyph kind="model" size={28} />}
+                {!admin && <ProductGlyph kind="model" size={24} />}
                 <div>
-                  <strong>{item.name}</strong>
-                  <small>{item.model_id}</small>
+                  <div className="model-name">
+                    <strong>{item.name}</strong>
+                    {!admin && item.shared && <span><T>{"共享"}</T></span>}
+                    {!admin && item.is_default && <span><T>{"默认"}</T></span>}
+                    {!admin && item.enabled === false && <span><T>{"已停用"}</T></span>}
+                  </div>
+                  {(admin || item.model_id !== item.name) && <small>{item.model_id}</small>}
                   {item.source === "device" ? <small>{item.device_name ? <>{item.device_name} · </> : null}{t(item.online ? "在线" : "离线")}</small> : null}
                 </div>
               </div>
-              <div className="admin-model-actions">{item.shared && !admin && <span><T>{"共享"}</T></span>}{item.is_default && <span><T>{"默认"}</T></span>}{item.enabled === false && <span><T>{"已停用"}</T></span>}{admin && !item.read_only && item.source !== "device" && <ContentButton type="button" className="admin-edit" onClick={() => setEditing(item)}><T>{"编辑模型"}</T></ContentButton>}</div>
-              <ModelDeploymentControls key={[item.id,item.model_id,item.connection_id,item.enabled].join(":")} item={item} admin={admin} onSaved={load} />
+              {admin && <div className="admin-model-actions">{item.is_default && <span><T>{"默认"}</T></span>}{item.enabled === false && <span><T>{"已停用"}</T></span>}{!item.read_only && item.source !== "device" && <ContentButton type="button" className="admin-edit" onClick={() => setEditing(item)}><T>{"编辑模型"}</T></ContentButton>}</div>}
+              <ModelDeploymentControls key={[item.id,item.model_id,item.connection_id,item.enabled].join(":")} item={item} admin={admin} onSaved={load} costHintId={admin ? undefined : costHintId} />
             </article>
           ))}
         </div>
@@ -251,18 +268,17 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
       <header className="settings-heading">
         <div>
           <h1>{admin ? t("共享模型") : hasAvailableModel ? t("模型") : t("准备你的模型")}</h1>
-          <p>{admin ? t("统一配置供所有成员使用的模型。密钥加密保存，不向成员公开。") : t("个人连接仅供自己使用，也可以直接选用管理员提供的共享模型。")}</p>
+          {admin && <p>{t("统一配置供所有成员使用的模型。密钥加密保存，不向成员公开。")}</p>}
+          {!admin && !loading && !connections.length && !deployments.length && <p>{t("个人连接仅供自己使用，也可以直接选用管理员提供的共享模型。")}</p>}
         </div>
-        <span className="secure-badge">
-          <ShieldCheck /><T>{"凭证加密保存"}</T></span>
+        {admin && <span className="secure-badge"><ShieldCheck /><T>{"凭证加密保存"}</T></span>}
       </header>
       {message && (
         <Banner className="success-banner" status="success" role="status" title={t(message)}
           endContent={onReturn && step === "list" && hasAvailableModel ? <ActionButton type="button" variant="secondary" label={t("返回工作区")} onClick={onReturn} /> : undefined} />
       )}
       {error ? <Banner className="settings-error" status="error" role="alert" title={t(error)} endContent={<ActionButton label={t("刷新配置")} isLoading={busy === "refresh"} loadingLabel={t("正在加载模型配置…")} variant="ghost" type="button" className="text-button" isDisabled={busy !== ""} onClick={refreshConfiguration} />} /> : null}
-      {!admin && <>
-        {step !== "list" && !loading ? <div className="model-setup-navigation">
+      {!admin && step !== "list" && !loading && <div className="model-setup-navigation">
         <Stepper className="model-setup-steps" label={t("模型配置步骤")} density="compact"
           activeStep={step === "connection" ? 0 : 1}
           horizontalOptions={{ minimumStepWidth: 140, collapsedVariant: "withLabelAndControls" }}
@@ -272,21 +288,14 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
             else if (index === 1 && connections.length) showSetup("model");
           }}>
           <Step step={0} label={t("连接服务商")} status={connections.length ? "success" : undefined} isDisabled={Boolean(busy)} />
-          <Step step={1} label={t("添加模型")} status={hasAvailableModel ? "success" : undefined} isDisabled={Boolean(busy) || !connections.length} />
-          <Step step={2} label={t("开始任务")} isDisabled />
+          <Step step={1} label={t("添加模型")} isDisabled={Boolean(busy) || !connections.length} />
         </Stepper>
         {hasAvailableModel ? <ActionButton label={t("返回模型列表")} variant="ghost" type="button" className="text-button" isDisabled={busy !== ""} onClick={showList} /> : null}
-        </div> : null}
-        {hasAvailableModel && step === "list" && !onReturn && <div className="model-ready">
-          <p><T>{"配置已保存；实际调用将在任务运行时确认。"}</T></p>
-          <Link href={returnTo}><T>{"返回工作区"}</T><ArrowRight size={15} aria-hidden /></Link>
-        </div>}
-      </>}
+      </div>}
       {loading && !error && <LoadingStatus className="field-help" label={t("正在加载模型配置…")} />}
       <section className={admin ? "settings-grid" : "settings-grid model-setup-grid"}>
         <form key={`connection-${connectionRevision}`} className="model-setup-form" onSubmit={addConnection} hidden={loading || (!admin && step !== "connection")} aria-label={t("服务商连接")} aria-busy={busy === "connection"}>
-          <Card padding={5}><FormLayout>
-            <Heading level={2}><T>{"服务商连接"}</T></Heading>
+          <SetupFields admin={admin} title={t("服务商连接")}>
             <Selector label={t("模型服务商")} ref={connectionInput} presentation="adaptive"
               hasSearch value={provider} isDisabled={busy !== "" || loading} onChange={next => {
                 setProvider(next);
@@ -316,11 +325,10 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
               </Collapsible>
             </Fragment>
             <footer><ActionButton isLoading={busy === "connection"} label={admin ? t("保存连接") : t("保存连接，继续")} loadingLabel={t("保存中…")} variant="primary" icon={<Plus />} isDisabled={busy !== "" || loading} type="submit" /></footer>
-          </FormLayout></Card>
+          </SetupFields>
         </form>
         <form key={`deployment-${deploymentRevision}`} className="model-setup-form" onSubmit={addDeployment} hidden={loading || (!admin && step !== "model")} aria-label={t("添加模型")} aria-busy={busy === "deployment"}>
-          <Card padding={5}><FormLayout>
-            <Heading level={2}><T>{"添加模型"}</T></Heading>
+          <SetupFields admin={admin} title={t("添加模型")}>
             <Selector label={t("连接")} aria-label={t("连接")} htmlName="connection" isRequired presentation="adaptive"
               placeholder={t("选择连接")} value={selectedConnection?.id} onChange={setSelectedConnectionID}
               isDisabled={busy !== "" || loading || !connections.length} hasSearch={connections.length > 6}
@@ -330,14 +338,24 @@ export function ModelSettings({ admin = false, requestedReturn = "/app", onRetur
             <FormCheckbox key={deployments.length === 0 ? "first-model" : "additional-model"} name="default"
               label={admin ? t("设为系统默认模型") : t("设为个人默认模型")} defaultChecked={deployments.length === 0} disabled={busy !== "" || loading} />
             <footer><ActionButton isLoading={busy === "deployment"} label={t("保存模型")} loadingLabel={t("保存中…")} variant="primary" icon={<Plus />} isDisabled={busy !== "" || loading || connections.length === 0} type="submit" /></footer>
-          </FormLayout></Card>
+          </SetupFields>
         </form>
       </section>
-      {!loading && <section className={`saved-section ${admin ? "" : "personal-model-list"}`}>
-        <header className="model-list-toolbar"><h2>{admin ? t("已保存的配置") : t("已保存的模型")}</h2>{!admin && step === "list" ? <ActionButton label={t("添加模型")} variant="primary" icon={<Plus size={16} />} type="button" isDisabled={loading || busy !== ""} ref={addModelButton} onClick={() => showSetup(connections.length ? "model" : "connection")} /> : null}</header>
+      {!loading && (admin || deployments.length > 0 || connections.length > 0) && <section hidden={!showListPanel} className={`saved-section ${admin ? "" : "personal-model-list"}`}>
+        {(admin || deployments.length > 0) && <header className="model-list-toolbar">
+          <div>
+            <h2>{admin ? t("已保存的配置") : t("已保存的模型")}</h2>
+            {!admin && deployments.some(canVerifyModel) && <p id={costHintId} className="model-cost-hint">{t("验证连接会向服务商发送一次短文本请求，可能产生费用。")}</p>}
+          </div>
+          {!admin && step === "list" && <ActionButton label={t("添加模型")} variant="primary" icon={<Plus size={16} />} type="button" isDisabled={busy !== ""} ref={addModelButton} onClick={() => showSetup(connections.length ? "model" : "connection")} />}
+        </header>}
         {admin ? savedConnections : null}
         {savedDeployments}
         {!admin ? savedConnections : null}
+        {!admin && hasAvailableModel && step === "list" && !onReturn && <div className="model-ready">
+          <p><T>{"配置已保存；实际调用将在任务运行时确认。"}</T></p>
+          <Link href={returnTo}><T>{"返回工作区"}</T><ArrowRight size={15} aria-hidden /></Link>
+        </div>}
       </section>}
       {editing && <ModelEditor item={editing} connections={connections} onClose={() => setEditing(null)} onSaved={async () => { setEditing(null); setMessage("配置已更新"); try { await load(); } catch (reason) { setError(reason instanceof Error ? reason.message : "刷新失败"); } }} />}
     </>

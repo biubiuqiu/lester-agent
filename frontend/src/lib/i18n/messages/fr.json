@@ -2304,5 +2304,13 @@
   "继续追问…": "Poursuivez la discussion…",
   "这条消息已取消，草稿已保留。确认后可重新发送。": "Message annulé. Votre brouillon a été conservé. Vérifiez-le avant de le renvoyer.",
   "显示更多项目": "Afficher plus de projets",
-  "收起项目": "Afficher moins de projets"
+  "收起项目": "Afficher moins de projets",
+  "验证连接会向服务商发送一次短文本请求，可能产生费用。": "La vérification envoie une courte requête texte au fournisseur et peut être facturée.",
+  "会话目录": "Dossier de la conversation",
+  "空闲时": "En cas d’inactivité",
+  "自动暂停，下次使用时恢复": "Mise en pause automatique et reprise à la prochaine utilisation",
+  "Docker 默认配置": "Configuration par défaut de Docker",
+  "实际网络和资源限制由部署配置决定。": "L’accès au réseau et les limites de ressources dépendent du déploiement.",
+  "网络访问": "Accès au réseau",
+  "资源上限": "Limites de ressources"
 }

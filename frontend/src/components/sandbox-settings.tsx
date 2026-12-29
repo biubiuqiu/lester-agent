@@ -1,5 +1,28 @@
+"use client";
 
-import { T } from "@/components/i18n";
-import {ShieldCheck} from "lucide-react";
-import { ProductGlyph } from "@/components/product-glyph";
-export function SandboxSettings(){return <><header className="settings-heading"><div><h1>Docker Computer</h1><p><T>{"每个用户复用一个持久化 Computer，会话通过独立工作目录隔离。"}</T></p></div></header><section className="settings-card static-card"><header><span className="card-icon"><ProductGlyph kind="computer" size={28}/></span><div><h2>DockerSandboxProvider</h2><p><T>{"当前默认 Provider"}</T></p></div></header><dl><div><dt>Workspace</dt><dd><T>{"用户级 Docker volume → /workspace"}</T></dd></div><div><dt>Conversation</dt><dd>/workspace/conversations/{'{conversationId}'}</dd></div><div><dt>Network</dt><dd>none</dd></div><div><dt>Limits</dt><dd>2 CPU · 4 GB · 256 PIDs</dd></div><div><dt>Lifecycle</dt><dd><T>{"30 分钟空闲后 suspend；使用时自动检查并恢复"}</T></dd></div><div><dt>Monitoring</dt><dd><T>{"每 30 秒同步 Docker 真实状态"}</T></dd></div></dl><p className="security-note"><ShieldCheck/><T>{"sandbox-service 是唯一挂载 Docker socket 的服务，应部署在专用 Worker。"}</T></p></section></>}
+import { Collapsible } from "@astryxdesign/core/Collapsible";
+import { useT } from "@/components/i18n";
+
+export function SandboxSettings() {
+  const t = useT();
+  return <>
+    <header className="settings-heading">
+      <div>
+        <h1>{t("Computer")}</h1>
+        <p>{t("每个用户复用一个持久化 Computer，会话通过独立工作目录隔离。")}</p>
+      </div>
+    </header>
+    <dl className="computer-settings-rows">
+      <div><dt>{t("工作区")}</dt><dd><code>/workspace</code></dd></div>
+      <div><dt>{t("会话目录")}</dt><dd><code>{"/workspace/conversations/{conversationId}"}</code></dd></div>
+      <div><dt>{t("空闲时")}</dt><dd>{t("自动暂停，下次使用时恢复")}</dd></div>
+    </dl>
+    <Collapsible className="computer-settings-defaults" defaultIsOpen={false} trigger={t("Docker 默认配置")}>
+      <p>{t("实际网络和资源限制由部署配置决定。")}</p>
+      <dl className="computer-settings-rows">
+        <div><dt>{t("网络访问")}</dt><dd><code>none</code></dd></div>
+        <div><dt>{t("资源上限")}</dt><dd>2 CPU · 4 GB · 256 PIDs</dd></div>
+      </dl>
+    </Collapsible>
+  </>;
+}

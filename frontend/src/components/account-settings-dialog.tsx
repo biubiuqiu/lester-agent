@@ -5,7 +5,6 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "@astryxdesign/core/Dialog";
-import { Selector } from "@astryxdesign/core/Selector";
 import { X } from "lucide-react";
 import { ActionButton } from "./action-button";
 import { LanguageSelect, useT } from "./i18n";
@@ -40,7 +39,7 @@ export function AccountSettingsDialog({ onClose, returnTo }: { onClose: () => vo
   };
 
   return createPortal(<Dialog className="account-settings-dialog" isOpen purpose="form" padding={0}
-    width="min(900px, calc(100vw - 24px))" maxHeight="calc(100dvh - 24px)"
+    width="min(860px, calc(100vw - 24px))" maxHeight="calc(100dvh - 24px)"
     aria-labelledby="account-settings-title" onOpenChange={open => { if (!open) onClose(); }}>
     <div className="account-settings-frame">
       <header className="account-settings-bar">
@@ -49,14 +48,11 @@ export function AccountSettingsDialog({ onClose, returnTo }: { onClose: () => vo
       </header>
       <aside className="account-settings-nav">
         <SettingsNavigation active={section} onSelect={select} />
-        <div className="account-settings-picker"><Selector label={t("设置")} isLabelHidden value={section}
-          options={settingsSections.map(({ id, label }) => ({ value: id, label: t(label) }))}
-          onChange={id => { const selected = settingsSections.find(item => item.id === id); if (selected) select(selected.id); }} /></div>
-        <LanguageSelect compact />
       </aside>
+      <LanguageSelect compact />
       {settingsSections.map(({ id, label }) => {
         if (id !== section && id !== "profile" && !(id === "models" && modelsVisited)) return null;
-        return <section key={id} hidden={id !== section} className="settings-main account-settings-content"
+        return <section key={id} data-section={id} hidden={id !== section} className="settings-main account-settings-content"
           aria-label={t(label)}>{panels[id]}</section>;
       })}
     </div>

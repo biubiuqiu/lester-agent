@@ -1,0 +1,178 @@
+/* Hallmark · Lester · Graphite · personal model settings */
+/* One row per model. Its budget opens directly beneath the row. */
+.settings-main .saved-section.personal-model-list {
+  container: model-list / inline-size;
+  margin-block-start: 0;
+  gap: 0;
+}
+.settings-main .personal-model-list[hidden] { display: none; }
+.personal-model-list .model-list-toolbar {
+  flex-wrap: nowrap;
+  gap: var(--lester-space-3);
+  padding-block-end: var(--lester-space-2);
+}
+.settings-main .personal-model-list .model-list-toolbar h2 {
+  font-size: var(--lester-font-size-base);
+  font-weight: var(--lester-font-weight-medium);
+  text-wrap: balance;
+}
+.personal-model-list .model-list-toolbar > div { min-width: 0; }
+.personal-model-list .model-list-toolbar > button { flex: none; }
+.personal-model-list :is(.model-cost-hint, .model-provider-note) {
+  margin: var(--lester-space-1) 0 0;
+  color: var(--lester-color-text-muted);
+  font-size: var(--lester-font-size-md);
+  line-height: var(--lester-line-height-body);
+  text-wrap: pretty;
+}
+.personal-model-list :is(.deployment-list, .provider-list) {
+  grid-template-columns: minmax(0, 1fr);
+  margin: 0;
+  gap: 0;
+}
+.settings-main .personal-model-list .deployment-list article,
+.settings-main .personal-model-list .provider-list article {
+  background: transparent;
+  padding: var(--lester-space-4) 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.settings-main .personal-model-list .deployment-list article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0 var(--lester-space-3);
+  align-items: center;
+  border-bottom: 1px solid var(--lester-color-border);
+}
+.personal-model-list .model-identity { gap: var(--lester-space-2-5); }
+.personal-model-list .model-identity > svg { flex: none; }
+.personal-model-list .model-name {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--lester-space-1) var(--lester-space-2);
+}
+.personal-model-list :is(.model-name, .provider-list) strong {
+  font-size: var(--lester-font-size-base);
+  font-weight: var(--lester-font-weight-medium);
+}
+.personal-model-list .model-name span {
+  color: var(--lester-color-text-muted);
+  font-size: var(--lester-font-size-sm);
+}
+.personal-model-list :is(.model-identity, .provider-list) small {
+  margin-block-start: var(--lester-space-0-5);
+  color: var(--lester-color-text-muted);
+  font-size: var(--lester-font-size-md);
+}
+.personal-model-list .deployment-list article:not(:has(.model-budget-settings)) {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Leave the native disclosure and feedback in DOM order. Only the two
+   non-semantic wrappers yield their layout boxes to the model row. */
+.personal-model-list .deployment-list :is(.model-deployment-controls, .model-budget-settings) { display: contents; }
+.personal-model-list .model-deployment-controls > :is(.settings-error, .field-help),
+.personal-model-list .model-budget-settings > .astryx-collapsible-content {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.personal-model-list .deployment-list .model-deployment-controls > :is(.settings-error, .field-help) {
+  margin-block: var(--lester-space-2) 0;
+}
+.personal-model-list .deployment-list .model-deployment-controls > .text-button {
+  grid-column: 2;
+  grid-row: 1;
+  margin: 0;
+  justify-self: end;
+}
+.personal-model-list .model-budget-settings > .astryx-collapsible-trigger {
+  grid-column: 3;
+  grid-row: 1;
+  min-height: 34px;
+  gap: var(--lester-space-1);
+}
+.settings-main .personal-model-list .model-budget-settings .astryx-collapsible-trigger > span:not(.astryx-icon) {
+  font-size: var(--lester-font-size-md);
+  font-weight: var(--lester-font-weight-regular);
+}
+.personal-model-list .model-budget-settings .astryx-collapsible-trigger:hover,
+.personal-model-list .model-budget-settings .astryx-collapsible-trigger:active,
+.settings-main .personal-model-list .model-budget-settings .astryx-collapsible-trigger:is(:hover, :active, [aria-expanded=true]) > span:not(.astryx-icon) {
+  color: var(--lester-pen);
+}
+.personal-model-list .astryx-collapsible-trigger:focus-visible {
+  outline: var(--lester-focus-width) solid var(--lester-color-focus);
+  outline-offset: 2px;
+}
+.settings-main .personal-model-list .saved-connections { padding: var(--lester-space-2) 0; }
+.personal-model-list .model-provider-actions,
+.personal-model-list .model-provider-actions > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lester-space-1-5);
+  justify-content: space-between;
+  color: var(--lester-color-text-muted);
+  font-size: var(--lester-font-size-sm);
+}
+.settings-main .personal-model-list .saved-connections .astryx-collapsible-trigger > span:not(.astryx-icon) {
+  color: var(--lester-color-text);
+}
+.personal-model-list .saved-connections .provider-list article > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--lester-space-1) var(--lester-space-2);
+  width: 100%;
+}
+.settings-main .personal-model-list .model-ready {
+  border-top: 1px solid var(--lester-color-border);
+  padding-block-start: var(--lester-space-3);
+}
+
+/* The stepper names the active form, so there is no second panel title. */
+.settings-main .model-setup-grid .model-setup-form > .model-fields:only-child {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  gap: var(--lester-space-4);
+}
+.model-fields .astryx-field-label { font-weight: var(--lester-font-weight-medium); }
+.model-fields .model-advanced-label { gap: var(--lester-space-1) var(--lester-space-2); }
+.model-fields footer { padding-block-end: var(--lester-space-4); }
+.model-setup-navigation .model-setup-steps { margin-block-end: var(--lester-space-4); }
+@container model-list (width < 490px) {
+  .personal-model-list .model-list-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--lester-space-1) var(--lester-space-2);
+  }
+  .personal-model-list .model-list-toolbar > div { display: contents; }
+  .personal-model-list .model-list-toolbar > button { grid-area: 1 / 2; }
+  .personal-model-list .model-cost-hint { grid-column: 1 / -1; }
+  .settings-main .personal-model-list .deployment-list article {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lester-space-2);
+  }
+  .personal-model-list .model-identity,
+  .personal-model-list .model-budget-settings > .astryx-collapsible-content,
+  .personal-model-list .model-deployment-controls > :is(.settings-error, .field-help) { flex-basis: 100%; }
+  .personal-model-list .model-budget-settings > .astryx-collapsible-trigger {
+    width: auto;
+    max-width: 100%;
+  }
+}
+@media (max-width: 700px), (any-pointer: coarse) {
+  .personal-model-list .deployment-list .model-deployment-controls > .text-button,
+  .personal-model-list .model-budget-settings > .astryx-collapsible-trigger,
+  .personal-model-list .saved-connections .astryx-collapsible-trigger {
+    min-height: var(--lester-control-size-touch);
+  }
+}

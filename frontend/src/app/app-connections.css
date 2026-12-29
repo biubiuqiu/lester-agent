@@ -1,32 +1,91 @@
-.app-connections-page { max-width: 980px; }
-.app-connections-intro { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: -8px 0 26px; }
-.app-readonly,.app-connections-intro a { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 12px; text-decoration: none; }
-.app-readonly { padding: 6px 9px; border-radius: 7px; background: #edf3e9; color: #4a6744; }
-.app-connections-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 18px; }
-.app-connection-card { min-width: 0; padding: 23px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
-.app-connection-card > header { display: flex; align-items: center; gap: 13px; }
-.app-connector-logo { display: grid; place-items: center; flex-shrink: 0; width: 43px; height: 43px; border: 1px solid var(--line); border-radius: 13px; }
-.app-connector-logo svg { width: 25px; height: 25px; }
-.app-connection-card h2 { margin: 0 0 5px; font-size: 15px; font-weight: 650; }
-.app-connection-state { color: var(--muted); font-size: 11px; }
-.app-connection-state.connected { color: #4a7048; }
-.app-connection-description { min-height: 42px; margin: 19px 0 15px; color: var(--muted); font-size: 13px; line-height: 1.75; }
-.app-connection-account { overflow: hidden; margin: 0 0 16px; color: var(--ink); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.app-connection-card > footer { display: flex; align-items: center; gap: 18px; min-height: 38px; }
-.app-connection-card .secondary-button { min-height: 35px; font-size: 12px; }
-.app-connection-card button:disabled:not([aria-busy="true"]) { opacity: .45; cursor: not-allowed; }
-.app-connection-scopes { margin-top: 16px; color: var(--muted); font-size: 11px; }
-.app-connection-scopes p { margin: 10px 0 0; overflow-wrap: anywhere; line-height: 1.8; }
-.app-connections-hint { margin: 22px 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
-.app-connection-notice { display: flex; align-items: center; gap: 7px; padding: 12px 0; color: #4a7048; font-size: 13px; }
-.app-connections-loading { display: flex; align-items: center; gap: 9px; padding: 30px 0; color: var(--muted); }
-.app-disconnect-dialog header,.app-disconnect-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.app-disconnect-dialog h2 { margin: 0; font-size: 18px; }
-.app-disconnect-dialog p { line-height: 1.8; }
-.app-disconnect-dialog footer { justify-content: flex-end; margin-top: 25px; }
-@media(max-width:700px) { .app-connections-grid { grid-template-columns: minmax(0,1fr); gap: 14px; } .app-connection-card { padding: 20px; } .app-connections-intro { gap: 10px; } }
-
-.app-github-code { margin-top: 18px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12px; }
-.app-github-code p { margin: 12px 0; line-height: 1.8; }
-.app-github-code-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 15px; }
+/* Hallmark · Lester · Graphite · connected apps */
+.app-connections-page { min-width: 0; }
+.app-connections-page .settings-heading > .icon-button {
+  padding: 0;
+  flex: none;
+  border: 0;
+  background: transparent;
+  border-radius: var(--lester-radius-pill);
+}
+.app-connections-page .settings-heading > .icon-button:is(:hover, :focus-visible) { background: var(--lester-color-surface-subtle); }
+.app-connections-page .settings-heading > .icon-button svg { width: 17px; height: 17px; flex: none; }
+.app-connections-intro a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lester-space-1-5);
+  color: var(--muted);
+  font-size: var(--lester-font-size-md);
+  text-decoration: none;
+}
+.app-connections-intro a:is(:hover, :focus-visible) { color: var(--ink); text-decoration: underline; }
+.app-connections-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  container: connections / inline-size;
+  margin-block-start: calc(-1 * var(--lester-space-3));
+}
+.app-connection-card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--lester-space-1) var(--lester-space-3);
+  padding-block: var(--lester-space-4);
+  border-bottom: var(--settings-rule);
+}
+.app-connector-logo { display: grid; place-items: center; align-self: start; padding-top: var(--lester-space-0-5); }
+.app-connector-logo svg { width: 22px; height: 22px; }
+.app-connection-copy { min-width: 0; }
+.app-connection-copy > header { display: flex; align-items: baseline; gap: var(--lester-space-1) var(--lester-space-2); flex-wrap: wrap; }
+.app-connection-copy h2 {
+  margin: 0;
+  font-size: var(--lester-font-size-base);
+  font-weight: var(--lester-font-weight-medium);
+  line-height: var(--lester-line-height-body);
+}
+.app-connection-state { color: var(--muted); font-size: var(--lester-font-size-sm); }
+.app-connection-state.connected, .app-connection-notice { color: var(--lester-color-success); }
+.app-connection-description, .app-connection-account, .app-connections-hint {
+  color: var(--muted);
+  font-size: var(--lester-font-size-md);
+  line-height: var(--lester-line-height-body);
+  margin: var(--lester-space-1) 0 0;
+  overflow-wrap: anywhere;
+}
+.app-connection-account { color: var(--ink); }
+.app-connection-card > footer {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--lester-space-1);
+  max-width: 212px;
+}
+.app-connection-card button:disabled:not([aria-busy="true"]) { opacity: .5; cursor: not-allowed; }
+.app-connection-card :is(.app-github-code, .app-connection-scopes) {
+  grid-column: 2 / -1;
+  color: var(--muted);
+  font-size: var(--lester-font-size-md);
+  min-width: 0;
+}
+.app-connection-card .astryx-collapsible-trigger { width: fit-content; gap: var(--lester-space-1); min-height: 28px; }
+.app-connection-card .astryx-collapsible-trigger > span:not(.astryx-icon) {
+  color: var(--muted);
+  font-size: var(--lester-font-size-md);
+  font-weight: var(--lester-font-weight-regular);
+}
+.app-connection-card .astryx-collapsible-trigger:is(:hover, :active) > span { color: var(--ink); }
+.app-connection-scopes p, .app-github-code p { margin: var(--lester-space-2) 0; overflow-wrap: anywhere; line-height: var(--lester-line-height-body); }
+.app-github-code-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--lester-space-3); margin-top: var(--lester-space-3); }
 .app-github-code a { color: inherit; text-underline-offset: 3px; }
+.app-connections-hint { margin: var(--lester-space-4) 0 var(--lester-space-2); }
+.app-connection-notice, .app-connections-loading { display: flex; align-items: center; gap: var(--lester-space-2); padding-block: var(--lester-space-3); font-size: var(--lester-font-size-md); }
+.app-connections-loading { color: var(--muted); }
+@container connections (max-width: 470px) {
+  .app-connection-card { grid-template-columns: 24px minmax(0, 1fr); gap: var(--lester-space-2) var(--lester-space-2-5); }
+  .app-connection-card > footer { grid-column: 2; justify-content: flex-start; max-width: none; }
+  .app-connection-card .astryx-collapsible-trigger { min-height: var(--lester-control-size-touch); }
+}
+.app-disconnect-dialog header,.app-disconnect-dialog footer { display: flex; align-items: center; justify-content: space-between; gap: var(--lester-space-4); }
+.app-disconnect-dialog h2 { margin: 0; font-size: var(--lester-font-size-xl); }
+.app-disconnect-dialog p { line-height: 1.8; }
+.app-disconnect-dialog footer { justify-content: flex-end; margin-top: var(--lester-space-6); }

@@ -19,10 +19,14 @@ const verificationErrors: Record<string, string> = {
   protocol: "验证失败：服务商返回格式不兼容。",
 };
 
-export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deployment; admin: boolean; onSaved: () => Promise<void> }) {
+export function canVerifyModel(item: Deployment) {
+  return item.enabled !== false && (item.source !== "device" || item.online === true);
+}
+
+export function ModelDeploymentControls({ item, admin, onSaved, costHintId }: { item: Deployment; admin: boolean; onSaved: () => Promise<void>; costHintId?: string }) {
   const t = useT();
   const base = admin ? "/api/v1/admin" : "/api/v1";
-  const deviceOffline = item.source === "device" && item.online !== true;
+  const canVerify = canVerifyModel(item);
   const canEditBudget = !item.read_only && item.source !== "device" && (!item.shared || admin);
   const [checking, setChecking] = useState(false);
   const [budgetAction, setBudgetAction] = useState<"save" | "refresh" | null>(null);
@@ -35,7 +39,7 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
   useEffect(() => () => abortCheck.current?.abort(), []);
 
   async function verify() {
-    if (pendingCheck.current || pendingSave.current || item.enabled === false || deviceOffline) return;
+    if (pendingCheck.current || pendingSave.current || !canVerify) return;
     pendingCheck.current = true;
     setChecking(true); setNotice(""); setError("");
     const controller = new AbortController();
@@ -89,8 +93,9 @@ export function ModelDeploymentControls({ item, admin, onSaved }: { item: Deploy
   }
 
   return <div className="model-deployment-controls">
-    <ActionButton label={t("验证连接")} isLoading={checking} loadingLabel={t("正在验证文本调用…")} variant={admin ? "ghost" : "secondary"} type="button" className="text-button" isDisabled={checking || saving || item.enabled === false || deviceOffline} onClick={verify} />
-    <small className="field-help"><T>{"会向服务商发送一次短文本请求，可能产生费用。"}</T></small>
+    <ActionButton label={t("验证连接")} isLoading={checking} loadingLabel={t("正在验证文本调用…")} variant={admin ? "ghost" : "secondary"} type="button" className="text-button"
+      aria-describedby={canVerify ? costHintId : undefined} isDisabled={checking || saving || !canVerify} onClick={verify} />
+    {admin && <small className="field-help"><T>{"会向服务商发送一次短文本请求，可能产生费用。"}</T></small>}
     {item.source === "device" ? <small className="field-help"><T>{"请在桌面客户端管理此模型。"}</T></small> : null}
     {notice && <p role="status" className="field-help">{t(notice)}</p>}
     {error && <Banner className="settings-error" status="error" role="alert" title={t(error)}

@@ -2304,5 +2304,13 @@
   "继续追问…": "Haz otra pregunta…",
   "这条消息已取消，草稿已保留。确认后可重新发送。": "Mensaje cancelado. Guardamos el borrador. Revísalo antes de volver a enviarlo.",
   "显示更多项目": "Mostrar más proyectos",
-  "收起项目": "Mostrar menos proyectos"
+  "收起项目": "Mostrar menos proyectos",
+  "验证连接会向服务商发送一次短文本请求，可能产生费用。": "La verificación envía una breve solicitud de texto al proveedor y puede tener un coste.",
+  "会话目录": "Carpeta de la conversación",
+  "空闲时": "En reposo",
+  "自动暂停，下次使用时恢复": "Pausa y reanudación automáticas",
+  "Docker 默认配置": "Valores predeterminados de Docker",
+  "实际网络和资源限制由部署配置决定。": "El acceso a la red y los límites de recursos dependen del despliegue.",
+  "网络访问": "Acceso a la red",
+  "资源上限": "Límites de recursos"
 }

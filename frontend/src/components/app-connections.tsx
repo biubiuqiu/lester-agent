@@ -144,7 +144,6 @@ export function AppConnections({ returnTo }: { returnTo?: string } = {}) {
   }
   return <div className="app-connections-page">
     <header className="settings-heading"><div><h1>{t("应用连接")}</h1><p>{t("连接工作应用，按授权读取资料或开展 GitHub 代码任务。")}</p></div><ContentButton type="button" className="icon-button" aria-label={t("刷新连接状态")} title={t("刷新连接状态")} disabled={loading || !!busy} isLoading={read === "refresh"} loadingLabel={t("正在读取应用连接…")} onClick={() => void refresh("refresh")}><RefreshCw size={17} /></ContentButton></header>
-    <div className="app-connections-intro"><span className="app-readonly"><Check size={13} />{t("资料读取")}</span><Link href="/docs/connections#app-connections" target="_blank" rel="noopener noreferrer"><BookOpen size={14} />{t("连接帮助")}</Link></div>
     {visibleError ? <Banner className="settings-error" status="error" role="alert" title={t(visibleError)} endContent={<ActionButton label={t("刷新状态")} variant="ghost" type="button" className="text-button" isDisabled={loading || !!busy} isLoading={read === "retry"} loadingLabel={t("正在读取应用连接…")} onClick={() => void refresh("retry")} />} /> : null}
     {notice ? <p className="app-connection-notice" role="status"><Check size={15} />{t(notice.kind === "connected" ? "{0} 已连接" : "已断开 {0}", [t(names[notice.provider])])}</p> : null}
     {native ? <p className="app-connections-hint">{t("请在浏览器版中授权应用，完成后 App 会同步连接。")}</p> : null}
@@ -154,9 +153,12 @@ export function AppConnections({ returnTo }: { returnTo?: string } = {}) {
         if (!item) return null;
         const linked = item.status !== "disconnected", ready = item.configured && item.status === "connected", invalid = invalidRevisions[provider] === item.revision;
         return <article className="app-connection-card" key={provider} tabIndex={-1} ref={element => { if (element) cards.current[provider] = element; else delete cards.current[provider]; }}>
-          <header><span className="app-connector-logo"><AppConnectorIcon provider={provider} /></span><div><h2>{t(names[provider])}</h2><span className={`app-connection-state${ready ? " connected" : ""}`}>{t(!item.configured ? "管理员配置后即可连接" : ready ? "已连接" : item.status === "reauthorization_required" ? "需要重新授权" : "未连接")}</span></div></header>
-          <p className="app-connection-description">{t(descriptions[provider])}</p>
-          {linked && item.account_name ? <p className="app-connection-account" title={item.account_name}>{item.account_name}</p> : null}
+          <span className="app-connector-logo"><AppConnectorIcon provider={provider} /></span>
+          <div className="app-connection-copy">
+            <header><h2>{t(names[provider])}</h2><span className={`app-connection-state${ready ? " connected" : ""}`}>{t(!item.configured ? "管理员配置后即可连接" : ready ? "已连接" : item.status === "reauthorization_required" ? "需要重新授权" : "未连接")}</span></header>
+            <p className="app-connection-description">{t(descriptions[provider])}</p>
+            {linked && item.account_name ? <p className="app-connection-account" title={item.account_name}>{item.account_name}</p> : null}
+          </div>
           <footer><ActionButton label={t(linked ? "重新连接" : "连接")} isLoading={busy === provider} loadingLabel={t("前往授权…")} variant={ready ? "ghost" : "secondary"} icon={<ExternalLink size={14} />} isDisabled={!!busy || invalid || !item.configured || native} onClick={() => void connect(item)} />{linked ? <ActionButton label={t("断开")} variant="ghost" type="button" className="text-button" isDisabled={!!busy || invalid} onClick={event => { trigger.current = event.currentTarget; setDialogError(""); setSelected(item); }} /> : null}</footer>
           {provider === "github" ? <Collapsible className="app-github-code" defaultIsOpen={false} chevronPosition="start"
             trigger={<>{t("代码任务")} {ready && item.github_code_enabled ? <Badge variant="success" label={t("已开启")} /> : null}</>}>
@@ -169,6 +171,7 @@ export function AppConnections({ returnTo }: { returnTo?: string } = {}) {
       })}
     </div> : null}
     <p className="app-connections-hint">{t("应用授权独立于 Lester 登录。GitHub 可单独开启代码任务；其他应用仅搜索和读取，不会发送内容。")}</p>
+    <div className="app-connections-intro"><Link href="/docs/connections#app-connections" target="_blank" rel="noopener noreferrer"><BookOpen size={14} />{t("连接帮助")}</Link></div>
     {selected ? <Dialog className="app-disconnect-dialog" isOpen purpose="form" width={460} maxHeight="calc(100dvh - 24px)" aria-label={t("断开 {0}？", [t(names[selected.provider])])} onOpenChange={open => { if (!open) close(); }}>
       <header><h2>{t("断开 {0}？", [t(names[selected.provider])])}</h2><ContentButton type="button" className="icon-button" aria-label={t("关闭")} disabled={!!busy} onClick={close}><X size={17} /></ContentButton></header>
       {selected.account_name ? <p className="app-connection-account" title={selected.account_name}>{selected.account_name}</p> : null}

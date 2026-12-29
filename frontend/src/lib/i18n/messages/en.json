@@ -2304,5 +2304,13 @@
   "继续追问…": "Ask a follow-up…",
   "这条消息已取消，草稿已保留。确认后可重新发送。": "Message cancelled. Your draft is saved. Review it before sending again.",
   "显示更多项目": "Show more projects",
-  "收起项目": "Show fewer projects"
+  "收起项目": "Show fewer projects",
+  "验证连接会向服务商发送一次短文本请求，可能产生费用。": "Verifying a connection sends one short text request to the provider and may incur a charge.",
+  "会话目录": "Conversation folder",
+  "空闲时": "When idle",
+  "自动暂停，下次使用时恢复": "Pause automatically and resume on next use",
+  "Docker 默认配置": "Docker defaults",
+  "实际网络和资源限制由部署配置决定。": "Network access and resource limits depend on the deployment.",
+  "网络访问": "Network access",
+  "资源上限": "Resource limits"
 }

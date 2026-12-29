@@ -2,11 +2,9 @@
 
 import { ActionButton, ContentButton } from "@/components/action-button";
 import { AssistantLauncherSlot } from "@/components/personal-assistant-dock";
-import { LanguageSelect } from "@/components/i18n";
-import { T, useT } from "@/components/i18n";
+import { LanguageSelect, T, useT } from "@/components/i18n";
 
-
-import { ReactNode, useEffect, useRef } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
 import { ChevronLeft } from "lucide-react";
 import { ProductGlyph } from "./product-glyph";
 import { useRouter } from "next/navigation";
@@ -40,7 +38,21 @@ export function SettingsNavigation({ active, onSelect }: { active: SettingsSecti
     reveal();
     return () => observer.disconnect();
   }, [active, t]);
-  return <nav ref={navigation} aria-label={t("设置")}>
+  function moveFocus(event: KeyboardEvent<HTMLElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const nav = event.currentTarget;
+    const buttons = Array.from(nav.querySelectorAll("button"));
+    const current = buttons.findIndex(button => button === document.activeElement);
+    if (current < 0) return;
+    const horizontal = getComputedStyle(nav).flexDirection === "row";
+    const next = event.key === "Home" ? 0 : event.key === "End" ? buttons.length - 1
+      : event.key === (horizontal ? "ArrowRight" : "ArrowDown") ? current + 1
+      : event.key === (horizontal ? "ArrowLeft" : "ArrowUp") ? current - 1 : null;
+    if (next === null) return;
+    event.preventDefault();
+    buttons[(next + buttons.length) % buttons.length].focus();
+  }
+  return <nav className="settings-navigation" ref={navigation} aria-label={t("设置")} onKeyDown={moveFocus}>
     {settingsSections.map(({ id, label, icon }) => <ActionButton key={id} type="button" label={t(label)}
       variant="ghost" icon={<ProductGlyph kind={icon} size={18} />} aria-current={active === id ? "page" : undefined}
       className={active === id ? "active" : undefined} onClick={() => onSelect(id)} />)}
@@ -67,6 +79,6 @@ export function SettingsShell({ active, children, returnTo = "/app" }: { active:
       <AssistantLauncherSlot /><GuideLauncher />
       <ContentButton className="back-button" aria-label={t("返回工作区")} title={t("返回工作区")} onClick={() => router.push(returnPath())}><ChevronLeft /><span className="back-button-label"><T>{"返回工作区"}</T></span></ContentButton></div>
     </aside>
-    <section className="settings-main">{guide?.settingsHint}{children}</section>
+    <section className="settings-main" data-section={active}>{guide?.settingsHint}{children}</section>
   </main>;
 }

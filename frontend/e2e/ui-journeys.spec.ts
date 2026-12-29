@@ -152,7 +152,9 @@ test("avatar cropping supports cancel, keyboard adjustments and one explicit upl
   const api = await fixture(context); let uploads = 0;
   await context.route("**/api/v1/me/avatar", route => { uploads++; expect(route.request().method()).toBe("POST"); return route.fulfill({ json: { user_id: "22222222-2222-4222-8222-222222222222", workspace_id: "fixture-workspace", email: "browser@example.test", display_name: "浏览器测试", avatar_key: "forest", role: "member", email_verified: true, has_password: true } }); });
   try {
-    await page.goto("/app/settings/profile"); await expect(page.getByLabel("称呼", { exact: true })).toHaveValue("浏览器测试");
+    await page.goto("/app/settings/profile");
+    await page.locator(".profile-settings").getByRole("button", { name: "编辑", exact: true }).click();
+    await expect(page.getByLabel("称呼", { exact: true })).toHaveValue("浏览器测试");
     const themes = page.getByRole("radiogroup", { name: "选择头像主题" });
     const forest = themes.getByRole("radio", { name: "森林", exact: true });
     const ocean = themes.getByRole("radio", { name: "海洋", exact: true });
