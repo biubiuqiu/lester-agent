@@ -36,6 +36,10 @@
   transform: translate(30%, -32%) rotate(25deg);
 }
 
+@media (forced-colors: active) {
+  .user-avatar::before { content: none; }
+}
+
 .user-avatar > span {
   position: relative;
   z-index: 1;

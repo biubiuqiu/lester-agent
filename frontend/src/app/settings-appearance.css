@@ -51,6 +51,12 @@
   font-weight: var(--lester-font-weight-medium);
   box-shadow: none;
 }
+@media (forced-colors: active) {
+  .settings-navigation button[aria-current="page"] .settings-nav-item > span {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
 .settings-sidebar .settings-sidebar-utilities :is(.back-button, .guide-launcher) {
   justify-content: flex-start;
   border-color: transparent;
