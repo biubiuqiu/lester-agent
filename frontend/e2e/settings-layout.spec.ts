@@ -190,6 +190,18 @@ test("the account dialog exposes every section and keyboard navigation never sub
     const nav = dialog.getByRole("navigation");
     const section = (name: string) => nav.getByRole("button", { name, exact: true });
     await expect(nav.getByRole("button")).toHaveCount(7);
+    for (const label of ["个人资料", "记忆", "模型", "应用连接", "Computer", "Skill 广场", "自动任务"]) {
+      const text = section(label).getByText(label, { exact: true });
+      await expect(text).toBeVisible();
+      if (mobile) {
+        const offset = await text.evaluate(node => {
+          const tab = node.closest("button")!.getBoundingClientRect();
+          const title = node.getBoundingClientRect();
+          return Math.abs((title.left - tab.left) - (tab.right - title.right));
+        });
+        expect(offset).toBeLessThan(3);
+      }
+    }
     await section("个人资料").press(mobile ? "ArrowRight" : "ArrowDown");
     await expect(section("记忆")).toBeFocused();
     await expect(section("个人资料")).toHaveAttribute("aria-current", "page");

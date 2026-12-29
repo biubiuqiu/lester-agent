@@ -21,12 +21,16 @@
   width: 100%;
   padding-inline: var(--lester-space-3);
   min-height: 38px;
-  gap: var(--lester-space-2-5);
   font-size: var(--lester-font-size-base);
   font-weight: var(--lester-font-weight-regular);
   color: var(--ink);
   border-radius: var(--lester-radius-control);
   text-align: start;
+}
+.settings-navigation .settings-nav-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lester-space-2-5);
 }
 .settings-navigation button .product-glyph {
   width: 18px;
@@ -81,7 +85,7 @@
     white-space: nowrap;
     outline-offset: -2px;
   }
-  :is(.settings-shell, .account-settings-frame) .settings-navigation button > :is(.product-glyph, :has(.product-glyph)) { display: none; }
+  :is(.settings-shell, .account-settings-frame) .settings-navigation button .settings-nav-item > .product-glyph { display: none; }
   .settings-shell .settings-sidebar-utilities :is(.guide-launcher, .back-button) { justify-content: center; }
   .settings-shell > .settings-main { padding: var(--lester-space-5) var(--lester-space-4) var(--lester-space-8); }
 }
