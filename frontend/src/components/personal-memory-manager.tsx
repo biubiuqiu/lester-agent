@@ -10,7 +10,7 @@ import { ContentButton } from "@/components/action-button";
 import { ProductGlyph } from "./product-glyph";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, Pause, Pencil, Play, Plus, Search, Trash2, Undo2, X } from "lucide-react";
+import { Check, Pause, Pencil, Play, Plus, Search, Trash2, Undo2, X } from "@/components/action-icons";
 import { api, ApiError, type Project, type UserProfile } from "@/lib/api";
 import { createPersonalMemory, editPersonalMemory, forgetPersonalMemory, readPersonalMemories, readPersonalMemory, readPersonalMemoryHistory, setPersonalMemoryAvailability, type PersonalMemory, type PersonalMemoryCollection, type PersonalMemoryHistory, type PersonalMemoryInput, type PersonalMemoryReceipt } from "@/lib/personal";
 import { randomId } from "@/lib/random-id";

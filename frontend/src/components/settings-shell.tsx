@@ -5,7 +5,7 @@ import { AssistantLauncherSlot } from "@/components/personal-assistant-dock";
 import { LanguageSelect, T, useT } from "@/components/i18n";
 
 import { type KeyboardEvent, type ReactNode, useEffect, useRef } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft } from "@/components/action-icons";
 import { ProductGlyph } from "./product-glyph";
 import { useRouter } from "next/navigation";
 import { Brand } from "./brand";

@@ -3,7 +3,7 @@
 import { usePopover } from "@astryxdesign/core/Popover";
 import { ActionButton, ContentButton } from "@/components/action-button";
 import { useEffect, useRef, type KeyboardEvent } from "react";
-import { Check, Plus, RotateCcw, X } from "lucide-react";
+import { Check, Plus, RotateCcw, X } from "@/components/action-icons";
 import { ProductGlyph } from "./product-glyph";
 import { ArtifactIcon } from "./workspace-icons";
 import { useT } from "./i18n";

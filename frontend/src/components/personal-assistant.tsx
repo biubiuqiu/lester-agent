@@ -11,7 +11,7 @@ import { ActionButton, ContentButton } from "@/components/action-button";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { ChatLayout, ChatComposer, ChatMessage, ChatMessageBubble, ChatMessageList, ChatSystemMessage } from "@astryxdesign/core/Chat";
 import Link from "next/link";
-import { ArrowUpRight, Brain, Undo2, SlidersHorizontal, Minus } from "lucide-react";
+import { ArrowUpRight, Brain, Undo2, SlidersHorizontal, Minus } from "@/components/action-icons";
 import { api, ApiError, type Deployment, type Project, type UserProfile } from "@/lib/api";
 import { readView, updateView, viewKey } from "@/lib/conversation-view-state";
 import { mergePersonalTurns, readPersonal, type PersonalInbox as InboxSnapshot, type PersonalState, type PersonalTask, type PersonalTurn } from "@/lib/personal";

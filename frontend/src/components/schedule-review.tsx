@@ -1,7 +1,7 @@
 "use client";
 
 import { Collapsible } from "@astryxdesign/core/Collapsible";
-import { CalendarClock } from "lucide-react";
+import { CalendarClock } from "@/components/action-icons";
 import Link from "next/link";
 import { useI18n } from "./i18n";
 

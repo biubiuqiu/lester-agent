@@ -4,7 +4,7 @@ import { ContentButton } from "@/components/action-button";
 import { useT } from "@/components/i18n";
 import { memo, useEffect, useState, type RefObject } from "react";
 import { chartPlugins, streamingChartPlugins } from "./openui-chart";
-import { Check, ChevronDown, CornerDownRight } from "lucide-react";
+import { Check, ChevronDown, CornerDownRight } from "@/components/action-icons";
 import { Markdown, type MarkdownComponents } from "@astryxdesign/core/Markdown";
 import { useOptionalFileWorkspace } from "./file-workspace";
 import { relativeFilePath } from "@/lib/file-inventory";

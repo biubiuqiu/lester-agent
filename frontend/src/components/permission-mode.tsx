@@ -1,7 +1,7 @@
 "use client";
 import { PendingSlot } from "./activity-mark";
 import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
-import { ShieldCheck, ShieldAlert, Check } from "lucide-react";
+import { ShieldCheck, ShieldAlert, Check } from "@/components/action-icons";
 import { useT } from "./i18n";
 export type PermissionModeValue = "standard" | "auto" | "full";
 const modes = ["standard", "auto", "full"] as const;

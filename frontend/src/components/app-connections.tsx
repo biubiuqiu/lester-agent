@@ -8,7 +8,7 @@ import { Dialog } from "@astryxdesign/core/Dialog";
 import { ActionButton, ContentButton } from "@/components/action-button";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { BookOpen, Check, ExternalLink, RefreshCw, X } from "lucide-react";
+import { BookOpen, Check, ExternalLink, RefreshCw, X } from "@/components/action-icons";
 import Link from "next/link";
 import { api, ApiError } from "@/lib/api";
 import { appAuthorizationURL, appProviders, parseAppConnections, type AppConnection, type AppProvider } from "@/lib/app-connections";

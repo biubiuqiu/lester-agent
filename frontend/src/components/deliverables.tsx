@@ -6,7 +6,7 @@ import { LoadingStatus } from "@/components/activity-mark";
 import { ActionButton, ContentButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 import { useMemo, useState, type ReactNode } from "react";
-import { ChevronRight, MessageSquare, RefreshCw } from "lucide-react";
+import { ChevronRight, MessageSquare, RefreshCw } from "@/components/action-icons";
 import { ProductGlyph } from "./product-glyph";
 import { ArtifactIcon } from "./workspace-icons";
 import { deliverableKind } from "@/lib/deliverables";

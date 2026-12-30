@@ -5,7 +5,7 @@ import { ActivityMark, LoadingStatus } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { X } from "@/components/action-icons";
 import { api, type Deployment, type Project, type UserProfile } from "@/lib/api";
 import { resumeViewState, viewStateEpoch } from "@/lib/conversation-view-state";
 import { useT } from "./i18n";

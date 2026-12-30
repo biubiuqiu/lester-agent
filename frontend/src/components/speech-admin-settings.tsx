@@ -10,7 +10,7 @@ import { FormTextInput } from "@/components/form-field";
 import { ActionButton } from "@/components/action-button";
 
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Mic, RefreshCw } from "lucide-react";
+import { Mic, RefreshCw } from "@/components/action-icons";
 import { ApiError, api } from "@/lib/api";
 import { useT } from "./i18n";
 import { serviceForSpeechConfig, speechService, speechServices, type SpeechProvider } from "@/lib/speech-providers";

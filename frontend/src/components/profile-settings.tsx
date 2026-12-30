@@ -9,7 +9,7 @@ import { T, useT } from "@/components/i18n";
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { authenticatedFetch } from "@/lib/auth-client";
-import { Check, ChevronDown, CircleCheck } from "lucide-react";
+import { Check, ChevronDown, CircleCheck } from "@/components/action-icons";
 import { AccountSecurity } from "@/components/account-security";
 import { avatarOptions, UserAvatar } from "@/components/user-avatar";
 import { API, api, upload, type AvatarKey, type AuthOptions, type UserProfile } from "@/lib/api";

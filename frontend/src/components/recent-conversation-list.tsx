@@ -3,7 +3,7 @@
 import { FormTextInput } from "@/components/form-field";
 import { ContentButton } from "@/components/action-button";
 import { useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { CornerDownLeft, Search } from "lucide-react";
+import { CornerDownLeft, Search } from "@/components/action-icons";
 import type { Conversation, Project } from "@/lib/api";
 import { useI18n, useT } from "./i18n";
 import { ConversationRunMark, type UnreadRunResult } from "./run-awareness";

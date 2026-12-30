@@ -41,7 +41,7 @@
 .workspace-shell .computer-panel-header { background: var(--lester-color-surface-subtle); }
 .workspace-shell .file-tab-strip { min-height: 46px; padding: 0 var(--lester-space-2); gap: var(--lester-space-1); background: var(--lester-color-surface-subtle); }
 .workspace-shell .file-tab-strip .open-file-tabs { padding: var(--lester-space-1) 0; gap: var(--lester-space-1); scrollbar-width: thin; }
-.workspace-shell .open-file-tabs > div { border: 1px solid transparent; border-radius: var(--lester-radius-control); padding: 0 3px; }
+.workspace-shell .open-file-tabs > div { border: 1px solid transparent; border-radius: var(--lester-radius-control); padding: 0 var(--lester-space-1); }
 .workspace-shell .open-file-tabs > div.active { background: var(--lester-color-surface); border-color: var(--lester-color-border); box-shadow: var(--lester-shadow-control); }
 .workspace-shell .open-file-tabs button[role=tab] { display: flex; align-items: center; gap: var(--lester-space-inline); min-width: 0; max-width: 200px; height: 32px; padding: 0 var(--lester-space-inline); font-weight: var(--lester-font-weight-regular); }
 .workspace-shell .open-file-tabs .file-tab-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -52,10 +52,10 @@
 .workspace-shell .open-file-tabs > div > button:last-of-type svg { width: 13px; height: 13px; }
 .workspace-shell .open-file-tabs > div > button:last-of-type:hover { background: var(--control-hover); }
 .workspace-shell .file-preview-header { min-height: 46px; background: var(--lester-color-surface); gap: var(--lester-space-2); }
-.workspace-shell .file-preview-tabs { background: var(--lester-color-surface-subtle); border-radius: var(--lester-radius-control); padding: 3px; height: 34px; gap: var(--lester-space-0-5); }
-.workspace-shell .file-preview-tabs button { height: 28px; padding: 0 9px; border-radius: 7px; }
+.workspace-shell .file-preview-tabs { background: var(--lester-color-surface-subtle); border-radius: var(--lester-radius-control); padding: var(--lester-space-1); height: 36px; gap: var(--lester-space-0-5); }
+.workspace-shell .file-preview-tabs button { height: 28px; padding: 0 var(--lester-space-2); border-radius: 7px; }
 .workspace-shell .file-preview-tabs button.active { background: var(--lester-color-surface); color: var(--lester-color-brand-text); box-shadow: var(--lester-shadow-control); }
-.workspace-shell .file-preview-actions { gap: 3px; }
+.workspace-shell .file-preview-actions { gap: var(--lester-space-1); }
 .workspace-shell .file-preview-actions :is(button,a):hover:not(:disabled) { background: var(--control-hover); }
 .permission-menu { padding: var(--lester-space-inline); border-color: var(--lester-color-border); box-shadow: var(--lester-shadow-panel); }
 .permission-menu button { gap: var(--lester-space-2-5); padding: var(--lester-space-3); border-radius: 10px; }
@@ -83,8 +83,16 @@
   .workspace-shell .compose-actions .send-button:not(:disabled):active { transform: none; }
 }
 
-.workspace-shell .permission-mode.full { color: #b74837; }
-.workspace-shell .conversation-sidebar svg.lucide { width: 16px; height: 16px; stroke-width: var(--lester-icon-stroke-width); }
-.workspace-shell .compose-actions .send-button:disabled { background: var(--lester-color-disabled); color: var(--lester-color-disabled-text); opacity: 1; cursor: default; }
+.workspace-shell .permission-mode.full { color: var(--lester-color-danger); }
+/* Respect the em-sized disclosure slots supplied by the navigation tree. */
+.conversation-sidebar svg.action-icon[width="1em"] { width: 1em; height: 1em; }
+:where(.workspace-shell .conversation-sidebar) svg.action-icon:not([width="1em"]),
+.sidebar-footer svg.product-glyph[data-glyph-appearance="navigation"] {
+  width: var(--lester-icon-size-sm);
+  height: var(--lester-icon-size-sm);
+  stroke-width: var(--lester-icon-stroke-width-small);
+}
+.workspace-shell .mobile-menu svg.action-icon { width: 18px; height: 18px; }
+.workspace-shell .compose-actions .send-button:disabled { background: var(--lester-color-disabled); color: var(--lester-color-disabled-text); cursor: not-allowed; }
 
 .workspace-shell .composer-queue { padding-bottom: 16px; }

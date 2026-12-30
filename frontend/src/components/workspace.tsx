@@ -22,7 +22,7 @@ import { CSSProperties, FormEvent, ReactNode, useCallback, useEffect, useRef, us
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoadingStatus } from "./activity-mark";
-import { ArrowLeft, Check, GripVertical, Maximize2, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, PanelRightOpen, Plus, SquarePen, X } from "lucide-react";
+import { ArrowLeft, Check, GripVertical, Maximize2, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, PanelRightOpen, Plus, SquarePen, X } from "@/components/action-icons";
 import { readView, updateView, viewKey, resumeViewState } from "@/lib/conversation-view-state";
 import { ConversationTitles } from "@/lib/conversation-titles";
 import { mergeRunEvents } from "@/lib/timeline-order";

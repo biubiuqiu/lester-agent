@@ -3,12 +3,12 @@
 import { ContentButton } from "@/components/action-button";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown } from "@/components/action-icons";
 import { loadMessages, localeCookie, localeNames, locales, translator, type Locale, type Messages } from "@/lib/i18n";
 import { loadAstryxMessages } from "@/lib/i18n/astryx";
 import { DropdownMenu, DropdownMenuRadioGroup, DropdownMenuRadioItem } from "@astryxdesign/core/DropdownMenu";
 import { Theme } from "@astryxdesign/core/theme";
-import { neutralTheme } from "@astryxdesign/theme-neutral/built";
+import { lesterTheme } from "./action-icons/theme";
 import { InternationalizationProvider } from "@astryxdesign/core/i18n";
 import { LanguageFlag } from "./language-flag";
 
@@ -49,7 +49,7 @@ export function I18nProvider({ locale: initialLocale, messages: initialMessages,
   const value = useMemo(() => ({ locale: language.locale, t, changeLanguage, pending, error }), [language.locale, t, changeLanguage, pending, error]);
   return <I18nContext.Provider value={value}>
     <InternationalizationProvider locale={language.locale} overrides={chatLabels} messages={{ [language.locale]: language.astryx }}>
-      <Theme theme={neutralTheme} mode="light">{children}</Theme>
+      <Theme theme={lesterTheme} mode="light">{children}</Theme>
     </InternationalizationProvider>
   </I18nContext.Provider>;
 }

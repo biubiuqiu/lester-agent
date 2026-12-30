@@ -18,7 +18,7 @@ import { ActionButton, ContentButton } from "@/components/action-button";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Copy, MoreHorizontal, Plus, RefreshCw, X } from "lucide-react";
+import { Copy, MoreHorizontal, Plus, RefreshCw, X } from "@/components/action-icons";
 import { api, API, ApiError, type Agent, type Deployment, type Project } from "@/lib/api";
 import { automations, type Automation, type AutomationConfig, type AutomationDelivery } from "@/lib/automation";
 import { useI18n, useT } from "./i18n";

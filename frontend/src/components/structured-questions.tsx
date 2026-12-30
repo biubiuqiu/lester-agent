@@ -6,7 +6,7 @@ import { Badge } from "@astryxdesign/core/Badge";
 import { FormTextArea } from "@/components/form-field";
 import { ContentButton } from "@/components/action-button";
 import { useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from "@/components/action-icons";
 import { validQuestionAnswer, type QuestionAnswer, type UserQuestion } from "@/lib/user-question";
 import { useT } from "./i18n";
 

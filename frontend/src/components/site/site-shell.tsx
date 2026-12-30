@@ -5,7 +5,7 @@ import { T, useT } from "@/components/i18n";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { Button } from "@astryxdesign/core/Button";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@/components/action-icons";
 import { Brand } from "@/components/brand";
 import { issuesURL, repositoryURL } from "@/lib/site";
 

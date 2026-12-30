@@ -39,7 +39,8 @@ test("the public workbench renders and responds without API, font or asset reque
   await expect(page).toHaveTitle("Lester · Design system");
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator(".logo-primary svg")).toBeVisible();
-  await expect(page.locator(".glyph-tile")).toHaveCount(36);
+  await expect(page.locator(".glyph-tile:has(.product-glyph)")).toHaveCount(28);
+  await expect(page.locator(".glyph-tile:has(.action-icon)")).toHaveCount(86);
   await expect(page.locator(".shadow-specimens figure")).toHaveCount(3);
   await page.locator("#motion-preview").click();
   await expect(page.locator("#motion-preview")).toHaveAttribute("aria-pressed", "true");
@@ -103,6 +104,19 @@ test("colored entity art keeps filled silhouettes, local gradients and compact g
   expect(new Set(ids).size).toBe(ids.length);
   for (const size of [16, 20, 24, 32]) {
     await page.locator(`input[name="icon-size"][value="${size}"]`).check();
+    const actions = page.locator(`.glyph-tile .action-icon[data-size="${size}"]`);
+    const results = await actions.evaluateAll(nodes => nodes.map(node => {
+      const svg = node as SVGSVGElement;
+      const { x, y, width, height } = svg.getBBox();
+      const box = svg.getBoundingClientRect();
+      return { name: svg.dataset.actionIcon, hidden: svg.getAttribute("aria-hidden"),
+        inside: x >= 0 && y >= 0 && x + width <= 24 && y + height <= 24,
+        drawn: width > 0 || height > 0, width: box.width, height: box.height };
+    }));
+    expect(new Set(results.map(icon => icon.name)).size).toBe(86);
+    for (const { name, ...result } of results) {
+      expect(result, name).toEqual({ hidden: "true", inside: true, drawn: true, width: size, height: size });
+    }
     const art = await page.locator(`.glyph-tile .product-glyph[data-size="${size}"]`).evaluateAll(nodes => nodes.map(node => {
       const svg = node as SVGSVGElement, ownIds = new Set(Array.from(svg.querySelectorAll("[id]"), item => item.id));
       const shapes = Array.from(svg.querySelectorAll<SVGGraphicsElement>("path,rect,circle,ellipse,polygon,polyline,line")).filter(shape => !shape.closest("defs"));

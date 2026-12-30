@@ -57,9 +57,9 @@ test("a live tool expands inline and keeps streaming output private without losi
  await expect(waiting).toHaveCount(0);
  await expect(page.locator(".next-task-queue")).toHaveText("排队");
  await expect(page.locator(".next-task-queue")).toHaveAttribute("aria-keyshortcuts", "Enter");
- await expect(page.locator(".current-task-supplement .lucide-corner-down-left")).toHaveCount(0);
+ await expect(page.locator(".current-task-supplement [data-action-icon=corner-down-left]")).toHaveCount(0);
  if (info.project.name === "desktop") {
-   await expect(page.locator(".next-task-queue .lucide-corner-down-left")).toBeVisible();
+   await expect(page.locator(".next-task-queue [data-action-icon=corner-down-left]")).toBeVisible();
    expect((await stopAction.boundingBox())!.x).toBeCloseTo(stopPosition!.x, 0);
  } else {
    await expect(page.locator(".current-task-short")).toBeVisible();

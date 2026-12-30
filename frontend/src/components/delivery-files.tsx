@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight } from "@/components/action-icons";
 import type { Deliverable } from "@/lib/api";
 import { PendingSlot } from "@/components/activity-mark";
 import { ContentButton } from "./action-button";

@@ -4,7 +4,7 @@ import { FormTextArea } from "@/components/form-field";
 import { ActivityMark } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useId, useState, type ReactNode, type RefObject } from "react";
-import { Check, Copy, Mic, Square, X } from "lucide-react";
+import { Check, Copy, Mic, Square, X } from "@/components/action-icons";
 import { useT } from "./i18n";
 import { useSpeech } from "./speech-provider";
 

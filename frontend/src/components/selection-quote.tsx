@@ -3,7 +3,7 @@
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { MessageSquareQuote } from "lucide-react";
+import { MessageSquareQuote } from "@/components/action-icons";
 import { useOptionalFileWorkspace } from "./file-workspace";
 import { useT } from "./i18n";
 

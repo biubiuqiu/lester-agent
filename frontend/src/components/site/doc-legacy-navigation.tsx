@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight } from "@/components/action-icons";
 import { useT } from "@/components/i18n";
 import { legacyUsageLinks } from "@/lib/site-doc-navigation";
 

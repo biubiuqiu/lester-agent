@@ -7,7 +7,7 @@ import { ActionButton } from "@/components/action-button";
 import { T, useT } from "@/components/i18n";
 
 import { type FormEvent, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { LockKeyhole } from "lucide-react";
+import { LockKeyhole } from "@/components/action-icons";
 import { api, AuthIdentity, AuthOptions, UserProfile } from "@/lib/api";
 import { nativeShellSnapshot, nativeShellServerSnapshot, subscribeNativeShell } from "@/lib/native-shell";
 import { oauthErrors } from "@/lib/auth-ui";

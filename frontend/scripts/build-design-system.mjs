@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import { createRequire } from "node:module";
 import ts from "typescript";
 import { createElement } from "react";
-import { Plus, Send, Square, AtSign, Paperclip, PanelRight, Ellipsis, Search } from "lucide-react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readTokens, tokenCSS } from "./design-token-core.mjs";
 
@@ -79,8 +78,43 @@ function renderGlyph(kind, size) {
   return svg.replace("<svg ", `<svg data-size="${size}" `);
 }
 const categories = glyphs.map(([kind, name, usage]) => `<button type="button" class="glyph-tile" data-kind="${kind}" data-name="${escape(name)}" disabled aria-label="复制 ${escape(name)} SVG"><span class="glyph-stage">${[16, 20, 24, 32].map(size => renderGlyph(kind, size)).join("")}</span><strong>${escape(name)}</strong><small>${escape(usage)}</small></button>`).join("\n");
-const actions = [["add", "Add · 添加", Plus], ["send", "Send · 发送", Send], ["stop", "Stop · 停止", Square], ["mention", "Mention · 引用", AtSign], ["attach", "Attach · 附件", Paperclip], ["workspace", "Workspace · 工作区", PanelRight], ["more", "More · 更多", Ellipsis], ["search", "Search · 搜索", Search]];
-const actionGallery = actions.map(([kind, name, Icon]) => `<button type="button" class="glyph-tile" data-kind="action-${kind}" data-name="${escape(name)}" disabled aria-label="复制 ${escape(name)} SVG"><span class="glyph-stage">${[16,20,24,32].map(size => renderToStaticMarkup(createElement(Icon, { size, "data-size": size, "aria-hidden": true, focusable: false, style: { strokeWidth: size <= 20 ? "var(--lester-icon-stroke-width-small)" : "var(--lester-icon-stroke-width)" } }))).join("")}</span><strong>${escape(name)}</strong><small>Action · Lucide / 保持单色</small></button>`).join("\n");
+const actionIcons = loadTSX("src/components/action-icons/index.ts");
+const actionNames = {
+  SquarePen: "新任务", Search: "搜索", Plus: "添加", Minus: "收起",
+  X: "关闭", Check: "确认", MoreHorizontal: "更多", Menu: "菜单",
+  ArrowUp: "发送", Square: "停止", Mic: "麦克风", AtSign: "引用",
+  Paperclip: "附件", CornerDownLeft: "回车", CornerDownRight: "继续", ShieldAlert: "完全访问",
+  ShieldCheck: "权限", MessageSquareQuote: "引用消息", Pin: "置顶", PinOff: "取消置顶",
+  MessageSquare: "会话", Copy: "复制", CheckCheck: "复制完成", Pencil: "编辑",
+  Undo2: "撤销", Trash2: "删除", PanelLeftOpen: "展开会话栏", PanelLeftClose: "收起会话栏",
+  PanelRightOpen: "展开工作区", PanelRightClose: "收起工作区", PanelRight: "工作区", GripVertical: "调整宽度",
+  Maximize2: "放大", Minimize2: "缩小", Columns: "分栏", Layers: "图层",
+  ChevronUp: "向上展开", ChevronDown: "向下展开", ChevronLeft: "上一项", ChevronRight: "下一项",
+  ChevronsLeft: "向前跳转", ChevronsRight: "向后跳转", ArrowLeft: "返回", ArrowRight: "继续",
+  ArrowDown: "向下", ArrowUpRight: "前往", ArrowUpDown: "排序", ArrowLeftRight: "切换",
+  ExternalLink: "外部链接", Upload: "上传", Download: "下载", RefreshCw: "刷新",
+  RotateCw: "顺时针旋转", RotateCcw: "重试", FolderOpen: "打开文件夹", FilePlus2: "添加文件",
+  ListPlus: "添加到队列", Inbox: "收件箱", BookOpen: "阅读", Code2: "源码",
+  Eye: "显示", EyeOff: "隐藏", Keyboard: "键盘", Eraser: "清空",
+  Wrench: "工具", Cpu: "处理器", Lightbulb: "建议", Brain: "记忆",
+  SlidersHorizontal: "调节", Filter: "筛选", Settings: "设置", Users: "用户",
+  Mail: "邮箱", LockKeyhole: "密码", LogOut: "退出", HelpCircle: "帮助",
+  Calendar: "日历", CalendarClock: "定时", Clock: "时间", Activity: "运行状态",
+  Play: "恢复", Pause: "暂停", Info: "提示", AlertTriangle: "警告",
+  CircleCheck: "成功", CircleX: "失败",
+};
+assert.deepEqual(Object.keys(actionNames).sort(), Object.keys(actionIcons).sort(), "Missing action icon or gallery label");
+const actions = Object.entries(actionNames);
+const actionGallery = actions.map(([key, label]) => {
+  const name = `${key.replace(/([a-z])([A-Z])/g, "$1 $2")} · ${label}`;
+  const kind = key.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+  const drawings = [16, 20, 24, 32].map(size => {
+    const svg = renderToStaticMarkup(createElement(actionIcons[key], { size, "data-size": size }));
+    assert.ok(svg.includes(`data-action-icon="${kind}"`) && svg.includes('aria-hidden="true"'), `Invalid action icon: ${key}`);
+    return svg;
+  });
+  return `<button type="button" class="glyph-tile" data-kind="action-${kind}" data-name="${name}" disabled aria-label="复制 ${name} SVG"><span class="glyph-stage">${drawings.join("")}</span><strong>${name}</strong><small>操作与状态</small></button>`;
+}).join("\n");
 const gallery = categories + "\n" + actionGallery;
 const mark = (size, prefix, colors) => renderToStaticMarkup(createElement(BrandMarkArt, { size, prefix, colors }));
 const logos = `<div class="logo-samples"><figure class="logo-primary">${mark(88, "reference-primary")}<figcaption>Lester<small>Make it happen.</small></figcaption></figure><div class="logo-size-row">${[16, 24, 32, 48].map(size => `<figure>${mark(size, `reference-${size}`)}<figcaption>${size}px</figcaption></figure>`).join("")}<figure><span style="display:inline-flex;padding:8px;border-radius:var(--lester-radius-control);background:var(--lester-color-text)">${mark(32, "reference-dark")}</span><figcaption>Dark surface</figcaption></figure></div></div>`;

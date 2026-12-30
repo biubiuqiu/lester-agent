@@ -3,7 +3,7 @@ import { Card } from "@astryxdesign/core/Card";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ChevronRight, ShieldCheck } from "lucide-react";
+import { ChevronRight, ShieldCheck } from "@/components/action-icons";
 import { api, ApiError } from "@/lib/api";
 import { useT } from "./i18n";
 import { ConversationRecord } from "./conversation-presentation";

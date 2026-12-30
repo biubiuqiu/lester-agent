@@ -23,7 +23,7 @@ import {
   Plus,
   RefreshCw,
   X,
-} from "lucide-react";
+} from "@/components/action-icons";
 import { api, type Artifact, type Conversation, type Project } from "@/lib/api";
 
 type PublishChoice = {

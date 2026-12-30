@@ -5,7 +5,7 @@ import { LoadingStatus } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, ChevronDown, Inbox } from "lucide-react";
+import { ArrowUpRight, ChevronDown, Inbox } from "@/components/action-icons";
 import { readPersonalInbox, type PersonalInbox as InboxSnapshot } from "@/lib/personal";
 import { useI18n } from "./i18n";
 

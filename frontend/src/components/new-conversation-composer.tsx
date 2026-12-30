@@ -12,7 +12,7 @@ import { DropdownMenu } from "@astryxdesign/core/DropdownMenu";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { renderModelOption } from "./form-field";
 import { Selector } from "@astryxdesign/core/Selector";
-import { ArrowRight, Check, Lightbulb } from "lucide-react";
+import { ArrowRight, Check, Lightbulb } from "@/components/action-icons";
 import Link from "next/link";
 import { api, type Agent, type Conversation, type Deployment, type UserProfile } from "@/lib/api";
 import { appendAttachments } from "@/lib/attachments";

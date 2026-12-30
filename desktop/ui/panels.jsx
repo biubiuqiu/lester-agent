@@ -1,5 +1,6 @@
 import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
+import { icon } from './icon.jsx';
 import { DesktopTheme } from './theme.jsx';
 import { useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -20,13 +21,12 @@ export function clearWorkspacePanel() {
   const root = roots.get('workspace-body');
   if (root) { root.unmount(); roots.delete('workspace-body'); }
 }
-const glyph = name => <svg className="ui-icon" aria-hidden="true"><use href={'#icon-' + name} /></svg>;
 const image = (name, size) => <img src={'assets/' + name + '.svg'} alt="" width={size} height={size} />;
 
 export function renderNotice(message, error, close, t) {
   render('global-notice', message && <Banner status={error ? 'error' : 'warning'}
     role={error ? 'alert' : 'status'} title={message}
-    endContent={<Button size="sm" variant="ghost" isIconOnly label={t('close')} icon={glyph('close')} onClick={close} />} />);
+    endContent={<Button size="sm" variant="ghost" isIconOnly label={t('close')} icon={icon('close')} onClick={close} />} />);
 }
 export function renderSettingsError(message) {
   render('settings-error', message && <Banner title={message} status="error" role="alert" />);
@@ -110,7 +110,7 @@ export function renderDirectory({ directory, expanded, more, source, projectId, 
     return <Button key={item._source + ':' + item.id} variant="ghost" className={'conversation-row' + (selected ? ' selected' : '')}
       label={title} data-sidebar-key={'task:' + item._source + ':' + item.id} aria-current={selected ? 'page' : 'false'} aria-describedby={hasMeta ? metaId : undefined}
       title={title + '\n' + (item.project_name || '') + ' · ' + targetLabel(item) + (item.online === false ? ' · ' + t('offline') + ' · ' + t('lastState') + ' ' + date(item.updated_at) : '')}
-      onClick={() => open(item)}>{glyph('chat')}<span className="row-text"><span className="row-title">{title}</span>
+      onClick={() => open(item)}>{icon('chat')}<span className="row-text"><span className="row-title">{title}</span>
         {hasMeta && <span className="row-meta" id={metaId}>
           {hasState && <span className={'status-dot ' + item.status} aria-label={t(item.status)} title={t(item.status)} />}
           {!nested && <><span className="project-name">{item.project_name || t('project')}</span><span className="badge">{targetLabel(item)}</span></>}
@@ -140,7 +140,7 @@ export function renderDirectory({ directory, expanded, more, source, projectId, 
           {rows.length > 0 && <div className="project-conversations">{rows.map(item => row(item, true))}
             {rows.length < conversations.length && <Button className="show-more" variant="ghost" label={t('showMore')} onClick={() => showMore(key)} />}</div>}
         </Collapsible>
-        {project._source === 'local' && <Button className="icon-button project-add" variant="ghost" size="sm" isIconOnly icon={glyph('plus')}
+        {project._source === 'local' && <Button className="icon-button project-add" variant="ghost" size="sm" isIconOnly icon={icon('plus')}
           label={t('newTask') + ' · ' + project.name} data-sidebar-key={'new:' + key} onClick={() => newTask(project)} />}
       </div>;
     })}

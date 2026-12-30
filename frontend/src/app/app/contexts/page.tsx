@@ -11,7 +11,7 @@ import { GuideLauncher } from "@/components/user-guide";
 
 import { FormEvent, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowLeft, Plus } from "lucide-react";
+import { ArrowLeft, Plus } from "@/components/action-icons";
 import { ProductGlyph } from "@/components/product-glyph";
 import { api, type ContextEntry } from "@/lib/api";
 

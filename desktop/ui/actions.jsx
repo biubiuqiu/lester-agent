@@ -12,7 +12,7 @@ import { TextArea } from '@astryxdesign/core/TextArea';
 import { CheckboxInput } from '@astryxdesign/core/CheckboxInput';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { Tab, TabList } from '@astryxdesign/core/TabList';
-import { PlusIcon, GearSixIcon, MonitorIcon, CloudIcon, MagnifyingGlassIcon, XIcon, ArrowClockwiseIcon, CpuIcon } from '@phosphor-icons/react';
+import { icon } from './icon.jsx';
 import { Button } from '@astryxdesign/core/Button';
 import { DesktopTheme } from './theme.jsx';
 import '@astryxdesign/core/reset.css';
@@ -22,11 +22,6 @@ import '@astryxdesign/theme-neutral/theme.css';
 const host = id => document.getElementById(id);
 const root = createRoot(host('desktop-actions'));
 const workspaceTabsRoot = createRoot(host('workspace-tabs'));
-const icons = { plus: PlusIcon, settings: GearSixIcon, computer: MonitorIcon, model: CpuIcon, cloud: CloudIcon, close: XIcon, refresh: ArrowClockwiseIcon };
-const icon = name => {
-  const Glyph = icons[name];
-  return <Glyph size={16} aria-hidden="true" />;
-};
 
 export function renderWorkspaceTabs(value, onChange, t) {
   flushSync(() => workspaceTabsRoot.render(<DesktopTheme t={t}>
@@ -58,7 +53,7 @@ export function renderLocalComposer(props, t) {
         options={['standard', 'auto', 'full'].map(value => ({ value, label: t(value) }))} />
         <Selector label={t('model')} isLabelHidden size="sm" variant="ghost" value={model} isDisabled={locked} options={models} onChange={onModel} /></>}
       sendButton={<ChatSendButton id={running ? 'stop' : 'send'} type={running ? 'button' : 'submit'} label={t(running ? 'stop' : 'send')}
-        isStopShown={running} isDisabled={!canSend} disabled={running ? !canStop : !canSend} onSend={() => {}} onStop={onStop} />} />
+        sendIcon={icon('arrow')} isStopShown={running} isDisabled={!canSend} disabled={running ? !canStop : !canSend} onSend={() => {}} onStop={onStop} />} />
   , t);
 }
 
@@ -120,7 +115,7 @@ function DesktopSearch({ t }) {
   const [value, setValue] = useState('');
   useImperativeHandle(searchControl, () => () => setValue(''), []);
   return <TextInput id="search" label={t('search')} isLabelHidden type="search" placeholder={t('search')}
-    startIcon={<MagnifyingGlassIcon size={16} aria-hidden="true" />} value={value} onChange={setValue} />;
+    startIcon={icon('search')} value={value} onChange={setValue} />;
 }
 
 // The renderer owns the native forms, dialogs and runner events. Portals keep
@@ -133,11 +128,11 @@ export function renderActions(t, language) {
   }
   const at = (id, children) => createPortal(children, host(id), id);
   flushSync(() => root.render(<DesktopTheme t={t}>
-    {at('new-task-action', <Button id="new-task" className="new-task" variant="primary" label={t('newTask')} icon={icon('plus')}
+    {at('new-task-action', <Button id="new-task" className="new-task" variant="primary" label={t('newTask')} icon={icon('new-task')}
       endContent={<span id="new-task-shortcut" className="shortcut" aria-hidden="true" />} />)}
     {at('settings-action', <Button id="settings-button" className="settings-button" variant="ghost" label={t('settings')} icon={icon('settings')}
       endContent={<span id="settings-shortcut" className="shortcut" aria-hidden="true" />} />)}
-    {at('choose-project-action', <Button id="choose-project" data-title="openFolder" className="icon-button" variant="ghost" size="sm" isIconOnly label={t('openFolder')} icon={icon('plus')} />)}
+    {at('choose-project-action', <Button id="choose-project" data-title="openFolder" className="icon-button" variant="ghost" size="sm" isIconOnly label={t('openFolder')} icon={icon('folder')} />)}
     {at('refresh-action', <Button id="refresh" data-title="refresh" className="icon-button" variant="ghost" size="sm" isIconOnly label={t('refresh')} icon={icon('refresh')} />)}
     {at('workspace-action', <Button id="workspace-toggle" className="quiet-button workspace-toggle" variant="ghost" aria-controls="workspace" aria-expanded="false" icon={icon('computer')} label={t('workspace')} />)}
     {['workspace', 'settings'].map(section => at('close-' + section + '-action',

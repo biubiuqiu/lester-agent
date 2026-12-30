@@ -12,7 +12,7 @@ import { T, useT } from "@/components/i18n";
 
 
 import { useRef, useState, type ReactNode } from "react";
-import { BookOpen, ChevronDown, ChevronUp, FolderOpen, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, SquarePen } from "lucide-react";
+import { BookOpen, ChevronDown, ChevronUp, FolderOpen, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, SquarePen } from "@/components/action-icons";
 import { ProjectRulesEditor } from "./project-rules";
 import { api, type Conversation, type Project } from "@/lib/api";
 import { ConversationRunMark, type UnreadRunResult } from "./run-awareness";

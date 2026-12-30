@@ -3,7 +3,7 @@ import { DropdownMenu, DropdownMenuCheckboxItem } from "@astryxdesign/core/Dropd
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, Layers, X } from "lucide-react";
+import { BookOpen, Layers, X } from "@/components/action-icons";
 import type { ContextReference, Message } from "@/lib/api";
 import { readView, updateView } from "@/lib/conversation-view-state";
 import { recapAwayMs, recapChanged, recapExcerpt, shouldOfferRecap } from "@/lib/session-recap";

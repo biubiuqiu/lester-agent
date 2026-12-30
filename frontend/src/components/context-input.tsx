@@ -6,7 +6,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode, type R
 import { ChatComposer, ChatComposerDrawer } from "@astryxdesign/core/Chat";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import Link from "next/link";
-import { ArrowLeft, ChevronRight, Plus, X } from "lucide-react";
+import { ArrowLeft, ChevronRight, Plus, X } from "@/components/action-icons";
 import { ProductGlyph } from "./product-glyph";
 import { useT } from "./i18n";
 import { usePopover } from "@astryxdesign/core/Popover";

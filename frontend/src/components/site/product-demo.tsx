@@ -7,7 +7,7 @@ import { T, useT } from "@/components/i18n";
 
 import { useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Eye, Pencil } from "lucide-react";
+import { ArrowRight, Eye, Pencil } from "@/components/action-icons";
 import { Brand, BrandMark } from "@/components/brand";
 import { ProductGlyph } from "../product-glyph";
 

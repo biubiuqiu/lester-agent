@@ -10,7 +10,7 @@ import { T, useT } from "@/components/i18n";
 
 
 import { FormEvent, useRef, useState } from "react";
-import { X } from "lucide-react";
+import { X } from "@/components/action-icons";
 import { api, type Deployment } from "@/lib/api";
 import type { Connection } from "./model-settings";
 

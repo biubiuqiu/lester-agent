@@ -11,7 +11,7 @@ import { FormEvent, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Eye, EyeOff, Mail } from "lucide-react";
+import { ArrowLeft, Eye, EyeOff, Mail } from "@/components/action-icons";
 import { Brand } from "@/components/brand";
 import { AuthProviderIcon } from "@/components/auth-provider-icon";
 import { oauthErrors } from "@/lib/auth-ui";
@@ -146,7 +146,7 @@ export default function Login() {
               type={showPassword ? "text" : "password"} value={password} onChange={value => { setPassword(value); if (error === "两次输入的密码不一致") setError(""); }}
               minLength={mode === "login" ? undefined : 10} maxLength={1024} isDisabled={disabled}
               autoComplete={mode === "login" ? "current-password" : "new-password"} aria-describedby={mode !== "login" ? "password-help" : undefined} />
-            <ActionButton label={t(showPassword ? "隐藏密码" : "显示密码")} icon={showPassword ? <EyeOff /> : <Eye />}
+            <ActionButton label={t(showPassword ? "隐藏密码" : "显示密码")} icon={showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               type="button" isIconOnly variant="ghost" aria-pressed={showPassword} isDisabled={disabled} onClick={() => setShowPassword(value => !value)} />
             {mode === "login" && options?.password_reset_enabled && <ActionButton label={t("忘记密码？")} variant="ghost" type="button" className="auth-forgot" isDisabled={disabled} onClick={() => changeMode("forgot")} />}
           </div>

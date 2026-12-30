@@ -7,7 +7,7 @@ import { T, useT } from "@/components/i18n";
 
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import { Download, X } from "lucide-react";
+import { Download, X } from "@/components/action-icons";
 import { FileGlyph } from "./file-glyph";
 import { ProductGlyph } from "./product-glyph";
 import { api, type Deliverable, type FileEntry, readConversationFileBytes } from "@/lib/api";

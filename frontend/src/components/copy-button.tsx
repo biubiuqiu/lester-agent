@@ -3,7 +3,7 @@
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useRef, useState } from "react";
 import { PendingSlot } from "./activity-mark";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy } from "@/components/action-icons";
 import { useT } from "./i18n";
 
 export function CopyButton({ text, label, html, compact = false }: { text: string; label: string; html?: () => string; compact?: boolean }) {

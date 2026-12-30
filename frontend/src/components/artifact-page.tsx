@@ -3,7 +3,7 @@ import { ContentButton } from "@/components/action-button";
 import { AssistantLauncherSlot } from "@/components/personal-assistant-dock";
 import { T, useT } from "@/components/i18n";
 import { LoadingStatus } from "@/components/activity-mark";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "@/components/action-icons";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { api, type Conversation, type Project } from "@/lib/api";

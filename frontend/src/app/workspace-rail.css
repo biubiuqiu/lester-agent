@@ -169,8 +169,8 @@
   max-width: 100%;
   justify-self: start;
 }
-.rail-project-tree :is(.rail-history-toggle, .rail-start-conversation) svg.lucide,
-.rail-project-tree svg.lucide-pin {
+.rail-project-tree :is(.rail-history-toggle, .rail-start-conversation) svg.action-icon,
+.rail-project-tree svg[data-action-icon="pin"] {
   width: 12px;
   height: 12px;
   color: var(--muted);

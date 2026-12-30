@@ -16,7 +16,7 @@ import { T, useT } from "@/components/i18n";
 
 import { FormEvent, Fragment, type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, Plus, ShieldCheck } from "lucide-react";
+import { ArrowRight, Plus, ShieldCheck } from "@/components/action-icons";
 import { ProductGlyph } from "@/components/product-glyph";
 import { ModelEditor } from "@/components/model-editor";
 import { canVerifyModel, ModelDeploymentControls } from "@/components/model-deployment-controls";

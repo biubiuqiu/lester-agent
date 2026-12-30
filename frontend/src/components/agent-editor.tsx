@@ -15,7 +15,7 @@ import { T, useI18n } from "@/components/i18n";
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, FilePlus2, Trash2, X } from "lucide-react";
+import { ArrowLeft, FilePlus2, Trash2, X } from "@/components/action-icons";
 import { API, api, upload, type Agent, type AgentFile, type Skill } from "@/lib/api";
 import { ProductGlyph } from "./product-glyph";
 

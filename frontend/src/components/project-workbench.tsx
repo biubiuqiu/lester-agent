@@ -9,7 +9,7 @@ import { ActionButton, ContentButton } from "@/components/action-button";
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, Plus, RefreshCw, Search, SlidersHorizontal } from "lucide-react";
+import { ArrowUpRight, Plus, RefreshCw, Search, SlidersHorizontal } from "@/components/action-icons";
 import type { Conversation, Project, UserProfile } from "@/lib/api";
 import { updateView, viewKey } from "@/lib/conversation-view-state";
 import { listDirectory, relativeFilePath } from "@/lib/file-inventory";

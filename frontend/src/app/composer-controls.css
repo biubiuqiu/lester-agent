@@ -139,7 +139,7 @@
 .session-chat .astryx-chat-composer .next-task-queue:not(:disabled):hover { background: var(--lester-color-brand-hover); }
 @container task-input (max-width: 590px) {
   .session-chat .current-task-supplement .current-task-label,
-  .session-chat .next-task-queue .lucide-corner-down-left { display: none; }
+  .session-chat .next-task-queue [data-action-icon="corner-down-left"] { display: none; }
   .session-chat .current-task-supplement .current-task-short { display: inline; }
   .session-chat .astryx-chat-composer :is(.current-task-supplement, .next-task-queue) {
     padding-inline: var(--lester-space-2);

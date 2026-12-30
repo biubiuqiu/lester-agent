@@ -3,7 +3,7 @@
 import { Button } from "@astryxdesign/core/Button";
 import { usePopover } from "@astryxdesign/core/Popover";
 import type { ReactNode } from "react";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal } from "@/components/action-icons";
 import { useT } from "./i18n";
 import { ConversationToolsSlot } from "./conversation-presentation";
 

@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { T, useT } from "@/components/i18n";
 import { ProductGlyph, type ProductGlyphKind } from "./product-glyph";
-import { ChevronRight, CircleX, Square } from "lucide-react";
+import { ChevronRight, CircleX, Square } from "@/components/action-icons";
 import { Badge } from "@astryxdesign/core/Badge";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import { Collapsible } from "@astryxdesign/core/Collapsible";

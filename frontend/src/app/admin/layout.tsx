@@ -6,7 +6,8 @@ import { T, useT } from "@/components/i18n";
 import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Cpu, Mic, ShieldCheck, Users } from "lucide-react";
+import { ProductGlyph } from "@/components/product-glyph";
+import { ArrowLeft, Mic, ShieldCheck, Users } from "@/components/action-icons";
 import { Brand } from "@/components/brand";
 import { api, type UserProfile } from "@/lib/api";
 
@@ -33,7 +34,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
       <Brand /><div className="admin-label"><ShieldCheck size={15} /><T>{"管理后台"}</T></div>
       <nav aria-label={t("后台导航")}>
         <Link href="/admin/users" className={path === "/admin/users" ? "active" : ""} aria-current={path === "/admin/users" ? "page" : undefined}><Users /><T>{"人员管理"}</T></Link>
-        <Link href="/admin/models" className={path === "/admin/models" ? "active" : ""} aria-current={path === "/admin/models" ? "page" : undefined}><Cpu /><T>{"共享模型"}</T></Link>
+        <Link href="/admin/models" className={path === "/admin/models" ? "active" : ""} aria-current={path === "/admin/models" ? "page" : undefined}><ProductGlyph kind="model" appearance="navigation" size={18} /><T>{"共享模型"}</T></Link>
         <Link href="/admin/speech" className={path === "/admin/speech" ? "active" : ""} aria-current={path === "/admin/speech" ? "page" : undefined}><Mic /><T>{"语音输入"}</T></Link>
       </nav>
       <Link className="back-button" href="/app"><ArrowLeft size={16} /><T>{"返回工作区"}</T></Link>

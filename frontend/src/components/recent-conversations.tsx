@@ -7,7 +7,7 @@ import { ContentButton } from "@/components/action-button";
 import { Activity as RecentListActivity, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { Activity, ArrowLeft, ArrowUpRight, ChevronRight, RefreshCw, X } from "lucide-react";
+import { Activity, ArrowLeft, ArrowUpRight, ChevronRight, RefreshCw, X } from "@/components/action-icons";
 import { api, type Conversation, type Project } from "@/lib/api";
 import { useI18n, useT } from "./i18n";
 import { RecentConversationList } from "./recent-conversation-list";

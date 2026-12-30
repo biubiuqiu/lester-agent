@@ -9,7 +9,7 @@ import { T, useT } from "@/components/i18n";
 
 
 import { useEffect, useRef, useState, type PointerEvent } from "react";
-import { RotateCw, Undo2, X } from "lucide-react";
+import { RotateCw, Undo2, X } from "@/components/action-icons";
 import { cropGeometry, cropSize, drawAvatarCrop, initialCrop, type Crop } from "@/lib/avatar-crop";
 
 export function AvatarCropper({ file, onCancel, onSave }: { file: File; onCancel: () => void; onSave: (file: File) => Promise<void> }) {

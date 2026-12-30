@@ -10,7 +10,7 @@ import { GuideLauncher } from "./user-guide";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Plus, Trash2 } from "@/components/action-icons";
 import { api, type Agent, type AgentFile } from "@/lib/api";
 import { AgentGlyph, ProductGlyph } from "./product-glyph";
 

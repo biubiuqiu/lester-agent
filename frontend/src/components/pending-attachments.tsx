@@ -7,7 +7,7 @@ import { Thumbnail } from "@astryxdesign/core/Thumbnail";
 import { ContentButton } from "@/components/action-button";
 import { useEffect, useRef, useState } from "react";
 import { FileGlyph } from "./file-glyph";
-import { X } from "lucide-react";
+import { X } from "@/components/action-icons";
 import { attachmentSize } from "@/lib/attachments";
 import { useT } from "./i18n";
 

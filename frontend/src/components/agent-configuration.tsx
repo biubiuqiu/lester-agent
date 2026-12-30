@@ -10,7 +10,7 @@ import { T, useI18n } from "@/components/i18n";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { FilePlus2, Trash2 } from "lucide-react";
+import { FilePlus2, Trash2 } from "@/components/action-icons";
 import { API, api, upload, type Agent, type AgentFile, type Skill } from "@/lib/api";
 import { ProductGlyph } from "./product-glyph";
 

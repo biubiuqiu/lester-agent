@@ -24,6 +24,7 @@ Lester 将品牌、语义颜色、字体、间距、圆角、动效、图标和�
 | 生成的 CSS | [`frontend/src/app/design-tokens.css`](../../frontend/src/app/design-tokens.css) | 供前端使用的 CSS 自定义属性。 |
 | 生成的规范页 | [`frontend/public/design-system.html`](../../frontend/public/design-system.html) | 可离线打开、方便评审的单文件 HTML。 |
 | 产品图形 | [`frontend/src/components/product-glyph.tsx`](../../frontend/src/components/product-glyph.tsx) | 类别、Agent 与 Skill 的 SVG 家族。 |
+| 操作图标 | [`frontend/src/components/action-icons/`](../../frontend/src/components/action-icons/) | 各页面共用的控件图形。`theme.tsx` 将 Astryx 组件内置图标映射到同一套图形。 |
 | 品牌源图 | [`frontend/src/components/brand-mark-art.tsx`](../../frontend/src/components/brand-mark-art.tsx) | 产品、规范页与 favicon 共用的几何与颜色角色。 |
 | 生成的 Logo | [`frontend/src/app/icon.svg`](../../frontend/src/app/icon.svg) | 由同一套品牌取值生成，供浏览器直接加载的 favicon；应用使用同源内嵌 SVG。 |
 

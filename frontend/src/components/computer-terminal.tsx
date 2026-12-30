@@ -5,7 +5,7 @@ import { useT } from "@/components/i18n";
 import { ProductGlyph } from "./product-glyph";
 
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
-import { ArrowDown, ArrowUp, Copy, Eraser, Keyboard } from "lucide-react";
+import { ArrowDown, ArrowUp, Copy, Eraser, Keyboard } from "@/components/action-icons";
 import type { Terminal as XTerm } from "@xterm/xterm";
 import { API } from "@/lib/api";
 import { ensureSession, redirectToLogin, SessionExpired } from "@/lib/auth-client";

@@ -9,7 +9,7 @@ import { T, useT } from "@/components/i18n";
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { ArrowLeft, ArrowLeftRight, ArrowRight, BookOpen, Check, ChevronRight, X } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ArrowRight, BookOpen, Check, ChevronRight, X } from "@/components/action-icons";
 import { api } from "@/lib/api";
 import { ProductGlyph } from "./product-glyph";
 import { guideFor, guides, pageGuide, resumeGuide, type GuideProgress, type GuideStep, type GuideTopic } from "@/lib/user-guides";

@@ -22,7 +22,7 @@ import {
   ExternalLink,
   RefreshCw,
   MessageSquare,
-} from "lucide-react";
+} from "@/components/action-icons";
 import {
   conversationFilePreviewURL,
   FileEntry,

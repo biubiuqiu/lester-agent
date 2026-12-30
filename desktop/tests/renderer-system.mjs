@@ -99,6 +99,21 @@ try {
     (await document.fonts.load('400 16px Figtree', 'Lester')).some(face => face.status === 'loaded')));
   await expect(page.locator('#composer .astryx-selector').first()).toContainText('lester-agent');
   await expect(page.locator('#send')).toBeDisabled();
+  // Check the rendered geometry as well as the reference. A missing symbol still
+  // gives the outer svg a normal CSS size, leaving a blank button.
+  const checkIcon = async (control, symbol) => {
+    const svg = page.locator(control + ' svg.ui-icon');
+    await expect(svg).toHaveAttribute('aria-hidden', 'true');
+    await expect(svg.locator('use')).toHaveAttribute('href', '#icon-' + symbol);
+    await expect.poll(() => svg.evaluate(node => {
+      const { width, height } = node.getBBox();
+      return width > 0 && height > 0 && node.tabIndex < 0;
+    })).toBe(true);
+  };
+  await checkIcon('#new-task', 'new-task');
+  await checkIcon('#choose-project', 'folder');
+  await checkIcon('#send', 'arrow');
+  await checkIcon('#search-field-control', 'search');
   await expect(page.locator('#chat')).toHaveClass(/is-new/);
   const group = page.locator('[data-project-key="local:p-1"]');
   const groupDisclosure = group.getByRole('button', { name: /^lester-agent/ });
@@ -187,6 +202,9 @@ try {
   await expect(page.locator('#send')).toBeEnabled();
   await page.keyboard.press(platform === 'darwin' ? 'Meta+,' : 'Control+,');
   await expect(page.locator('#settings-general')).toBeVisible();
+  await checkIcon('#settings-tab-general', 'settings');
+  await checkIcon('#settings-tab-models', 'model');
+  await checkIcon('#settings-tab-cloud', 'cloud');
   const languageLabels = { 'zh-CN': '简体中文', en: 'English', ja: '日本語', ko: '한국어', fr: 'Français', es: 'Español' };
   const selectLanguage = async locale => {
     await page.locator('#language').click();

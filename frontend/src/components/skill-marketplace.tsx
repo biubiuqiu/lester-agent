@@ -6,7 +6,7 @@ import { T, useT } from "@/components/i18n";
 
 
 import { useEffect, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CircleCheck } from "@/components/action-icons";
 import { api, Skill } from "@/lib/api";
 import { ProductGlyph, SkillGlyph } from "@/components/product-glyph";
 
@@ -38,7 +38,7 @@ export function SkillMarketplace() {
       {skills.map((skill) => <article className="skill-market-card" key={skill.id}>
         <span className="card-icon catalog-skill-mark"><SkillGlyph slug={skill.slug} size={32} /></span>
         <div className="skill-card-copy"><span className="skill-source">{skill.source === "builtin" ? t("官方内置") : t("工作区")}</span><h2>{skill.name}</h2><p>{skill.description}</p></div>
-        <footer><span>v{skill.version}</span><span><CheckCircle2 /><T>{"会话级安装"}</T></span></footer>
+        <footer><span>v{skill.version}</span><span><CircleCheck /><T>{"会话级安装"}</T></span></footer>
       </article>)}
     </section>
   </>;

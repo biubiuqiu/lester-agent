@@ -1,6 +1,6 @@
 "use client";
 
-import { CornerDownLeft } from "lucide-react";
+import { CornerDownLeft } from "@/components/action-icons";
 import { ActionButton } from "@/components/action-button";
 import { useT } from "./i18n";
 

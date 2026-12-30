@@ -24,6 +24,7 @@ This is a developer reference, separate from the six-language product help under
 | Generated CSS | [`frontend/src/app/design-tokens.css`](../frontend/src/app/design-tokens.css) | CSS custom properties consumed by the frontend. |
 | Generated reference | [`frontend/public/design-system.html`](../frontend/public/design-system.html) | Reviewable, offline-capable HTML. |
 | Product artwork | [`frontend/src/components/product-glyph.tsx`](../frontend/src/components/product-glyph.tsx) | The category, Agent and Skill SVG family. |
+| Action icons | [`frontend/src/components/action-icons/`](../frontend/src/components/action-icons/) | Shared control drawings. `theme.tsx` maps Astryx slots to the same shapes. |
 | Brand source | [`frontend/src/components/brand-mark-art.tsx`](../frontend/src/components/brand-mark-art.tsx) | Shared geometry and paint roles for the app, reference and favicon. |
 | Generated favicon | [`frontend/src/app/icon.svg`](../frontend/src/app/icon.svg) | Browser favicon generated from the brand source and default palette; the app renders the same source inline. |
 

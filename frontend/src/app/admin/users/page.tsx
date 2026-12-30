@@ -12,7 +12,7 @@ import { T, useI18n } from "@/components/i18n";
 
 
 import { FormEvent, useEffect, useRef, useState } from "react";
-import { Pencil, Plus, Users, X } from "lucide-react";
+import { Pencil, Plus, Users, X } from "@/components/action-icons";
 import { api, type UserProfile } from "@/lib/api";
 
 type ManagedUser = { id: string; email: string; display_name: string; role: "member" | "admin"; disabled: boolean; created_at: string };

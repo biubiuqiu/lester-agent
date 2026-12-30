@@ -2,7 +2,7 @@
 import { ContentButton } from "@/components/action-button";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ListPlus, CornerDownRight, Trash2, RotateCcw, Undo2 } from "lucide-react";
+import { ListPlus, CornerDownRight, Trash2, RotateCcw, Undo2 } from "@/components/action-icons";
 import { api } from "@/lib/api";
 import { sameRunInput, type RunInput } from "@/lib/run-input";
 import { useT } from "./i18n";

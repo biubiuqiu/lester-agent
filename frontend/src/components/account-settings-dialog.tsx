@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import { createPortal } from "react-dom";
 import { Dialog } from "@astryxdesign/core/Dialog";
-import { X } from "lucide-react";
+import { X } from "@/components/action-icons";
 import { ActionButton } from "./action-button";
 import { LanguageSelect, useT } from "./i18n";
 import { SettingsNavigation, settingsSections, type SettingsSection } from "./settings-shell";
