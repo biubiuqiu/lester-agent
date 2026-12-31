@@ -45,7 +45,9 @@ export function DraftSendButton({ disabled = false, pending = false, ...props }:
 }) {
   const native = { label: props["aria-label"], type: props.isStopShown ? "button" as const : "submit" as const, disabled };
   const sendIcon = props.sendIcon ?? <ArrowUp size={16} strokeWidth={2.25} />;
+  const stopIcon = <Square size={12} fill="currentColor" />;
+  const stopping = props["aria-busy"] === true || props["aria-busy"] === "true";
   return <ChatSendButton {...props} {...native} isDisabled={disabled} aria-busy={pending || props["aria-busy"] || undefined}
-    stopIcon={<Square size={12} fill="currentColor" />}
+    stopIcon={stopping ? <PendingSlot>{stopIcon}</PendingSlot> : stopIcon}
     sendIcon={pending ? <PendingSlot>{sendIcon}</PendingSlot> : sendIcon} onSend={() => {}} />;
 }

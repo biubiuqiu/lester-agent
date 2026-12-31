@@ -1,0 +1,35 @@
+/* Hallmark · Lester · Graphite · button feedback */
+/* Keep the press in the component. A short wash releases inside its edge,
+   without scaling text, obscuring focus, or signalling a successful request. */
+:where(button, summary, [role="button"], [role="tab"], [role="menuitem"],
+  a.astryx-button, a.site-button, a.auth-provider-button) {
+  position: relative;
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  @media (hover: hover) and (pointer: fine) {
+    :is(.site-button, .auth-provider-button):not([aria-disabled="true"]):active {
+      transform: scale(.985);
+      transition-duration: var(--lester-duration-fast);
+    }
+  }
+  [data-lester-release]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    background: currentColor;
+    opacity: 0;
+    animation: lester-release var(--lester-duration-enter) var(--lester-ease-standard);
+  }
+  [data-lester-release]:is(.site-button-dark, .astryx-chat-send-button, [data-variant="primary"])::after {
+    --release-ink: .16;
+  }
+  [data-lester-release]:is(.astryx-chat-send-button, [data-icon-only])::after {
+    --release-scale: .84;
+  }
+  @keyframes lester-release {
+    from { opacity: var(--release-ink, .095); transform: scale(var(--release-scale, .975)); }
+    to { opacity: 0; transform: scale(1); }
+  }
+}

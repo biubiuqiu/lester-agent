@@ -12,7 +12,7 @@ import { T, useT } from "@/components/i18n";
 
 
 import { useRef, useState, type ReactNode } from "react";
-import { BookOpen, ChevronDown, ChevronUp, FolderOpen, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, SquarePen } from "@/components/action-icons";
+import { BookOpen, ChevronDown, FolderOpen, MoreHorizontal, Pencil, Pin, PinOff, Plus, Search, SquarePen } from "@/components/action-icons";
 import { ProjectRulesEditor } from "./project-rules";
 import { api, type Conversation, type Project } from "@/lib/api";
 import { ConversationRunMark, type UnreadRunResult } from "./run-awareness";
@@ -193,7 +193,7 @@ export function ProjectRail({
     label={scope === "projects"
       ? (showAll[scope] ? t("收起项目") : t("显示更多项目"))
       : (showAll[scope] ? t("收起历史会话") : t("显示更多会话"))}
-    endContent={showAll[scope] ? <ChevronUp size={12} aria-hidden /> : <ChevronDown size={12} aria-hidden />}
+    endContent={<ChevronDown size={12} aria-hidden />}
     aria-expanded={!!showAll[scope]}
     onClick={() => setShowAll(prev => ({ ...prev, [scope]: !prev[scope] }))}
   />;

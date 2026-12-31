@@ -1,0 +1,40 @@
+/* Hallmark · Lester · Graphite · settings feedback */
+.settings-main[data-section] :is(.settings-heading, .personal-memory-page > header) h1 {
+  text-wrap: balance;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* A new section follows the selection. Keep the scroller and its controls
+     stationary, including when returning to a retained draft. */
+  .account-settings-frame[data-direction] {
+    --settings-offset: var(--lester-space-1);
+    --settings-shift: 0 var(--settings-offset);
+  }
+  .account-settings-frame[data-direction="backward"] {
+    --settings-offset: calc(-1 * var(--lester-space-1));
+  }
+  @media (max-width: 700px) {
+    .account-settings-frame[data-direction] { --settings-shift: var(--settings-offset) 0; }
+  }
+  .account-settings-frame[data-direction] .settings-navigation [aria-current="page"] .product-glyph,
+  .account-settings-frame[data-direction] .account-settings-content:not([hidden]) :is(.settings-heading, .personal-memory-page > header) h1 {
+    animation: settings-arrive var(--lester-duration-standard) var(--lester-ease-enter);
+  }
+
+  /* Switch steps without moving the input that receives focus. */
+  .model-setup-grid .model-setup-form:not([hidden]) .model-fields,
+  .settings-main .personal-model-list:not([hidden]) .model-list-toolbar,
+  .settings-main .profile-identity {
+    animation: settings-resolve var(--lester-duration-fast) var(--lester-ease-standard);
+  }
+  .profile-settings [data-selected] .profile-swatch [data-action-icon="check"] path {
+    stroke-dasharray: 1;
+    animation: trace-action var(--lester-duration-enter) var(--lester-ease-standard);
+  }
+  .settings-main :is(.success-banner, .account-feedback, .settings-error),
+  .astryx-popover:has(.user-account-header) .settings-error {
+    animation: settings-arrive var(--lester-duration-standard) var(--lester-ease-enter);
+    --settings-shift: 0 var(--lester-space-0-5);
+  }
+  @keyframes settings-arrive { from { opacity: .68; translate: var(--settings-shift); } }
+  @keyframes settings-resolve { from { opacity: .82; } }
+}

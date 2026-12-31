@@ -48,6 +48,11 @@ import "./workspace-rail.css";
 import "./settings-appearance.css";
 import "./auth-entry.css";
 import "./workspace-surfaces.css";
+import "./button-feedback.css";
+import "./panel-feedback.css";
+import "./settings-feedback.css";
+import "./chat-feedback.css";
+import { ButtonFeedback } from "@/components/button-feedback";
 import "@xterm/xterm/css/xterm.css";
 export const metadata:Metadata={title:"Lester",description:"Open-source AI Agent Workspace"};
-export default async function RootLayout({children}:{children:React.ReactNode}){const {locale,messages}=await getI18n();const astryxMessages=await loadAstryxMessages(locale);return <html lang={locale} data-astryx-theme="neutral" data-theme="light" suppressHydrationWarning><body><I18nProvider locale={locale} messages={messages} astryxMessages={astryxMessages}><NativeShellBridge />{children}</I18nProvider></body></html>}
+export default async function RootLayout({children}:{children:React.ReactNode}){const {locale,messages}=await getI18n();const astryxMessages=await loadAstryxMessages(locale);return <html lang={locale} data-astryx-theme="neutral" data-theme="light" suppressHydrationWarning><body><I18nProvider locale={locale} messages={messages} astryxMessages={astryxMessages}><NativeShellBridge /><ButtonFeedback />{children}</I18nProvider></body></html>}

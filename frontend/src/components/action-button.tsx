@@ -8,7 +8,11 @@ type PendingProps = { isLoading?: boolean; loadingLabel?: string };
 
 // Lester forms and focus restoration both use the native disabled state.
 export function ActionButton({ isLoading, loadingLabel, ...props }: ButtonProps & PendingProps) {
-  const nativeState = { disabled: isLoading || props.isDisabled };
+  const nativeState = {
+    disabled: isLoading || props.isDisabled,
+    "data-icon-only": props.isIconOnly || undefined,
+    "data-variant": props.variant,
+  };
   if (!isLoading) return <Button {...props} {...nativeState} />;
 
   // Leave the label visible when there is an icon to replace. Native disabled

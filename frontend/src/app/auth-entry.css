@@ -156,8 +156,6 @@
       border-color var(--lester-ui-duration) var(--lester-ui-ease);
   }
   .auth-entry .astryx-text-input:focus-within { transition: none; }
-  .auth-entry .auth-provider-button:not([aria-disabled="true"]):active,
-  .auth-entry .login-card button[type="submit"]:enabled:active { transform: scale(.985); }
 }
 @keyframes auth-arrival {
   from { opacity: .42; transform: translateY(6px); }

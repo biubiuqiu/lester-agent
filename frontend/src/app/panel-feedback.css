@@ -1,0 +1,70 @@
+/* Hallmark · component: Panel feedback · genre: modern-minimal · theme: Graphite */
+/* Keep the same disclosure glyph mounted so quick toggles can reverse in place. */
+.rail-history-toggle[aria-expanded="true"] [data-action-icon="chevron-down"] { rotate: 180deg; }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Release the previous selection before the incoming row settles. */
+  .rail-project-tree .astryx-side-nav-item {
+    transition-duration: var(--lester-duration-fast);
+    transition-timing-function: var(--lester-ease-standard);
+  }
+  .rail-project-tree .astryx-side-nav-item[data-selected] {
+    transition-duration: var(--lester-duration-enter);
+    transition-timing-function: var(--lester-ease-enter);
+  }
+  .rail-history-toggle [data-action-icon="chevron-down"] {
+    transition: rotate var(--lester-duration-standard) var(--lester-ease-standard);
+  }
+  .rail-row-actions [data-action-icon="more-horizontal"] circle {
+    transition: translate var(--lester-duration-standard) var(--lester-ease-enter);
+  }
+  .rail-row-actions [aria-expanded="true"] [data-action-icon="more-horizontal"] {
+    & circle:first-child { translate: -1.5px; }
+    & circle:last-child { translate: 1.5px; }
+  }
+
+  /* Match the folder in the file tree. Only the newly opened branch draws a guide. */
+  .rail-project-link[aria-expanded="true"] .rail-folder [data-part="flap"] {
+    transform-origin: 50% 86%;
+    animation: open-folder-flap var(--lester-duration-enter) var(--lester-ease-enter);
+  }
+  .file-tree-guide {
+    transform-origin: top;
+    animation: grow-branch-guide var(--lester-duration-enter) var(--lester-ease-enter);
+  }
+  @keyframes grow-branch-guide { from { transform: scaleY(0); } }
+}
+
+/* The active surface travels toward the next tab. Labels and hit areas stay put.
+   Half the width reduction offsets the surface without growing the scroll strip. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .workspace-tabs .workspace-tab {
+    position: relative;
+    isolation: isolate;
+  }
+  .workspace-tabs .workspace-tab.active {
+    background-color: transparent;
+    box-shadow: none;
+  }
+  .workspace-tabs .workspace-tab::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    border-radius: inherit;
+    background-color: var(--lester-color-surface);
+    box-shadow: 0 1px 5px color-mix(in srgb, var(--lester-color-brand) 9%, transparent);
+    opacity: 0;
+    transform: translateX(-4%) scaleX(.92);
+    transition: opacity var(--lester-duration-fast) var(--lester-ease-standard),
+      transform var(--lester-duration-standard) var(--lester-ease-enter);
+  }
+  .workspace-tabs .workspace-tab:has(~ .workspace-tab.active)::before {
+    transform: translateX(4%) scaleX(.92);
+  }
+  .workspace-tabs .workspace-tab.active::before {
+    opacity: 1;
+    transform: none;
+  }
+}

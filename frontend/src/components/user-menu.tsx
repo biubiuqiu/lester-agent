@@ -1,5 +1,6 @@
 "use client";
 import { Banner } from "@astryxdesign/core/Banner";
+import { PendingSlot } from "@/components/activity-mark";
 import { ContentButton } from "@/components/action-button";
 import { useT } from "@/components/i18n";
 import { DropdownMenu, DropdownMenuItem, DropdownMenuDivider } from "@astryxdesign/core/DropdownMenu";
@@ -81,7 +82,8 @@ export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; 
       <DropdownMenuItem className="glyph-trigger" label={t("帮助文档")} icon={<ProductGlyph appearance="navigation" kind="document" size={16} />} onClick={() => navigate("/docs")} />
       <DropdownMenuDivider />
       <DropdownMenuItem className="user-menu-logout" label={t(loggingOut ? "正在退出…" : "退出登录")} variant="destructive"
-        icon={<LogOut size={16} />} isDisabled={loggingOut} hasCloseOnSelect={false} onClick={() => void logout()} />
+        icon={loggingOut ? <PendingSlot><LogOut size={16} /></PendingSlot> : <LogOut size={16} />}
+        isDisabled={loggingOut} hasCloseOnSelect={false} onClick={() => void logout()} />
     </DropdownMenu>
     {settingsReturn && <SettingsDialog returnTo={settingsReturn} onClose={() => {
       setSettingsReturn(null);

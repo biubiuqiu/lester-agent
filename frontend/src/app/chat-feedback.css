@@ -1,0 +1,61 @@
+/* Hallmark · Lester · Graphite · chat feedback */
+/* Keep hit targets fixed. Only the glyph travels into the pending state. */
+.workspace-shell .astryx-chat-send-button:disabled[aria-busy="true"] {
+  background: var(--lester-wash);
+  color: var(--lester-pen);
+  cursor: progress;
+}
+.astryx-chat-send-button .pending-slot {
+  min-inline-size: var(--lester-icon-size-sm);
+  min-block-size: var(--lester-icon-size-sm);
+}
+.message-copy-toggle[aria-expanded="true"] [data-action-icon="chevron-down"] { rotate: 180deg; }
+.message-actions[data-restored] > .content-copy [data-action-icon="check"] { color: var(--lester-color-success); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* PendingSlot handles slow requests. Fast ones finish on the next glyph. */
+  .astryx-chat-send-button .pending-original [data-action-icon="arrow-up"] {
+    animation: chat-send var(--lester-duration-enter) var(--lester-ease-standard) forwards;
+  }
+  .astryx-chat-send-button:not([aria-busy="true"]) [data-action-icon="square"] {
+    animation: chat-stop-ready var(--lester-duration-standard) var(--lester-ease-enter);
+  }
+  .astryx-chat-send-button .pending-original [data-action-icon="square"] {
+    animation: chat-stop-request var(--lester-duration-enter) var(--lester-ease-standard) forwards;
+  }
+  .next-task-queue .pending-original [data-action-icon="corner-down-left"] {
+    animation: chat-enqueue var(--lester-duration-enter) var(--lester-ease-standard) forwards;
+  }
+
+  /* Animate navigation once. Searching must not move the list on each keystroke. */
+  .mention-picker > header, .mention-picker > .mention-actions {
+    animation: chat-picker-page var(--lester-duration-standard) var(--lester-ease-enter);
+  }
+  .mention-picker > .mention-actions { --chat-picker-offset: calc(-1 * var(--lester-space-1)); }
+  .context-references > [data-reference-type],
+  .session-chat .pending-attachments > .pending-attachment {
+    animation: workspace-chip-enter var(--lester-duration-standard) var(--lester-ease-enter);
+  }
+  .message-copy-toggle [data-action-icon="chevron-down"] {
+    transition: rotate var(--lester-duration-standard) var(--lester-ease-standard);
+  }
+  .message-actions[data-restored] > .content-copy [data-action-icon="check"] path {
+    stroke-dasharray: 1;
+    animation: trace-action var(--lester-duration-enter) var(--lester-ease-standard);
+  }
+
+  /* Astryx inserts this sibling on disclosure. Streaming updates keep it mounted. */
+  .tool-activity [role="button"][aria-expanded="true"][aria-controls] + [id] {
+    animation: chat-tool-detail var(--lester-duration-standard) var(--lester-ease-enter);
+  }
+
+  @keyframes chat-send { to { translate: 0 calc(-1 * var(--lester-space-1)); } }
+  @keyframes chat-stop-ready { from { scale: .74; opacity: .55; } }
+  @keyframes chat-stop-request { to { scale: .68; } }
+  @keyframes chat-enqueue {
+    30% { translate: 0 1px; }
+    to { translate: -2px 1px; }
+  }
+  @keyframes chat-picker-page { from { translate: var(--chat-picker-offset, var(--lester-space-1)); opacity: .7; } }
+  @keyframes chat-tool-detail { from { translate: 0 -2px; opacity: .5; } }
+}

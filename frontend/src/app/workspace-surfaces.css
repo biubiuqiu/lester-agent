@@ -107,9 +107,8 @@ dialog:is(.account-settings-dialog, .recent-conversations-dialog) {
   }
   .workspace-shell .astryx-chat-send-button {
     transition: background-color var(--lester-ui-duration) var(--lester-ui-ease),
-      color var(--lester-ui-duration) var(--lester-ui-ease), scale var(--lester-duration-fast) var(--lester-ui-ease);
+      color var(--lester-ui-duration) var(--lester-ui-ease), transform var(--lester-duration-fast) var(--lester-ui-ease);
   }
-  .workspace-shell .astryx-chat-send-button:not(:disabled):active { scale: .94; }
   .workspace-shell dialog.computer-panel[open]:not(:modal) {
     animation: panel-in var(--lester-ui-reveal) var(--lester-ui-ease);
   }

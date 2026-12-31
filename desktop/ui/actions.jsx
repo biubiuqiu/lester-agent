@@ -19,6 +19,10 @@ import '@astryxdesign/core/reset.css';
 import '@astryxdesign/core/astryx.css';
 import '@astryxdesign/theme-neutral/theme.css';
 import '../../frontend/src/app/activity.css';
+import '../../frontend/src/app/button-feedback.css';
+import { installButtonFeedback } from '../../frontend/src/lib/button-feedback';
+
+installButtonFeedback();
 
 const host = id => document.getElementById(id);
 const root = createRoot(host('desktop-actions'));

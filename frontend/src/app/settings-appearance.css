@@ -348,8 +348,4 @@
   }
   .avatar-guidance summary svg, .avatar-picker .user-avatar { transition: transform var(--lester-ui-duration) var(--lester-ui-ease); }
   .avatar-picker .astryx-radio-list-item[data-selected] .user-avatar { transform: scale(1.04); }
-  .account-settings-content:not([hidden]), .settings-shell > .settings-main, .model-setup-grid .model-setup-form:not([hidden]) {
-    animation: settings-appear var(--lester-ui-reveal) var(--lester-ui-ease);
-  }
 }
-@keyframes settings-appear { from { opacity: .7; } }

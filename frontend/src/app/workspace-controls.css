@@ -36,7 +36,6 @@
 .workspace-shell .compose-actions .send-button svg { width: 17px; height: 17px; stroke-width: var(--lester-icon-stroke-width-small); }
 .workspace-shell .compose-actions .send-button.stop-button { background: var(--lester-color-text); }
 .workspace-shell .compose-actions .send-button:not(:disabled):not(.stop-button):hover { background: var(--lester-color-brand-hover); }
-.workspace-shell .compose-actions .send-button:not(:disabled):active { transform: scale(.97); }
 .workspace-shell .composer-keyboard-hint { color: var(--lester-color-text-subtle); font-size: var(--lester-font-size-xs); }
 .workspace-shell .computer-panel-header { background: var(--lester-color-surface-subtle); }
 .workspace-shell .file-tab-strip { min-height: 46px; padding: 0 var(--lester-space-2); gap: var(--lester-space-1); background: var(--lester-color-surface-subtle); }
@@ -80,7 +79,6 @@
 @media (prefers-reduced-motion:reduce) {
   .workspace-shell :is(.conversation-header,.compose-actions,.computer-panel-header,.file-tab-strip,.file-preview-header) :is(button,a,select,summary),
   .workspace-shell .compose-box { transition: none; }
-  .workspace-shell .compose-actions .send-button:not(:disabled):active { transform: none; }
 }
 
 .workspace-shell .permission-mode.full { color: var(--lester-color-danger); }

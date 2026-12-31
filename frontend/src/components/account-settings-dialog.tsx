@@ -26,10 +26,14 @@ const Automations = dynamic(() => import("./automation-settings").then(m => m.Au
 export function AccountSettingsDialog({ onClose, returnTo }: { onClose: () => void; returnTo: string }) {
   const t = useT();
   const [section, setSection] = useState<SettingsSection>("profile");
+  const [direction, setDirection] = useState<"forward" | "backward">();
   // Keep unsaved form values in this dialog only. Other sections own live
   // subscriptions or polling, so unmount them when the user leaves.
   const [modelsVisited, setModelsVisited] = useState(false);
   function select(id: SettingsSection) {
+    if (id === section) return;
+    const index = (key: SettingsSection) => settingsSections.findIndex(item => item.id === key);
+    setDirection(index(id) > index(section) ? "forward" : "backward");
     if (id === "models") setModelsVisited(true);
     setSection(id);
   }
@@ -41,7 +45,7 @@ export function AccountSettingsDialog({ onClose, returnTo }: { onClose: () => vo
   return createPortal(<Dialog className="account-settings-dialog" isOpen purpose="form" padding={0}
     width="min(860px, calc(100vw - 24px))" maxHeight="calc(100dvh - 24px)"
     aria-labelledby="account-settings-title" onOpenChange={open => { if (!open) onClose(); }}>
-    <div className="account-settings-frame">
+    <div className="account-settings-frame" data-direction={direction}>
       <header className="account-settings-bar">
         <h2 id="account-settings-title">{t("设置")}</h2>
         <ActionButton label={t("关闭")} isIconOnly icon={<X size={18} />} variant="ghost" type="button" onClick={onClose} />
