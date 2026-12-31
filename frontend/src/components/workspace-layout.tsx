@@ -19,14 +19,17 @@ export function WorkspaceSurface({ className = "", ...props }: ComponentProps<"m
 
 // Native modal dialogs make the covered workspace inert and restore focus on
 // dismissal, including nested deployment dialogs. Desktop previews stay inline.
-export function useWorkspaceDialog(open: boolean, expanded: boolean) {
+export function useWorkspaceDialog(open: boolean, expanded: boolean, settingsOpen: boolean) {
   const dialog = useRef<HTMLDialogElement>(null);
   const compact = useSyncExternalStore(subscribe, compactSnapshot, serverSnapshot);
   const overlay = compact || expanded;
+  // Narrowing a window must not promote a background file above Settings.
+  // Keep the user's panel preference and mounted tabs for when Settings closes.
+  const visible = open && !(overlay && settingsOpen);
   useEffect(() => {
     const element = dialog.current;
     if (!element) return;
-    if (!open) { if (element.open) element.close(); return; }
+    if (!visible) { if (element.open) element.close(); return; }
     if (element.open && element.matches(":modal") === overlay) return;
     const previous = document.activeElement;
     if (element.open) element.close();
@@ -36,6 +39,6 @@ export function useWorkspaceDialog(open: boolean, expanded: boolean) {
       // Opening a live preview must not interrupt typing in the composer.
       if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
     }
-  }, [open, overlay]);
+  }, [visible, overlay]);
   return { dialog, overlay };
 }

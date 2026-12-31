@@ -181,6 +181,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   const detailRequest = useRef<AbortController | null>(null);
   const runRevision = useRef(0);
   const [mobileMenu, setMobileMenu] = useState(false);
+  const [settingsReturn, setSettingsReturn] = useState<string | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(() => typeof window !== "undefined" && preference(sidebarPreferenceKey) === "true");
   const [panelWidth, setPanelWidth] = useState(() => {
     if (typeof window === "undefined") return defaultPanelWidth;
@@ -693,7 +694,12 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
           <Skeleton width={34} height={34} radius="rounded" />
           <Skeleton width={92} height={10} index={1} />
         </div>
-      ) : <UserMenu user={railUser ?? null} onSettingsClose={() => { if (mobileMenu) dismissMenu(); setWorkspaceAttempt(value => value + 1); }} />}</div>
+      ) : <UserMenu user={railUser ?? null} settingsReturn={settingsReturn} onSettingsChange={returnTo => {
+        setSettingsReturn(returnTo);
+        if (returnTo !== null) return;
+        if (mobileMenu) dismissMenu();
+        setWorkspaceAttempt(value => value + 1);
+      }} />}</div>
     </aside>
     <section inert={mobileMenu} className={`conversation-main ${displayedCurrent ? "" : "empty-conversation"} ${projectOverview ? "project-overview-mode" : ""}`}>
       <Toolbar className="session-toolbar" label={t("会话")} dividers={[]} startContent={<HStack className="session-toolbar-leading" gap={2} vAlign="center"><ActionButton label={t("打开会话栏")} variant="ghost" icon={<Menu size={16} />} isIconOnly ref={menuTrigger} aria-controls="conversation-sidebar" aria-expanded={mobileMenu} className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} /><ActionButton label={t("展开会话栏")} variant="ghost" icon={<PanelLeftOpen />} isIconOnly type="button" className="sidebar-restore-button" onClick={() => setConversationSidebar(false)} tooltip={t("展开会话栏")} />{displayedCurrent ? <VStack className="session-heading" gap={0}><Text type="label" weight="semibold" maxLines={1}>{displayedCurrent.title}</Text><Text type="supporting" className={displayedCurrent.agent_slug === "lester" && !activeLabel ? "default-agent" : undefined} color="secondary" maxLines={1}>{agentName(displayedCurrent.agent_slug,displayedCurrent.agent_name,t)}{activeLabel && ` · ${activeLabel}`}</Text></VStack> : conversationId && opening ? null : <Brand />}</HStack>} endContent={<HStack className="session-toolbar-actions" gap={1} vAlign="center"><AssistantLauncherSlot />{!displayedCurrent && !opening && <><GuideLauncher /><Link className="workspace-artifacts-link" href={`/app/artifacts?returnTo=${encodeURIComponent(conversationId ? `/app/c/${conversationId}` : newConversationPath)}`} aria-label={t("打开已发布站点")} title={t("已发布站点")}><ArtifactIcon size={18}/><span><T>{"已发布站点"}</T></span></Link></>}{displayedCurrent?.created_agent_id ? <OpenAgentButton /> : null}{displayedCurrent ? <OpenWorkspaceButton /> : null}</HStack>} />
@@ -705,7 +711,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
         </div>
       ) : conversationId || bootstrapError ? <div className="workspace-loading"><Link href="/app">{t("返回工作区")}</Link></div> : user && projectOverview ? (projects.find(item => item.id === projectId) ? <ProjectWorkbench key={projectId} project={projects.find(item => item.id === projectId)!} conversations={conversations} user={user} unread={unreadRunResults} onOpen={openConversation} /> : !visibleError ? <p className="project-missing" role="alert">{t("项目不存在或无法访问")}</p> : null) : user ? <NewConversationComposer onOpen={openConversation} key={`${selectedProject}:${initialAgentSlug||"lester"}`} deployments={deployments} user={user} projectId={selectedProject} initialAgentSlug={initialAgentSlug} /> : null}
     </section>
-    {displayedCurrent ? <ComputerPanel conversationId={displayedCurrent.id} createdAgentId={displayedCurrent.agent_slug === "agent-designer" ? displayedCurrent.created_agent_id : undefined} agentRevision={eventsByConversation[displayedCurrent.id]?.findLast(event => event.type === "AGENT_SAVED")?.id ?? 0} skillRevision={eventsByConversation[displayedCurrent.id]?.findLast(event => event.type === "SKILL_INSTALLED")?.id ?? 0} width={renderedPanelWidth} maxWidth={renderedPanelMaxWidth} resizing={Boolean(panelResize)} onResizeStart={(clientX, pointerId) => setPanelResize({ pointerId, startX: clientX, startWidth: renderedPanelWidth, previous: panelWidth })} onWidthChange={updatePanelWidth} /> : null}
+    {displayedCurrent ? <ComputerPanel settingsOpen={settingsReturn !== null} conversationId={displayedCurrent.id} createdAgentId={displayedCurrent.agent_slug === "agent-designer" ? displayedCurrent.created_agent_id : undefined} agentRevision={eventsByConversation[displayedCurrent.id]?.findLast(event => event.type === "AGENT_SAVED")?.id ?? 0} skillRevision={eventsByConversation[displayedCurrent.id]?.findLast(event => event.type === "SKILL_INSTALLED")?.id ?? 0} width={renderedPanelWidth} maxWidth={renderedPanelMaxWidth} resizing={Boolean(panelResize)} onResizeStart={(clientX, pointerId) => setPanelResize({ pointerId, startX: clientX, startWidth: renderedPanelWidth, previous: panelWidth })} onWidthChange={updatePanelWidth} /> : null}
     {runNotice ? <RunNoticeToast key={`${runNotice.conversationId}:${runNotice.runId}:${runNotice.kind}`} notice={runNotice} onOpen={() => openConversation(runNotice.conversationId)} onDismiss={() => setRunNotice(null)} /> : null}
   </WorkspaceSurface></ConversationPresentation></FileWorkspaceProvider>;
 }
@@ -935,7 +941,7 @@ function OpenAgentButton() {
   return <ActionButton label={t("智能体")} variant="ghost" icon={<ProductGlyph kind="agent" size={16} />} type="button" className="open-agent-button" onClick={() => { setPanelTab("agent"); setPanelOpen(true); }} />;
 }
 
-function ComputerPanel({ conversationId, createdAgentId, agentRevision, skillRevision, width, maxWidth, resizing, onResizeStart, onWidthChange }: { conversationId: string; createdAgentId?: string; agentRevision: number; skillRevision: number; width: number; maxWidth: number; resizing: boolean; onResizeStart: (clientX: number, pointerId: number) => void; onWidthChange: (width: number) => void }) {
+function ComputerPanel({ settingsOpen, conversationId, createdAgentId, agentRevision, skillRevision, width, maxWidth, resizing, onResizeStart, onWidthChange }: { settingsOpen: boolean; conversationId: string; createdAgentId?: string; agentRevision: number; skillRevision: number; width: number; maxWidth: number; resizing: boolean; onResizeStart: (clientX: number, pointerId: number) => void; onWidthChange: (width: number) => void }) {
   const t = useT();
 
   const { workspaceTabs, activeWorkspaceTab, setPanelTab: setTab, freshTerminalIds, expanded, setExpanded, panelOpen, setPanelOpen } = useFileWorkspace();
@@ -949,7 +955,7 @@ function ComputerPanel({ conversationId, createdAgentId, agentRevision, skillRev
     if (new URLSearchParams(window.location.search).has("preview")) return;
     if (createdAgentId && !native) { setTab("agent"); setPanelOpen(true); }
   }, [createdAgentId, native, setTab, setPanelOpen]);
-  const { dialog, overlay } = useWorkspaceDialog(panelOpen || expanded, expanded);
+  const { dialog, overlay } = useWorkspaceDialog(panelOpen || expanded, expanded, settingsOpen);
   const [state, setState] = useState<Pick<ComputerState, "status" | "provider" | "last_error"> | null>(null);
   useEffect(() => {
     let active = true;

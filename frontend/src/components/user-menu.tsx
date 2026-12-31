@@ -25,14 +25,17 @@ const menuItems = [
   { label: "上下文库", path: "/app/contexts", kind: "context" },
 ] as const;
 
-export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; onSettingsClose?: () => void }) {
+export function UserMenu({ user, settingsReturn, onSettingsChange }: {
+  user: UserProfile | null;
+  settingsReturn: string | null;
+  onSettingsChange: (returnTo: string | null) => void;
+}) {
   const t = useT();
 
   const router = useRouter();
   const speech = useSpeech();
   const guide = useGuide();
   const menu = useRef<HTMLDivElement>(null);
-  const [settingsReturn, setSettingsReturn] = useState<string | null>(null);
   const [loggingOut, setLoggingOut] = useState(false);
   const [error, setError] = useState("");
 
@@ -72,7 +75,7 @@ export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; 
       <DropdownMenuItem className="user-settings-trigger" label={t("设置")} icon={<Settings size={16} />} onClick={() => {
         // A modal can cover the microphone controls without changing the route.
         if (speech?.view.phase === "permission" || speech?.view.phase === "recording") speech.cancel();
-        setSettingsReturn(workspaceReturnPath(window.location.pathname + window.location.search));
+        onSettingsChange(workspaceReturnPath(window.location.pathname + window.location.search));
       }} />
       {user?.role === "admin" && <DropdownMenuItem label={t("管理后台")} icon={<ShieldCheck size={16} />} onClick={() => navigate("/admin/users")} />}
       {menuItems.map(item => <DropdownMenuItem className="glyph-trigger" key={item.path} label={t(item.label)} icon={<ProductGlyph appearance="navigation" kind={item.kind} size={16} />}
@@ -86,8 +89,7 @@ export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; 
         isDisabled={loggingOut} hasCloseOnSelect={false} onClick={() => void logout()} />
     </DropdownMenu>
     {settingsReturn && <SettingsDialog returnTo={settingsReturn} onClose={() => {
-      setSettingsReturn(null);
-      onSettingsClose?.();
+      onSettingsChange(null);
       requestAnimationFrame(() => {
         const trigger = menu.current?.querySelector<HTMLButtonElement>(".user-menu-trigger");
         if (trigger?.getClientRects().length && !trigger.closest("[inert]") && !window.matchMedia("(max-width: 700px)").matches) trigger.focus({ preventScroll: true });

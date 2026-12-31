@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
-import { WorkspaceApi } from "./workspace-api";
-import { openSettings } from "./settings-actions";
+import { WorkspaceApi, conversationId } from "./workspace-api";
+import { closeSettings, openSettings, selectModels } from "./settings-actions";
+import { openWorkspaceFile } from "./workspace-actions";
 
 test("settings navigation remains compact and reachable on narrow screens", async ({ page, context }, info) => {
   const api = new WorkspaceApi(); await api.install(context);
@@ -280,4 +281,32 @@ test("provider avatar import respects profile drafts and releases the editor on 
     expect(imports).toBe(1);
     expect(api.unexpected).toEqual([]);
   } finally { release(); await context.close(); await api.close(); }
+});
+
+test("narrowing the window keeps settings interactive above the selected file", async ({ context, page }) => {
+  const api = new WorkspaceApi();
+  const now = new Date().toISOString();
+  api.conversation = {
+    id: conversationId, project_id: "fixture-project", workspace_id: "fixture-workspace",
+    created_by: "22222222-2222-4222-8222-222222222222", agent_slug: "lester", agent_name: "Lester",
+    model_deployment_id: "fixture-model", title: "活动计划", pinned: false, run_status: "completed",
+    created_at: now, updated_at: now,
+  };
+  api.files = [{ path: "notes.txt", name: "notes.txt", is_dir: false, size: 10, modified_at: now }];
+  await api.install(context);
+  try {
+    await context.addCookies([{ name: "lester_access_token", value: "browser-test-access", url: "http://127.0.0.1:13020" }]);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.goto(`/app/c/${conversationId}`);
+    await openWorkspaceFile(page, "notes.txt");
+    await openSettings(page);
+    await page.setViewportSize({ width: 390, height: 844 });
+    const panel = page.locator("#conversation-workspace-panel");
+    await expect(panel).toBeHidden();
+    await selectModels(page, "模型");
+    await closeSettings(page, "关闭");
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("tab", { name: "notes.txt", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect.poll(() => panel.evaluate(element => element.matches(":modal"))).toBe(true);
+  } finally { await api.close(); }
 });
