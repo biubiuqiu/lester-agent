@@ -42,6 +42,7 @@ if (!controlRules.length) throw new Error("No shared production controls found")
 const glyphs = [
   ["computer", "Cloud computer · 云电脑", "Lester 的执行环境"], ["terminal", "Terminal · 终端", "命令行与后台任务"],
   ["folder", "Folder · 文件夹", "工作目录"], ["image", "Image · 图片", "图像文件"], ["json", "JSON · 数据", "结构化数据文件"],
+  ["file-upload", "File upload · 上传文件", "从设备添加附件"],
   ["spreadsheet", "Spreadsheet · 表格", "CSV / Excel / ODS"],
   ["markdown", "Markdown · 标记文本", "MD / MDX"],
   ["pdf", "PDF · 便携文档", "PDF 文件"],

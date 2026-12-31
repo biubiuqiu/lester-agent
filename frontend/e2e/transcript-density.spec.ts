@@ -102,7 +102,7 @@ test("an unfinished operation stays explicit after completion instead of showing
   await expect(trigger).toBeVisible();
   if (await trigger.getAttribute("aria-expanded") === "false") await trigger.click();
   await expect(row.getByText("unknown.txt", { exact: false })).toBeVisible();
-  await expect(row.locator(".tool-spinner")).toHaveCount(0);
+  await expect(row.locator('.activity-mark, .astryx-spinner, [data-action-icon="circle-check"]')).toHaveCount(0);
   await expect(page.locator(".conversation-stream")).not.toContainText("已完成：读取文件");
 });
 

@@ -258,7 +258,7 @@
 
 /* The description stays legible while the activity mark moves. */
 .tool-progress-note > summary[data-active] { color: var(--lester-color-brand-text); }
-.tool-progress-note > summary .activity-mark { color: var(--lester-color-text-muted); }
+.tool-progress-note > summary :is(.activity-mark, [data-action-icon="clock"]) { flex: none; color: var(--lester-color-text-muted); }
 .tool-progress-note > summary:is(:hover,:focus-visible),
 .tool-progress-note[open] > summary { color: var(--lester-color-text); }
 .tool-progress-note > summary:focus-visible {
@@ -269,8 +269,10 @@
 .tool-progress-list { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .workspace-shell .workspace-panel-button[aria-expanded="true"] { color: var(--lester-pen); background: var(--lester-wash); }
 @media (prefers-reduced-motion: no-preference) {
-  /* Once open, only the running tool animates. Keep the disclosure target still. */
-  .tool-progress-note[open] > summary .activity-mark > span { animation: none; }
+  /* A live tool takes over when expanded. Astryx also uses its spinner slot
+     for pending decisions, which should stay still while the user decides. */
+  .tool-progress-note[open]:has(.tool-activity.running) > summary .activity-mark > span,
+  .tool-activity.pending .themed-activity > span { animation: none; }
   .tool-progress-chevron { transition: transform var(--lester-duration-standard) var(--lester-ease-standard); }
   .tool-progress-list { animation: workspace-popover-enter var(--lester-duration-standard) var(--lester-ease-enter); }
   .rail-row-actions { transition: opacity var(--lester-duration-fast) ease-out; }

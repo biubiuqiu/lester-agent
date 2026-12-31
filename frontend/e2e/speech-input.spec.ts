@@ -68,8 +68,23 @@ function requestId(body: string) {
   return id!;
 }
 async function recorder(page: Page) {
-  await page.getByRole("button", { name: "语音输入", exact: true }).click();
+  const voice = page.getByRole("button", { name: "语音输入", exact: true });
+  await expect(voice.locator('[data-action-icon="mic"]')).toBeVisible();
+  await voice.click();
   await expect(page.getByText("正在录音", { exact: true })).toBeVisible();
+  await expect(voice).toHaveAttribute("aria-pressed", "true");
+  await expect(voice.locator('[data-action-icon="square"]')).toBeVisible();
+  await expect(page.locator(".speech-recording-dot")).toBeVisible();
+}
+async function expectPendingSpeech(page: Page) {
+  const voice = page.getByRole("button", { name: "语音输入", exact: true });
+  await expect(voice).toBeDisabled();
+  await expect(voice).toHaveAttribute("aria-pressed", "false");
+  await expect(voice.locator('[data-action-icon="mic"]')).toBeVisible();
+  await expect(voice).toHaveAttribute("aria-busy", "true");
+  await expect(voice.locator(".activity-mark")).toHaveCount(0);
+  await expect(page.locator(".speech-feedback .activity-mark")).toHaveCount(1);
+  await expect(page.locator(".speech-recording-dot")).toHaveCount(0);
 }
 async function accountMenu(page: Page) {
   if (!await page.locator(".user-menu-trigger").isVisible()) await page.getByRole("button", { name: "打开会话栏", exact: true }).click();
@@ -109,8 +124,11 @@ test("configured speech appends to the latest draft, preserves attachments and s
     await input.fill("原来的草稿");
     await page.locator('.new-chat-composer input[type="file"]').setInputFiles({ name: "brief.txt", mimeType: "text/plain", buffer: Buffer.from("fixture attachment") });
     await recorder(page);
-    await page.getByRole("button", { name: "停止并转写", exact: true }).click();
+    await expect(page.getByRole("button", { name: "停止并转写", exact: true })).toBeEnabled();
+    await expect(page.locator(".speech-privacy")).toBeVisible();
+    await page.getByRole("button", { name: "语音输入", exact: true }).click();
     await expect(page.getByText("正在转写…", { exact: true })).toBeVisible();
+    await expectPendingSpeech(page);
     await expect.poll(() => posts).toBe(1);
     await input.fill("转写过程中继续输入的内容");
     release();
@@ -154,6 +172,7 @@ test("opening model settings rejects a late microphone permission result and ret
   await input.fill("不应丢失的任务草稿");
   await page.getByRole("button", { name: "语音输入", exact: true }).click();
   await expect(page.getByText("正在请求麦克风…", { exact: true })).toBeVisible();
+  await expectPendingSpeech(page);
   await openSettings(page);
   await selectModels(page, "模型");
   await expect(page).toHaveURL("/app/new");

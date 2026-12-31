@@ -21,8 +21,11 @@ import { ContextInput, useContextReferences } from "./context-input";
 import { CSSProperties, FormEvent, ReactNode, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LoadingStatus } from "./activity-mark";
-import { ArrowLeft, Check, GripVertical, Maximize2, Menu, Minimize2, PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, PanelRightOpen, Plus, SquarePen, X } from "@/components/action-icons";
+import { ActivityMark, LoadingStatus } from "./activity-mark";
+import {
+  Activity, AlertTriangle, ArrowLeft, Check, CircleX, Clock, GripVertical, Maximize2, Menu, Minimize2,
+  PanelLeftClose, PanelLeftOpen, PanelRight, PanelRightClose, PanelRightOpen, Pause, Plus, Square, SquarePen, Wrench, X,
+} from "@/components/action-icons";
 import { readView, updateView, viewKey, resumeViewState } from "@/lib/conversation-view-state";
 import { ConversationTitles } from "@/lib/conversation-titles";
 import { mergeRunEvents } from "@/lib/timeline-order";
@@ -897,7 +900,18 @@ function ConversationView({ user, conversation, messages, events, runState, mode
   </ChatLayout></>;
 }
 
-const computerStatusLabel: Record<ComputerState["status"], string> = { not_created: "未创建", creating: "创建中", running: "运行中", suspended: "已暂停", stopped: "已停止", unhealthy: "异常", missing: "待恢复", error: "连接异常" };
+// The Computer can stay running long after a task finishes. Only animate transient states.
+const computerStatus: Record<ComputerState["status"] | "loading", { label: string; mark: ReactNode }> = {
+  loading: { label: "正在连接…", mark: <ActivityMark size={16} /> },
+  not_created: { label: "未创建", mark: <Clock size={16} /> },
+  creating: { label: "创建中", mark: <ActivityMark size={16} /> },
+  running: { label: "运行中", mark: <Activity size={16} /> },
+  suspended: { label: "已暂停", mark: <Pause size={16} /> },
+  stopped: { label: "已停止", mark: <Square size={16} /> },
+  unhealthy: { label: "异常", mark: <AlertTriangle size={16} /> },
+  missing: { label: "待恢复", mark: <Wrench size={16} /> },
+  error: { label: "连接异常", mark: <CircleX size={16} /> },
+};
 
 function OpenWorkspaceButton() {
   const t = useT();
@@ -936,15 +950,18 @@ function ComputerPanel({ conversationId, createdAgentId, agentRevision, skillRev
     if (createdAgentId && !native) { setTab("agent"); setPanelOpen(true); }
   }, [createdAgentId, native, setTab, setPanelOpen]);
   const { dialog, overlay } = useWorkspaceDialog(panelOpen || expanded, expanded);
-  const [state, setState] = useState<ComputerState | null>(null);
+  const [state, setState] = useState<Pick<ComputerState, "status" | "provider" | "last_error"> | null>(null);
   useEffect(() => {
     let active = true;
-    const refresh = () => api<ComputerState>(`/api/v1/conversations/${conversationId}/computer`).then((value) => { if (active) setState(value); }).catch(() => { if (active) setState((previous) => previous ? { ...previous, status: "error" } : null); });
+    const refresh = () => api<ComputerState>(`/api/v1/conversations/${conversationId}/computer`)
+      .then(value => { if (active) setState(value ?? { status: "error" }); })
+      .catch(() => { if (active) setState(previous => ({ ...previous, status: "error" })); });
     void refresh();
     const timer = window.setInterval(refresh, 10000);
     return () => { active = false; window.clearInterval(timer); };
   }, [conversationId]);
-  const status = state?.status || "not_created";
+  const status = !state ? "loading" : Object.hasOwn(computerStatus, state.status) ? state.status : "error";
+  const { label, mark } = computerStatus[status];
   const providerLabel = state?.provider === "acs" ? "Alibaba Cloud ACS" : state?.provider === "docker" ? "Docker" : "Computer";
   return <dialog id="conversation-workspace-panel" ref={dialog} role={overlay ? "dialog" : "complementary"} aria-modal={overlay && panelOpen ? true : undefined} aria-label={t("工作区功能")} onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); setExpanded(false); setPanelOpen(false); }} className={`computer-panel ${expanded ? "preview-expanded" : ""} ${panelOpen ? "files-open" : ""}`}><ContentButton type="button" className={`panel-resizer ${resizing ? "active" : ""}`} onPointerDown={event => {
       if (!event.isPrimary || event.button !== 0) return;
@@ -956,7 +973,10 @@ function ComputerPanel({ conversationId, createdAgentId, agentRevision, skillRev
       if (Object.hasOwn(widths, event.key)) { event.preventDefault(); onWidthChange(widths[event.key]); }
     }} role="separator" aria-label={t("调整 Computer 面板宽度")} aria-orientation="vertical" aria-valuemin={minPanelWidth} aria-valuemax={Math.round(maxWidth)} aria-valuenow={Math.round(width)} title={t("拖动调整面板宽度")}><GripVertical /></ContentButton><header className="computer-panel-header">
       <WorkspaceTabBar native={native} createdAgentId={createdAgentId} />
-      <span className="sandbox-state" title={t("{0} · 用户级工作区 · {1}{2}", [providerLabel, t(computerStatusLabel[status]), state?.last_error ? `：${state.last_error}` : ""])} aria-label={t("工作区{0}", [t(computerStatusLabel[status])])}><i className={`computer-status ${status}`} /></span>
+      <span className="sandbox-state" role="img" data-status={status} aria-label={t("工作区{0}", [t(label)])}
+        title={t("{0} · 用户级工作区 · {1}{2}", [providerLabel, t(label), state?.last_error ? `：${state.last_error}` : ""])}>
+        {mark}
+      </span>
       <ContentButton type="button" className="workspace-expand-button" onClick={() => setExpanded(!expanded)} aria-label={expanded ? t("还原布局") : t("专注预览")} title={expanded ? t("还原布局") : t("专注预览")}>{expanded ? <Minimize2 /> : <Maximize2 />}</ContentButton>
       <ContentButton type="button" className="close-files-panel" onClick={() => { setExpanded(false); setPanelOpen(false); }} aria-label={overlay ? t("返回对话") : t("关闭工作区面板")}>{overlay ? <ArrowLeft /> : <X />}<span><T>{"返回对话"}</T></span></ContentButton>
     </header>

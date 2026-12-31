@@ -5,6 +5,11 @@
   padding: 0 var(--lester-space-2) 0 var(--lester-space-3); gap: var(--lester-space-1);
   overflow: visible; background: var(--lester-color-canvas); border-bottom: 0;
 }
+.computer-panel-header .sandbox-state { color: var(--lester-color-text-muted); }
+.computer-panel-header .sandbox-state .activity-mark { gap: var(--lester-space-0-5); }
+.sandbox-state[data-status="running"] { color: var(--lester-color-success); }
+.sandbox-state:is([data-status="missing"], [data-status="unhealthy"]) { color: var(--lester-color-warning); }
+.sandbox-state[data-status="error"] { color: var(--lester-color-danger); }
 .workspace-tab-bar { display: flex; flex: 1; min-width: 0; height: 100%; align-items: center; gap: 4px; }
 .workspace-tabs { display: flex; flex: 0 1 auto; align-items: center; min-width: 0; max-width: 100%; overflow-x: auto; gap: 4px; padding: 4px 2px; scrollbar-width: thin; scrollbar-color: var(--lester-color-border-strong) transparent; }
 .workspace-tabs:focus-visible { border-radius: 8px; outline: var(--lester-focus-width) solid var(--lester-color-focus); outline-offset: -2px; }

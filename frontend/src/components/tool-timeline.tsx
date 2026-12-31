@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { T, useT } from "@/components/i18n";
 import { ProductGlyph, type ProductGlyphKind } from "./product-glyph";
-import { ChevronRight, CircleX, Square } from "@/components/action-icons";
+import { ChevronRight, CircleX, Clock, Square } from "@/components/action-icons";
 import { Badge } from "@astryxdesign/core/Badge";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
@@ -10,6 +10,7 @@ import { ActivityMark } from "@/components/activity-mark";
 import { Text } from "@astryxdesign/core/Text";
 import { ChatMessage, ChatMessageBubble, ChatSystemMessage, ChatToolCalls, type ChatToolCallItem } from "@astryxdesign/core/Chat";
 import { MessageContent } from "./message-content";
+import { activityLabel as runActivityLabel, pendingProgress } from "@/lib/activity-label";
 import { fileKind } from "@/lib/file-kind";
 import { commandOutcome, commandResult } from "@/lib/command-outcome";
 
@@ -77,7 +78,8 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
     : Number.isFinite(seconds) && seconds > 0 ? t("思考了 {0} 秒", [String(seconds)]) : t("工具执行过程");
   const steps = presentation === "focus" ? items.filter(item => !staysInline(item) && (item.kind === "tool" || item.kind === "text")) : [];
   const progress = steps.length ? <ToolProgress key={terminal ? "finished" : "active"}
-    steps={steps} duration={terminal ? duration : undefined} writing={Boolean(liveText)} /> : null;
+    steps={steps} duration={terminal ? duration : undefined} writing={Boolean(liveText)}
+    pending={terminal || liveText ? undefined : pendingProgress(events)} /> : null;
   if (presentation === "focus") items = items.filter(staysInline);
   if (presentation === "history") items = items.filter(item => !staysInline(item));
   if (items.length === 0 && !progress) return null;
@@ -144,15 +146,20 @@ const toolErrorMessages = new Set([
 
 // Leave the disclosure mounted while text arrives. Only build potentially
 // large command inputs and intermediate Markdown when the reader opens it.
-function ToolProgress({ steps: history, duration, writing }: { steps: NarrativeItem[]; duration?: string; writing: boolean }) {
+function ToolProgress({ steps: history, duration, writing, pending }: {
+  steps: NarrativeItem[]; duration?: string; writing: boolean; pending?: ReturnType<typeof pendingProgress>;
+}) {
   const t = useT();
   const [expanded, setExpanded] = useState(false);
   const last = history.findLast(item => item.kind === "tool")?.activity;
   const description = last?.events.find(event => event.type === "COMMAND_STARTED")?.payload.description
     ?? commandResult(last?.events[0].payload.arguments)?.description;
-  const active = !duration && !writing && last?.status === "running";
-  const headline = duration ?? (typeof description === "string" && description.trim()
-    ? description.trim() : last ? activityLabel(last, t) : t("工具执行过程"));
+  const generating = pending?.type === "MODEL_STARTED";
+  const waiting = pending && !generating ? runActivityLabel("running", pending, t) : undefined;
+  const active = !duration && !writing && !waiting && (generating || last?.status === "running");
+  const toolDescription = typeof description === "string" ? description.trim() : "";
+  const headline = duration ?? (generating ? t("正在生成回复")
+    : toolDescription || waiting || (last ? activityLabel(last, t) : t("工具执行过程")));
   const steps = [];
   for (const item of expanded ? history : []) {
     if (item.kind === "text") {
@@ -172,20 +179,22 @@ function ToolProgress({ steps: history, duration, writing }: { steps: NarrativeI
     }
     const reason = activity.events.find(event => event.type === "TOOL_FAILED")?.payload.error;
     const knownError = typeof reason === "string" && toolErrorMessages.has(reason) ? t(reason) : undefined;
+    const status = waiting && activity === last && activity.status === "running" ? "pending" : activity.status;
     const call: ChatToolCallItem = {
       key: String(activity.id),
       name: activity.tool === "register_deliverable" ? t("整理交付文件") : activity.tool,
       stats: toolGlyph(activity.tool, args),
       target: activity.tool === "register_deliverable" && typeof args?.entry_path === "string"
         ? args.entry_path : typeof description === "string" && description.trim() ? description.trim() : undefined,
-      status: activity.status === "failed" ? "error" : activity.status === "running" ? "running" : "complete",
+      status: status === "failed" ? "error" : status === "completed" ? "complete" : status,
       resultDetail: <>{knownError && <p className="tool-call-error">{knownError}</p>}{inputDetail}</>,
     };
-    steps.push(<ChatToolCalls className={`tool-activity ${activity.status}`} key={activity.id} calls={[call]} />);
+    steps.push(<ChatToolCalls className={`tool-activity ${status}`} key={activity.id} calls={[call]} />);
   }
   return <details className="tool-progress-note" onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary data-active={active || undefined}>
+    <summary data-active={active || undefined} aria-description={toolDescription ? waiting : undefined} title={waiting}>
       <span>{headline}</span>
+      {waiting && <Clock size={14} />}
       {active && <ActivityMark size={14} />}
       <ChevronRight size={14} className="tool-progress-chevron" aria-hidden />
     </summary>

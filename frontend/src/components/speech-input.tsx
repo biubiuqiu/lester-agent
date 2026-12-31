@@ -37,13 +37,14 @@ export function SpeechComposer({ draftKey, inputRef, onText, disabled = false, a
   const recording = own && view.phase === "recording";
   const capturing = own && (view.phase === "recording" || view.phase === "permission");
   const transcribing = own && view.phase === "transcribing";
+  const busy = own && (view.phase === "permission" || transcribing);
   const occupied = Boolean(view && view.owner && view.owner !== owner && (view.phase === "recording" || view.phase === "permission" || view.phase === "transcribing"));
   const shown = active && speech?.capabilities?.enabled;
 
   return <>
     {shown && own && view.phase !== "idle" ? <div className={`speech-feedback speech-${view.phase}`} aria-label={t("语音输入")}>
       <div className="speech-status-row">
-        {view.phase === "completed" ? <Check size={15} aria-hidden="true" /> : transcribing || view.phase === "permission" ? <ActivityMark size={15} /> : recording ? <span className="speech-recording-dot" aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
+        {view.phase === "completed" ? <Check size={15} aria-hidden="true" /> : busy ? <ActivityMark size={15} /> : recording ? <span className="speech-recording-dot" aria-hidden="true" /> : <Mic size={15} aria-hidden="true" />}
         <span role={view.phase === "error" ? "alert" : "status"}>{t(view.phase === "permission" ? "正在请求麦克风…" : recording ? "正在录音" : transcribing ? "正在转写…" : view.message)}</span>
         {recording ? <span className="speech-elapsed" aria-hidden="true">{Math.floor(view.seconds / 60)}:{String(view.seconds % 60).padStart(2, "0")}</span> : null}
         <div className="speech-status-actions">
@@ -59,11 +60,16 @@ export function SpeechComposer({ draftKey, inputRef, onText, disabled = false, a
       }}><Copy size={13} />{t("复制识别文字")}</ContentButton>{copyNotice ? <p role="status">{t(copyNotice)}</p> : null}</div> : null}
     </div> : null}
     <div className={className}>{leading}
-      {shown ? <ContentButton type="button" className={`speech-microphone${capturing ? " is-recording" : ""}`} aria-label={t("语音输入")} title={t(occupied ? "另一个输入框正在使用语音。" : "语音输入")} aria-pressed={capturing} disabled={disabled || occupied || transcribing || own && view.phase === "permission"} onClick={() => {
-        setCopyNotice("");
-        if (recording) speech.stop(owner);
-        else speech.start({ owner, draftKey, input: inputRef, onText, limit: maxLength });
-      }}><Mic size={18} /></ContentButton> : null}
+      {shown ? <ContentButton type="button" className="speech-microphone" aria-label={t("语音输入")}
+        title={t(occupied ? "另一个输入框正在使用语音。" : recording ? "停止并转写" : "语音输入")}
+        aria-pressed={recording} aria-busy={busy || undefined} disabled={disabled || occupied || busy}
+        onClick={() => {
+          setCopyNotice("");
+          if (recording) speech.stop(owner);
+          else speech.start({ owner, draftKey, input: inputRef, onText, limit: maxLength });
+        }}>
+        {recording ? <Square size={18} fill="currentColor" strokeWidth={0} /> : <Mic size={18} />}
+      </ContentButton> : null}
       {children}
     </div>
   </>;

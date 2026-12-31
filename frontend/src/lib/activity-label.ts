@@ -29,3 +29,27 @@ export function activityLabel(state: "sending" | "running" | "stopping", latest?
   if (latest.type === "MODEL_STARTED" || latest.type === "MODEL_DELTA" || latest.type === "MODEL_TEXT") return t("正在生成回复");
   return t("任务已开始");
 }
+
+const progressBoundaries = new Set([
+  "RUN_STARTED", "RUN_INPUT_APPLIED", "RUN_COMPLETED", "RUN_FAILED", "RUN_CANCELLED",
+  "MODEL_COMPLETED", "TOOL_STARTED", "TOOL_COMPLETED", "TOOL_FAILED", "COMMAND_STARTED",
+]);
+
+// The timeline supplies one ordered run segment. Only a new model request or
+// a real user decision can replace the tool's own progress in its disclosure.
+export function pendingProgress(events: readonly ActivityEvent[]) {
+  let pending: ActivityEvent | undefined;
+  for (const event of events) {
+    const { type, payload } = event;
+    if (type === "MODEL_STARTED" || type === "PERMISSION_REQUESTED" || type === "INTERACTION_REQUESTED") {
+      pending = event;
+    } else if (pending && (
+      progressBoundaries.has(type) ||
+      type === "MODEL_DELTA" && payload.delta ||
+      type === "MODEL_TEXT" && payload.text ||
+      type === "PERMISSION_RESPONDED" && pending.type === "PERMISSION_REQUESTED" && pending.payload.permission_id === payload.permission_id ||
+      type === "INTERACTION_RESPONDED" && pending.type === "INTERACTION_REQUESTED" && pending.payload.interaction_id === payload.interaction_id
+    )) pending = undefined;
+  }
+  return pending;
+}

@@ -74,11 +74,11 @@ export type Project = { id:string; name:string; is_default:boolean; pinned:boole
 export type Artifact = {id:string;conversation_id:string;project_id:string;name:string;source_path:string;entry_path:string;version:string;status:"published"|"unpublished";url:string;file_count:number;size_bytes:number;created_at:string;updated_at:string;warnings?:string[]};
 
 export type ReferenceType = "context" | "conversation" | "skill";
-export type ContextReference = { id: string; title: string; type?: ReferenceType };
+export type ContextReference = { id: string; title: string; type?: ReferenceType; slug?: string };
 export type MentionInput = { type: ReferenceType; id: string };
 export type ConversationReference = { id: string; title: string; project: string; max_seq: number; updated_at: string };
 export type SkillReference = { id: string; slug: string; name: string; description: string; version: string };
-export type MentionItem = ContextReference & { type: ReferenceType; description: string; slug?: string; version?: string; project?: string; source?: string };
+export type MentionItem = ContextReference & { type: ReferenceType; description: string; version?: string; project?: string; source?: string };
 export type ContextEntry = ContextReference & { description: string; content: string; version: number; updated_at: string };
 
 export type AuthOptions = { providers: ("google" | "github")[]; registration_enabled: boolean; email_verification_required: boolean; password_reset_enabled: boolean };

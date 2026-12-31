@@ -29,7 +29,9 @@ async function choose(page: Page, title: string) {
 
   await page.getByRole("button", { name: "添加内容", exact: true }).click();
   await page.locator(".mention-actions").getByRole("button", { name: title === "Conversation Reader" ? "Skill" : "选择会话" }).click();
-  await page.getByRole("option", { name: new RegExp(title) }).click();
+  const option = page.getByRole("option", { name: new RegExp(title) });
+  if (title === "Conversation Reader") await expect(option.locator('[data-product-glyph="conversation"]')).toBeVisible();
+  await option.click();
 }
 async function pickerExposed(page: Page) {
   const option = page.getByRole("listbox", { name: "引用对象" }).getByRole("option").first();
@@ -52,6 +54,7 @@ test("mixed references preview, persist and send only typed IDs on explicit subm
   await choose(page, "Conversation Reader");
 
   await expect(page.locator(".context-references > span")).toHaveCount(2);
+  await expect(page.locator('.context-references [data-reference-type="skill"] [data-product-glyph="conversation"]')).toBeVisible();
   expect(api.mutations.filter(item => item.path.startsWith("/api/v1/conversations"))).toEqual([]);
   const source = page.getByRole("button", { name: "查看会话引用 产品 讨论", exact: true });
   await source.click();
@@ -69,6 +72,7 @@ test("mixed references preview, persist and send only typed IDs on explicit subm
   await page.reload();
   await expect(input).toHaveText("请整理 ");
   await expect(page.locator(".context-references > span")).toHaveCount(2);
+  await expect(page.locator('.context-references [data-reference-type="skill"] [data-product-glyph="conversation"]')).toBeVisible();
 
   await page.getByRole("button", { name: "添加内容", exact: true }).click();
   await page.locator(".mention-actions").getByRole("button", { name: "选择会话" }).click();
@@ -205,9 +209,11 @@ test("plus and a typed @ open identical actions without context entries", async 
   const actions = page.locator(".mention-actions button");
   await page.getByRole("button", { name: "添加内容", exact: true }).click();
   await expect(actions).toHaveText(["上传文件", "选择会话", "Skill"]);
+  await expect(actions.first().locator('[data-product-glyph="file-upload"]')).toBeVisible();
   await input.press("Escape");
   await input.fill("请参考@");
   await expect(actions).toHaveText(["上传文件", "选择会话", "Skill"]);
+  await expect(actions.first().locator('[data-product-glyph="file-upload"]')).toBeVisible();
   await input.press("ArrowDown");
   await input.press("Enter");
   await page.getByRole("option", { name: /产品 讨论/ }).click();

@@ -7,7 +7,7 @@ import { ChatComposer, ChatComposerDrawer } from "@astryxdesign/core/Chat";
 import { CodeBlock } from "@astryxdesign/core/CodeBlock";
 import Link from "next/link";
 import { ArrowLeft, ChevronRight, Plus, X } from "@/components/action-icons";
-import { ProductGlyph } from "./product-glyph";
+import { ProductGlyph, SkillGlyph } from "./product-glyph";
 import { useT } from "./i18n";
 import { usePopover } from "@astryxdesign/core/Popover";
 import { Item } from "@astryxdesign/core/Item";
@@ -16,7 +16,7 @@ import { FormTextInput } from "./form-field";
 import { ChatDraftInput } from "./chat-draft-input";
 import { Button } from "@astryxdesign/core/Button";
 import { SpeechComposer } from "./speech-input";
-import type { ContextReference, MentionItem, ReferenceType } from "@/lib/api";
+import type { ContextReference, MentionItem } from "@/lib/api";
 import { inspectMention, mentionAtCaret, type PickerKind, referenceKey, referenceType, searchMentions, type MentionPreview } from "@/lib/mentions";
 import { readView, updateView } from "@/lib/conversation-view-state";
 
@@ -34,8 +34,9 @@ type Props = {
 };
 type PickerPage = "menu" | "all" | PickerKind;
 const kindLabels = { conversation: "选择会话", skill: "Skill" };
-function ReferenceIcon({ kind }: { kind: ReferenceType }) {
-  return <ProductGlyph kind={kind === "conversation" ? "conversation" : kind === "skill" ? "skill" : "context"} size={13} />;
+function ReferenceIcon({ item, size }: { item: ContextReference; size: number }) {
+  const kind = referenceType(item);
+  return kind === "skill" ? <SkillGlyph slug={item.slug ?? ""} size={size} /> : <ProductGlyph kind={kind} size={size} />;
 }
 
 export function ContextInput({ value, onText, references, onReferences, inputRef, sendButton, attachments, tools, onUpload, conversationId, draftKey, ...props }: Props) {
@@ -160,7 +161,10 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
   }
   function choose(item: MentionItem) {
     if (references.length >= 8) { setSelectionError("每条消息最多引用 8 个对象"); return; }
-    onReferences([...references, { type: item.type, id: item.id, title: item.title }]);
+    onReferences([...references, {
+      id: item.id, title: item.title, type: item.type,
+      ...(item.type === "skill" && item.slug ? { slug: item.slug } : {}),
+    }]);
     finishSelection();
   }
   function finishSelection() {
@@ -236,9 +240,9 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
     {pickerLayer.render(open && <div className="context-picker mention-picker">
       {kind === "menu" ? <div className="mention-actions" role="group" aria-label={t("添加内容")}>
         {actions.map((action, i) => {
-          const glyph = action === "upload" ? "document" : action;
+          const glyph = action === "upload" ? "file-upload" : action;
           const label = action === "upload" ? t("上传文件") : t(kindLabels[action]);
-          return <ContentButton key={action} type="button" aria-label={label} className="mention-action"
+          return <ContentButton key={action} type="button" aria-label={label} className="mention-action glyph-trigger"
             data-active={i === index} onPointerEnter={() => setIndex(i)} onFocus={() => setIndex(i)}
             onKeyDown={event => {
               if (event.key === "ArrowUp" || event.key === "ArrowDown") {
@@ -265,7 +269,7 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
         </header>
         {error ? <p role="alert">{t(error)}<ContentButton type="button" onClick={() => { setSelectionError(""); setRetry(value => value + 1); }}>{t("重试")}</ContentButton></p> : loading ? <p style={{ height: result.items.length ? resultsHeight : undefined }}><LoadingStatus label={t("正在加载…")} /></p> : <div id={listId} role="listbox" aria-label={t("引用对象")}>{matches.map((item, i) => <Item role="option" id={`${listId}-${i}`} key={referenceKey(item)} isSelected={i === index}
           label={item.title} description={item.source === "builtin" ? t(item.description) : item.description || undefined}
-          startContent={<ReferenceIcon kind={item.type} />} endContent={kind === "all" ? <Badge label={item.type === "conversation" ? t("会话") : "Skill"} variant="neutral" /> : undefined}
+          startContent={<ReferenceIcon item={item} size={18} />} endContent={kind === "all" ? <Badge label={item.type === "conversation" ? t("会话") : "Skill"} variant="neutral" /> : undefined}
           onMouseDown={event => event.preventDefault()} onClick={() => choose(item)} />)}</div>}
         {!loading && !error && !matches.length ? <p>{t("没有匹配的可选对象，换个名称或类型试试。")}</p> : null}
       </>}
@@ -282,7 +286,7 @@ export function ContextInput({ value, onText, references, onReferences, inputRef
       previewAnchor.current = event.currentTarget;
       setPreview(null); setPreviewError(""); setPreviewLoading(true); setPreviewReference(item);
       previewLayer.show();
-    }}><ReferenceIcon kind={referenceType(item)} /><span>@{item.title}</span></ContentButton><ContentButton type="button" disabled={props.disabled} aria-label={t("移除引用 {0}", [item.title])} onClick={() => removeReference(item)}><X size={12} /></ContentButton></span>)}</div> : null}
+    }}><ReferenceIcon item={item} size={15} /><span>@{item.title}</span></ContentButton><ContentButton type="button" disabled={props.disabled} aria-label={t("移除引用 {0}", [item.title])} onClick={() => removeReference(item)}><X size={12} /></ContentButton></span>)}</div> : null}
       </ChatComposerDrawer> : undefined}
       value={value} onChange={onText} onSubmit={() => input.current?.closest("form")?.requestSubmit()} sendButton={sendButton}
       input={<ChatDraftInput editorRef={input} label={props["aria-label"]} autoFocus={props.autoFocus} placeholder={props.placeholder}

@@ -76,6 +76,13 @@ test("a live tool expands inline and keeps streaming output private without losi
  api.toolEvent("COMMAND_OUTPUT", { tool_call_id: "fixture-tool", stdout: "fixture output\n", stderr: "" });
  await expect(call).not.toContainText("fixture output");
  await expect(toggle).toBeFocused();
+ api.permissionEvent("PERMISSION_REQUESTED", { tool: "bash", permission_id: "p1" });
+ await expect(summary.locator('[data-action-icon="clock"]')).toBeVisible();
+ await expect(summary.locator(".activity-mark")).toHaveCount(0);
+ await expect(toggle).toBeFocused();
+ api.permissionEvent("PERMISSION_RESPONDED", { tool: "bash", permission_id: "p1", status: "approved" });
+ await expect(summary).toHaveAttribute("data-active", "true");
+ await expect(toggle).toBeFocused();
  const composer = page.locator(".session-chat .astryx-chat-composer");
  const supplement = (await composer.getByRole("button", { name: "补充当前任务", exact: true }).boundingBox())!;
  const queue = (await composer.getByRole("button", { name: "发送到队列", exact: true }).boundingBox())!;
@@ -97,6 +104,12 @@ test("a live tool expands inline and keeps streaming output private without losi
  await expect(call.locator(".astryx-code-block")).toContainText("printf fixture");
  await expect(call).not.toContainText("fixture output");
  await expect(input).toHaveText("问题解决后再发送这条补充");
+ api.modelEvent("MODEL_STARTED");
+ await expect(summary).toContainText("正在生成回复");
+ await expect(summary.locator(".activity-mark")).toBeVisible();
+ api.modelEvent("MODEL_DELTA", { delta: "处理中间结果" });
+ await expect(summary.locator(".activity-mark")).toHaveCount(0);
+ await expect(toggle).toBeFocused();
  if (info.project.name === "mobile") {
    await page.setViewportSize({ width: 320, height: page.viewportSize()!.height });
    for (const name of ["权限设置", "补充当前任务", "发送到队列", "停止生成"]) {

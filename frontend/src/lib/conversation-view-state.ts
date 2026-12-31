@@ -87,7 +87,10 @@ export function readView(key: string): ViewState {
       value.personalModel = typeof saved.personalModel === "string" ? saved.personalModel.slice(0, 100) : "";
       if (saved.recap && typeof saved.recap === "object") value.recap = { enabled: saved.recap.enabled !== false, seenAt: Number.isSafeInteger(saved.recap.seenAt) && saved.recap.seenAt > 0 ? saved.recap.seenAt : 0, eventId: Number.isSafeInteger(saved.recap.eventId) && saved.recap.eventId >= 0 ? saved.recap.eventId : 0, messageId: typeof saved.recap.messageId === "string" ? saved.recap.messageId.slice(0, 100) : "" };
       value.detailedProcess = saved.detailedProcess === true;
-      value.contexts = Array.isArray(saved.contexts) ? saved.contexts.filter((v: unknown) => v && typeof v === "object" && "id" in v && typeof v.id === "string" && "title" in v && typeof v.title === "string" && (!("type" in v) || v.type === "context" || v.type === "conversation" || v.type === "skill")).map((item: ContextReference) => ({ id: item.id, title: item.title, ...(item.type ? { type: item.type } : {}) })).slice(0, 8) : [];
+      value.contexts = Array.isArray(saved.contexts) ? saved.contexts.filter((v: unknown) => v && typeof v === "object" && "id" in v && typeof v.id === "string" && "title" in v && typeof v.title === "string" && (!("type" in v) || v.type === "context" || v.type === "conversation" || v.type === "skill")).slice(0, 8).map((item: ContextReference) => ({
+        id: item.id, title: item.title, ...(item.type ? { type: item.type } : {}),
+        ...(item.type === "skill" && typeof item.slug === "string" && item.slug.length <= 128 ? { slug: item.slug } : {}),
+      })) : [];
       value.agentSlug = typeof saved.agentSlug === "string" && saved.agentSlug.length <= 50 ? saved.agentSlug : "lester";
       value.executionMode = saved.executionMode === "plan" ? "plan" : "execute";
       // Earlier composers saved "standard" even when merely opening a blank new task.

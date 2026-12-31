@@ -59,6 +59,40 @@ async function noOverflow(page: Page, controls: Locator) {
   }
 }
 
+test("computer state is distinct from the active task and never moves the tab strip", async ({ page }, info) => {
+  const states = [
+    ["not_created", "未创建", "clock"], ["creating", "创建中", "activity-mark"],
+    ["running", "运行中", "activity"], ["suspended", "已暂停", "pause"],
+    ["stopped", "已停止", "square"], ["unhealthy", "异常", "alert-triangle"],
+    ["missing", "待恢复", "wrench"], ["future_status", "连接异常", "circle-x"],
+    ["error", "连接异常", "circle-x"],
+  ] as const;
+  let status: string = states[0][0];
+  await page.clock.install();
+  await page.route(`**/api/v1/conversations/${conversationId}/computer`, route => route.fulfill({ json: {
+    conversation_id: conversationId, provider: "docker", status, last_error: status === "error" ? "offline" : "",
+  } }));
+  await page.goto(source);
+  await openWorkspace(page);
+  const state = panel(page).locator(".sandbox-state");
+  await expect(state).toHaveAttribute("title", /Docker/);
+  if (info.project.name === "mobile") {
+    await expect(state).toBeHidden();
+    return;
+  }
+  for (const [next, label, icon] of states) {
+    if (status !== next) {
+      status = next;
+      await page.clock.fastForward(10_000);
+    }
+    await expect(state).toHaveAccessibleName(`工作区${label}`);
+    await expect(state).toHaveCSS("width", "18px");
+    await expect(state).toHaveCSS("height", "28px");
+    await expect(state.locator(icon === "activity-mark" ? ".activity-mark" : `[data-action-icon="${icon}"]`)).toBeVisible();
+  }
+  await expect(state).toHaveAttribute("title", /连接异常：offline/);
+});
+
 test("the tree and open tabs retain the same format artwork, including on narrow screens", async ({ page, api }) => {
   const formats = [["staff.CSV", "spreadsheet"], ["notes.md", "markdown"], ["logo.svg", "vector"], ["archive.zip", "archive"]];
   for (const [path] of formats) {
