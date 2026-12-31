@@ -55,7 +55,7 @@ export function SettingsNavigation({ active, onSelect }: { active: SettingsSecti
   return <nav className="settings-navigation" ref={navigation} aria-label={t("设置")} onKeyDown={moveFocus}>
     {settingsSections.map(({ id, label, icon }) => <ActionButton key={id} type="button" label={t(label)}
       variant="ghost" aria-current={active === id ? "page" : undefined}
-      className={active === id ? "active" : undefined} onClick={() => onSelect(id)}>
+      className={active === id ? "glyph-trigger active" : "glyph-trigger"} onClick={() => onSelect(id)}>
       <span className="settings-nav-item"><ProductGlyph kind={icon} size={20} appearance="navigation" /><span>{t(label)}</span></span>
     </ActionButton>)}
   </nav>;

@@ -1,0 +1,25 @@
+/* Hallmark · Lester public navigation · Graphite · chapter icons and link direction */
+/* Keep the chapter label still and reserve rotation for objects with a pivot. */
+.site-docs-pagination a > svg, .site-docs-external a > svg { flex: none; }
+.public-site :is(.site-docs-nav, .site-docs-toc) a:focus-visible { outline-offset: -2px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-docs-nav a {
+    transition: background-color var(--lester-duration-fast) var(--lester-ui-ease),
+      color var(--lester-duration-fast) var(--lester-ui-ease);
+  }
+  .site-docs-toc a {
+    transition: color var(--lester-duration-fast) var(--lester-ui-ease),
+      border-color var(--lester-duration-standard) var(--lester-ui-ease);
+  }
+  .site-home-actions .site-button svg,
+  .public-site a[target="_blank"] [data-action-icon="arrow-up-right"],
+  :is(.site-docs-pagination, .site-docs-legacy-link) a > svg {
+    transition: transform var(--lester-ui-duration) var(--lester-ui-ease);
+  }
+  .site-home-actions .site-button:is(:hover, :focus-visible) svg { transform: translateX(3px); }
+  .site-home-actions .site-button:active svg { transform: none; }
+  .public-site a[target="_blank"]:is(:hover, :focus-visible) [data-action-icon="arrow-up-right"] { transform: translate(1px, -1px); }
+  .site-docs-pagination a:first-child:is(:hover, :focus-visible) > svg { transform: translateX(-2px); }
+  :is(.site-docs-pagination, .site-docs-legacy-link) a:last-child:is(:hover, :focus-visible) > svg { transform: translateX(2px); }
+}

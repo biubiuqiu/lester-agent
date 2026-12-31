@@ -54,6 +54,8 @@ test("a live tool expands inline and keeps streaming output private without losi
  const call = page.locator(".conversation-stream .tool-progress-note");
  const summary = call.locator("summary");
  await expect(summary).toHaveAttribute("data-active", "true");
+ await expect(summary.locator(".activity-mark")).toBeVisible();
+ await expect(summary.locator(":scope > span").first()).toHaveCSS("animation-name", "none");
  await expect(waiting).toHaveCount(0);
  await expect(page.locator(".next-task-queue")).toHaveText("排队");
  await expect(page.locator(".next-task-queue")).toHaveAttribute("aria-keyshortcuts", "Enter");
@@ -67,6 +69,8 @@ test("a live tool expands inline and keeps streaming output private without losi
  await expect(summary).toContainText("正在：运行命令");
  await summary.press("Enter");
  const toggle = call.locator(".tool-progress-list [role=button][aria-expanded]").filter({ hasText: "bash" });
+ await expect(summary.locator(".activity-mark > span").first()).toHaveCSS("animation-name", "none");
+ await expect(call.locator(".tool-activity.running .themed-activity")).toBeVisible();
  await toggle.press("Enter");
  await expect(call.locator(".astryx-code-block")).toContainText("printf fixture");
  api.toolEvent("COMMAND_OUTPUT", { tool_call_id: "fixture-tool", stdout: "fixture output\n", stderr: "" });
@@ -88,6 +92,7 @@ test("a live tool expands inline and keeps streaming output private without losi
  await page.screenshot({ path: info.outputPath("tool-running-inline.png") });
  api.toolEvent("TOOL_COMPLETED", { tool: "bash", tool_call_id: "fixture-tool", result: { stdout: "fixture output\n", exit_code: 0 } });
  await expect(summary).toContainText("已完成：运行命令");
+ await expect(call.locator(".activity-mark")).toHaveCount(0);
  await expect(toggle).toBeFocused();
  await expect(call.locator(".astryx-code-block")).toContainText("printf fixture");
  await expect(call).not.toContainText("fixture output");

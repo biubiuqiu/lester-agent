@@ -68,17 +68,17 @@ export function UserMenu({ user, onSettingsClose }: { user: UserProfile | null; 
         <UserAvatar displayName={name} avatarKey={user?.avatar_key} avatarURL={user?.avatar_url} />
         <span className="user-account-copy"><strong>{name}</strong><small>{user?.email || t("个人账户")}</small></span><ChevronUp className="user-menu-chevron" aria-hidden />
       </ContentButton>}>
-      <DropdownMenuItem label={t("设置")} icon={<Settings size={16} />} onClick={() => {
+      <DropdownMenuItem className="user-settings-trigger" label={t("设置")} icon={<Settings size={16} />} onClick={() => {
         // A modal can cover the microphone controls without changing the route.
         if (speech?.view.phase === "permission" || speech?.view.phase === "recording") speech.cancel();
         setSettingsReturn(workspaceReturnPath(window.location.pathname + window.location.search));
       }} />
       {user?.role === "admin" && <DropdownMenuItem label={t("管理后台")} icon={<ShieldCheck size={16} />} onClick={() => navigate("/admin/users")} />}
-      {menuItems.map(item => <DropdownMenuItem key={item.path} label={t(item.label)} icon={<ProductGlyph appearance="navigation" kind={item.kind} size={16} />}
+      {menuItems.map(item => <DropdownMenuItem className="glyph-trigger" key={item.path} label={t(item.label)} icon={<ProductGlyph appearance="navigation" kind={item.kind} size={16} />}
         onClick={() => navigate(item.path)} />)}
       <DropdownMenuDivider />
-      {guide && <DropdownMenuItem label={t("新手引导")} icon={<ProductGlyph appearance="navigation" kind="onboarding" size={16} />} onClick={guide.open} />}
-      <DropdownMenuItem label={t("帮助文档")} icon={<ProductGlyph appearance="navigation" kind="document" size={16} />} onClick={() => navigate("/docs")} />
+      {guide && <DropdownMenuItem className="glyph-trigger" label={t("新手引导")} icon={<ProductGlyph appearance="navigation" kind="onboarding" size={16} />} onClick={guide.open} />}
+      <DropdownMenuItem className="glyph-trigger" label={t("帮助文档")} icon={<ProductGlyph appearance="navigation" kind="document" size={16} />} onClick={() => navigate("/docs")} />
       <DropdownMenuDivider />
       <DropdownMenuItem className="user-menu-logout" label={t(loggingOut ? "正在退出…" : "退出登录")} variant="destructive"
         icon={<LogOut size={16} />} isDisabled={loggingOut} hasCloseOnSelect={false} onClick={() => void logout()} />

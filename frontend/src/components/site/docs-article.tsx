@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Collapsible } from "@astryxdesign/core/Collapsible";
 import Link from "next/link";
 import { Github } from "lucide-react";
-import { ArrowLeft, ArrowRight, ArrowUpRight, HelpCircle, MessageSquare } from "@/components/action-icons";
+import { ArrowLeft, ArrowRight, ArrowUpRight, MessageSquare } from "@/components/action-icons";
 import { docURL, siteDocGroups, siteDocNavigation } from "@/lib/site-doc-navigation";
 import type { SiteDoc } from "@/lib/site-docs";
 import { issuesURL, repositoryURL } from "@/lib/site";
@@ -17,7 +17,7 @@ function DocNavigation({ slug, onReselect }: { slug: string; onReselect?: () => 
 
   return <nav className="site-docs-nav" aria-label={t("文档章节")}>{siteDocGroups.map((group) => <div className="site-docs-nav-group" role="group" aria-label={t(group.title)} key={group.id}>
     <p className="site-docs-nav-label" aria-hidden="true">{t(group.title)}</p>
-    {siteDocNavigation.filter((doc) => doc.group === group.id).map((doc) => <Link href={docURL(doc.slug)} prefetch={false} key={doc.slug} onNavigate={doc.slug === slug && onReselect ? event => { event.preventDefault(); onReselect(); } : undefined} aria-current={doc.slug === slug ? "page" : undefined}>{doc.glyph ? <ProductGlyph kind={doc.glyph} size={19} /> : <HelpCircle size={19} aria-hidden="true" />}<span>{t(doc.navTitle)}</span></Link>)}
+    {siteDocNavigation.filter((doc) => doc.group === group.id).map((doc) => <Link className="glyph-trigger" href={docURL(doc.slug)} prefetch={false} key={doc.slug} onNavigate={doc.slug === slug && onReselect ? event => { event.preventDefault(); onReselect(); } : undefined} aria-current={doc.slug === slug ? "page" : undefined}><ProductGlyph kind={doc.glyph} size={20} /><span>{t(doc.navTitle)}</span></Link>)}
   </div>)}</nav>;
 }
 
@@ -58,7 +58,7 @@ export function DocsArticle({ doc }: { doc: SiteDoc }) {
   const next = siteDocNavigation[index + 1];
   return <main className="site-docs" id="site-main">
     <aside className="site-docs-sidebar"><h2><T>{"帮助文档"}</T></h2><DocNavigation slug={doc.slug} /><div className="site-docs-external"><a href={repositoryURL} target="_blank" rel="noopener noreferrer"><Github size={18} aria-hidden="true" /><T>{"GitHub 仓库"}</T><ArrowUpRight size={13} aria-hidden="true" /></a><a href={issuesURL} target="_blank" rel="noopener noreferrer"><MessageSquare size={18} aria-hidden="true" /><T>{"报告问题"}</T><ArrowUpRight size={13} aria-hidden="true" /></a></div></aside>
-    <article className="site-docs-article"><MobileChapters key={doc.slug} doc={doc} /><header><h1>{t(doc.title)}</h1><p>{t(doc.description)}</p>{doc.note ? <small>{t(doc.note)}</small> : null}</header>{doc.slug === "usage" ? <DocLegacyNavigation /> : null}{doc.sections.map((section) => <section key={section.id} className="site-docs-section" aria-labelledby={section.id}><h2 id={section.id}>{t(section.title)}</h2>{section.content}</section>)}<nav className="site-docs-pagination" aria-label={t("相邻文档")}>{previous ? <Link href={docURL(previous.slug)} prefetch={false}><ArrowLeft size={16} aria-hidden="true" />{t(previous.navTitle)}</Link> : <Link href="/"><T>{"返回首页"}</T></Link>}{next ? <Link href={docURL(next.slug)} prefetch={false}>{t(next.navTitle)}<ArrowRight size={16} aria-hidden="true" /></Link> : <Link href={docURL("")} prefetch={false}><T>{"返回快速开始"}</T><ArrowRight size={16} aria-hidden="true" /></Link>}</nav></article>
+    <article className="site-docs-article"><MobileChapters key={doc.slug} doc={doc} /><header><h1>{t(doc.title)}</h1><p>{t(doc.description)}</p>{doc.note ? <small>{t(doc.note)}</small> : null}</header>{doc.slug === "usage" ? <DocLegacyNavigation /> : null}{doc.sections.map((section) => <section key={section.id} className="site-docs-section" aria-labelledby={section.id}><h2 id={section.id}>{t(section.title)}</h2>{section.content}</section>)}<nav className="site-docs-pagination" aria-label={t("相邻文档")}>{previous ? <Link href={docURL(previous.slug)} prefetch={false}><ArrowLeft size={16} aria-hidden="true" />{t(previous.navTitle)}</Link> : <Link href="/"><ArrowLeft size={16} /><T>{"返回首页"}</T></Link>}{next ? <Link href={docURL(next.slug)} prefetch={false}>{t(next.navTitle)}<ArrowRight size={16} aria-hidden="true" /></Link> : <Link href={docURL("")} prefetch={false}><T>{"返回快速开始"}</T><ArrowRight size={16} aria-hidden="true" /></Link>}</nav></article>
     <PageContents key={doc.slug} doc={doc} />
   </main>;
 }

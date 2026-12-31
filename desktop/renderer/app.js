@@ -1,4 +1,4 @@
-import { initializeSettings, showSettings, initializeChat, renderLocalComposer, renderWorkspaceTabs, renderDirectory, clearSearch, clearWorkspacePanel, renderApprovalPanel, renderFilesPanel, renderModels, renderNotice, renderSettingsError, renderReceipt, renderTerminalPrompt, renderActions, populateModelFields, populateCloudOrigin, renderTranscript, showTranscriptNotice } from './assets/astryx/actions.js';
+import { initializeSettings, showSettings, initializeChat, renderLocalComposer, renderWorkspaceTabs, renderDeviceStatus, renderDirectory, clearSearch, clearWorkspacePanel, renderApprovalPanel, renderFilesPanel, renderModels, renderNotice, renderSettingsError, renderReceipt, renderTerminalPrompt, renderActions, populateModelFields, populateCloudOrigin, renderTranscript, showTranscriptNotice } from './assets/astryx/actions.js';
 import { t,locale,setLocale,translate } from './i18n.js';
 import { buildSidebar } from './sidebar.js';
 import { platformPresentation, shortcutAction } from './platform.js';
@@ -60,7 +60,7 @@ function renderSidebar(){
  $('recent-section').hidden=!directory.ungrouped.length;
  scroll.scrollTop=position;
  if(focusKey){const replacement=[...scroll.querySelectorAll('[data-sidebar-key]')].find(node=>node.dataset.sidebarKey===focusKey);replacement?.closest('button')?.focus({preventScroll:true});}
- const status=s.native?.runner?.status||'starting',device=$('device-status');device.dataset.status=status;device.replaceChildren(el('span','status-dot'),el('span','',t(status==='ready'?'ready':status==='starting'?'starting':'runnerError')));
+ renderDeviceStatus(s.native?.runner?.status || 'starting', t);
 }
 function renderPickers() {
  const candidates = [...(s.native?.models || []), ...s.cloudModels.filter(item => item.source !== 'local').map(item => ({...item, id: 'cloud:' + item.id.replace(/^cloud:/, '')}))];

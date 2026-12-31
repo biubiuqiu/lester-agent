@@ -1,0 +1,43 @@
+/* Hallmark · Lester · Graphite · action feedback */
+/* Motion stays inside the control. Only committed state changes draw a confirmation. */
+.copy-control[data-feedback="copied"] .content-copy [data-action-icon="check"] { color: var(--lester-color-success); }
+#workspace-tab-add[aria-expanded="true"] [data-action-icon="plus"] { transform: rotate(45deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  #workspace-tab-add [data-action-icon="plus"],
+  .user-settings-trigger [data-action-icon="settings"] {
+    transition: transform var(--lester-duration-enter) var(--lester-ease-enter);
+  }
+  .user-settings-trigger:is(:hover, :focus-visible) [data-action-icon="settings"] { transform: rotate(30deg); }
+  .copy-control[data-feedback="copied"] [data-action-icon="check"] path,
+  .speech-completed [data-action-icon="check"] path,
+  .login-password-control [data-icon-part="slash"] {
+    stroke-dasharray: 1;
+    animation: trace-action var(--lester-duration-enter) var(--lester-ease-standard);
+  }
+
+  .workspace-shell [data-icon-part],
+  .astryx-chat-send-button [data-action-icon="arrow-up"] {
+    transition: translate var(--lester-duration-standard) var(--lester-ease-standard);
+  }
+  .workspace-shell :is(button, a):is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+    & [data-icon-part="nib"] { translate: .9px -.9px; }
+    & [data-icon-part="inward"] { translate: -1.3px; }
+    & [data-icon-part="outward"] { translate: 1.3px; }
+    & [data-icon-part="ne"] { translate: 1px -1px; }
+    & [data-icon-part="sw"] { translate: -1px 1px; }
+    & [data-icon-part="stem"] { translate: 0 1.5px; }
+  }
+  .astryx-chat-send-button:is(:hover, :focus-visible):not(:disabled, [aria-disabled="true"], [aria-busy="true"]) [data-action-icon="arrow-up"] { translate: 0 -1px; }
+  .file-tree-row[aria-expanded="true"] [data-part="flap"] {
+    transform-origin: 50% 86%;
+    animation: open-folder-flap var(--lester-duration-enter) var(--lester-ease-enter);
+  }
+  .workspace-add-menu button:is(:hover, :focus-visible):not(:disabled) [data-part="cursor"] {
+    animation: terminal-caret var(--lester-duration-slow) var(--lester-ease-standard);
+  }
+
+  @keyframes trace-action { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes open-folder-flap { from { transform: skewX(10deg) scaleY(1.14); } }
+  @keyframes terminal-caret { 45% { opacity: .15; } }
+}

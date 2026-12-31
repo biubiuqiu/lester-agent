@@ -1,6 +1,9 @@
 import { CodeBlock } from '@astryxdesign/core/CodeBlock';
 import { Collapsible } from '@astryxdesign/core/Collapsible';
 import { icon } from './icon.jsx';
+import { fileKind } from '../../frontend/src/lib/file-kind';
+import { ActivityMark } from '../../frontend/src/components/activity-mark';
+import { CircleCheck, CircleX, AlertTriangle } from '../../frontend/src/components/action-icons';
 import { DesktopTheme } from './theme.jsx';
 import { useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -69,7 +72,7 @@ export function renderFilesPanel({ title, parent, files, choose, more, truncated
   render('workspace-body', <>
     <div className="file-toolbar"><strong>{title}</strong>{parent && <Button label={t('parentFolder')} variant="ghost" onClick={parent} />}</div>
     <div className="file-list">{files.map(entry => {
-      const kind = entry.is_dir ? 'project' : /\.html?$/.test(entry.path) ? 'web' : /\.(js|ts|go|py|json|css|tsx|jsx)$/.test(entry.path) ? 'code' : 'document';
+      const kind = entry.is_dir ? 'folder' : fileKind(entry.name);
       return <Button key={entry.path} className="file-row" label={entry.name} title={entry.path} icon={image(kind, 19)} variant="ghost" onClick={() => choose(entry)} />;
     })}
       {!files.length && <div className="pane-empty">{t('emptyFiles')}</div>}
@@ -100,22 +103,44 @@ export function renderTerminalPrompt(open, t) {
   render('workspace-body', <div className="pane-empty"><p>{t('terminalHint')}</p><Button label={t('openTerminal')} onClick={open} /></div>);
 }
 
+export function renderDeviceStatus(status, t) {
+  const ready = status === 'ready', starting = status === 'starting';
+  document.getElementById('device-status').dataset.status = status;
+  render('device-status', <>
+    <span aria-hidden="true" className="runner-mark">
+      {ready ? <CircleCheck size={15} /> : starting ? <ActivityMark size={15} /> : <CircleX size={15} />}
+    </span>
+    <span className="runner-label">{t(ready ? 'ready' : starting ? 'starting' : 'runnerError')}</span>
+  </>);
+}
+
+function TaskMark({ status, offline, label, id }) {
+  return <span id={id} role="img" title={label} aria-label={label} className={'task-mark ' + status} data-offline={offline || undefined}>
+    {status === 'running' ? <ActivityMark size={15} /> : status === 'failed' ? <CircleX size={15} /> : <AlertTriangle size={15} />}
+  </span>;
+}
+
 export function renderDirectory({ directory, expanded, more, source, projectId, conversationId, onToggle, newTask, showMore, open, targetLabel, date, t }) {
   function row(item, nested) {
     const selected = item.id === conversationId && source === item._source;
     const hasState = ['running', 'failed', 'interrupted'].includes(item.status);
-    const hasMeta = hasState || !nested || item.online === false;
+    const hasMeta = !nested || item.online === false;
+    const stateId = 'task-state-' + item._source + '-' + item.id;
     const metaId = 'task-meta-' + item._source + '-' + item.id;
     const title = item.title || t('newTask');
+    const stateLabel = hasState && (item.online === false ? t('lastState') + ' ' + t(item.status) : t(item.status));
     return <Button key={item._source + ':' + item.id} variant="ghost" className={'conversation-row' + (selected ? ' selected' : '')}
-      label={title} data-sidebar-key={'task:' + item._source + ':' + item.id} aria-current={selected ? 'page' : 'false'} aria-describedby={hasMeta ? metaId : undefined}
+      label={title} data-sidebar-key={'task:' + item._source + ':' + item.id} aria-current={selected ? 'page' : 'false'} aria-describedby={[hasState && stateId, hasMeta && metaId].filter(Boolean).join(' ') || undefined}
       title={title + '\n' + (item.project_name || '') + ' · ' + targetLabel(item) + (item.online === false ? ' · ' + t('offline') + ' · ' + t('lastState') + ' ' + date(item.updated_at) : '')}
-      onClick={() => open(item)}>{icon('chat')}<span className="row-text"><span className="row-title">{title}</span>
-        {hasMeta && <span className="row-meta" id={metaId}>
-          {hasState && <span className={'status-dot ' + item.status} aria-label={t(item.status)} title={t(item.status)} />}
-          {!nested && <><span className="project-name">{item.project_name || t('project')}</span><span className="badge">{targetLabel(item)}</span></>}
-          {item.online === false && <span title={t('lastState') + ' ' + date(item.last_seen_at || item.updated_at)}>{t('offline')}</span>}
-        </span>}</span></Button>;
+      onClick={() => open(item)}>
+        {hasState ? <TaskMark id={stateId} status={item.status} offline={item.online === false} label={stateLabel} /> : icon('chat')}
+        <span className="row-text"><span className="row-title">{title}</span>
+          {hasMeta && <span className="row-meta" id={metaId}>
+            {!nested && <><span className="project-name">{item.project_name || t('project')}</span><span className="badge">{targetLabel(item)}</span></>}
+            {item.online === false && <span title={t('lastState') + ' ' + date(item.last_seen_at || item.updated_at)}>{t('offline')}</span>}
+          </span>}
+        </span>
+    </Button>;
   }
   render('project-list', <>
     {directory.groups.map(({ key, project, conversations, total }, index) => {

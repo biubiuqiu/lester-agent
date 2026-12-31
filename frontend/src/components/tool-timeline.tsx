@@ -26,7 +26,13 @@ const toolKinds: Partial<Record<string, ProductGlyphKind>> = {
   bash: "terminal", computer_exec: "terminal", task_output: "terminal", stop_task: "terminal",
   list_files: "folder", computer_list_files: "folder", read: "document", write: "document",
   edit: "document", computer_read_file: "document", computer_write_file: "document",
-  load_skill: "skill", read_conversation: "conversation", register_deliverable: "document",
+  load_skill: "skill", save_agent: "agent", read_conversation: "conversation",
+  read_tool_result: "context", register_deliverable: "document", deploy_html: "web",
+  ask_user_question: "conversation", enter_plan_mode: "strategy", propose_plan: "review",
+  list_schedules: "automation", propose_schedule: "automation",
+  list_app_connections: "connections", read_app: "connections",
+  list_github_repositories: "project", github_checkout: "code",
+  github_prepare_publish: "review", github_publish: "publish",
 };
 
 function toolGlyph(tool: string, args: Record<string, unknown> | null) {
@@ -144,6 +150,7 @@ function ToolProgress({ steps: history, duration, writing }: { steps: NarrativeI
   const last = history.findLast(item => item.kind === "tool")?.activity;
   const description = last?.events.find(event => event.type === "COMMAND_STARTED")?.payload.description
     ?? commandResult(last?.events[0].payload.arguments)?.description;
+  const active = !duration && !writing && last?.status === "running";
   const headline = duration ?? (typeof description === "string" && description.trim()
     ? description.trim() : last ? activityLabel(last, t) : t("工具执行过程"));
   const steps = [];
@@ -177,8 +184,9 @@ function ToolProgress({ steps: history, duration, writing }: { steps: NarrativeI
     steps.push(<ChatToolCalls className={`tool-activity ${activity.status}`} key={activity.id} calls={[call]} />);
   }
   return <details className="tool-progress-note" onToggle={event => setExpanded(event.currentTarget.open)}>
-    <summary data-active={!duration && !writing || undefined}>
+    <summary data-active={active || undefined}>
       <span>{headline}</span>
+      {active && <ActivityMark size={14} />}
       <ChevronRight size={14} className="tool-progress-chevron" aria-hidden />
     </summary>
     {expanded && <div className="tool-progress-list">{steps}</div>}

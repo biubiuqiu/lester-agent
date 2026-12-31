@@ -261,8 +261,6 @@
     transition: background-color var(--lester-ui-duration) var(--lester-ui-ease),
       box-shadow var(--lester-ui-duration) var(--lester-ui-ease);
   }
-  .site-home-actions .site-button svg { transition: transform var(--lester-ui-duration) var(--lester-ui-ease); }
-  .site-home-actions .site-button:hover svg { transform: translate(2px, -2px); }
   .cloud-machine img { animation: cloud-arrive 700ms var(--lester-ui-ease) backwards; }
   .site-home-copy { animation: cloud-intro var(--lester-ui-reveal) var(--lester-ui-ease) backwards; }
   @supports (animation-timeline: view()) {

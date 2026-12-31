@@ -5,7 +5,7 @@ import { T, useT } from "@/components/i18n";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 import { Button } from "@astryxdesign/core/Button";
-import { ArrowUpRight } from "@/components/action-icons";
+import { ArrowRight, ArrowUpRight } from "@/components/action-icons";
 import { Brand } from "@/components/brand";
 import { issuesURL, repositoryURL } from "@/lib/site";
 
@@ -17,7 +17,7 @@ export function WorkspaceEntry({ hero = false }: { hero?: boolean }) {
   const t = useT();
   return <Button as={WorkspaceLink} href="/app" label={t(hero ? "开始使用" : "进入工作区")} variant="primary"
     className={hero ? "site-button site-button-dark" : "site-button site-button-dark site-workspace-link"}
-    endContent={hero ? <ArrowUpRight size={20} aria-hidden="true" /> : undefined} />;
+    endContent={hero ? <ArrowRight size={20} aria-hidden="true" /> : undefined} />;
 }
 
 export function SiteBrand() {

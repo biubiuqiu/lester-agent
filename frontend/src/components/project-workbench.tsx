@@ -19,6 +19,7 @@ import { useI18n, useT } from "./i18n";
 import { ProjectRulesEditor } from "./project-rules";
 import { ArtifactIcon, ConversationIcon, ProjectIcon } from "./workspace-icons";
 import { ProductGlyph } from "./product-glyph";
+import { fileKind } from "@/lib/file-kind";
 import { ConversationRunMark, type UnreadRunResult } from "./run-awareness";
 
 export function ProjectWorkbench({ project, conversations, user, unread, onOpen }: {
@@ -145,7 +146,7 @@ export function ProjectWorkbench({ project, conversations, user, unread, onOpen 
           <div className="project-result-grid">{current?.deliverables.map(item => <article className="project-result-card" key={item.id}>
             <div className="project-result-copy">
               <header>
-                <ProductGlyph kind={item.kind === "html" ? "web" : "document"} size={32} />
+                <ProductGlyph kind={item.kind === "html" ? "web" : fileKind(item.entry_path)} size={32} />
                 <div><h2>{item.title}</h2><p className="project-result-path" title={item.entry_path}>{item.entry_path}</p></div>
               </header>
               {item.summary ? <p className="project-result-summary">{item.summary}</p> : null}

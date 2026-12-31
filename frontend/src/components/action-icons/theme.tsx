@@ -1,4 +1,5 @@
 import { neutralTheme } from "@astryxdesign/theme-neutral/built";
+import { ActivityMark } from "../activity-mark";
 import * as Icons from "./index";
 
 // Keep the preset's metrics and interaction states. These slots also cover portalled
@@ -17,6 +18,11 @@ const slots = {
 
 export const lesterTheme = {
   ...neutralTheme,
+  // Astryx owns the accessible status, size and shade of the spinner slot.
+  indicators: {
+    ...neutralTheme.indicators,
+    spinner: () => <ActivityMark className="themed-activity" />,
+  },
   icons: {
     ...neutralTheme.icons,
     ...Object.fromEntries(Object.entries(slots).map(([name, Icon]) => [name, <Icon key={name} size="1em" />])),

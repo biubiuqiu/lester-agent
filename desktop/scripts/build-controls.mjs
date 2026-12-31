@@ -7,6 +7,12 @@ await build({
   entryPoints: ['ui/actions.jsx'],
   outdir: 'renderer/assets/astryx',
   bundle: true,
+  // The shared icon components live under frontend. Always bind their JSX and
+  // neutral preset to the desktop install, even when both workspaces are built.
+  alias: {
+    'react/jsx-runtime': fileURLToPath(import.meta.resolve('react/jsx-runtime')),
+    '@astryxdesign/theme-neutral/built': fileURLToPath(import.meta.resolve('@astryxdesign/theme-neutral/built')),
+  },
   format: 'esm',
   jsx: 'automatic',
   minify: true,

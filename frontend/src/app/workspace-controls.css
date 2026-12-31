@@ -92,7 +92,7 @@
   height: var(--lester-icon-size-sm);
   stroke-width: var(--lester-icon-stroke-width-small);
 }
-.workspace-shell .mobile-menu svg.action-icon { width: 18px; height: 18px; }
+.workspace-shell .mobile-menu svg.action-icon { width: var(--lester-icon-size-sm); height: var(--lester-icon-size-sm); }
 .workspace-shell .compose-actions .send-button:disabled { background: var(--lester-color-disabled); color: var(--lester-color-disabled-text); cursor: not-allowed; }
 
 .workspace-shell .composer-queue { padding-bottom: 16px; }

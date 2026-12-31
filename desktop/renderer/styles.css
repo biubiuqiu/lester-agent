@@ -33,18 +33,31 @@ button img, .ui-icon { flex: none; }
 .row-meta { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 11px; color: var(--lester-color-text-muted); }
 .row-meta .project-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; max-width: 110px; }
 .badge { display: inline-flex; align-items: center; flex: none; font-size: 11px; color: var(--lester-color-text-muted); white-space: nowrap; }
-.status-dot { display: inline-block; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--lester-color-text-subtle); }
-.status-dot.running { background: var(--lester-color-info); }
-.status-dot.failed, .status-dot.interrupted { background: var(--lester-color-danger); }
+/* Change the chat glyph in place. Status should never add a second line. */
+.task-mark, .runner-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 15px; height: 15px; }
+.task-mark { margin-top: 3px; }
+.task-mark.running { color: var(--lester-color-success); }
+.task-mark.failed { color: var(--lester-color-danger); }
+.task-mark.interrupted { color: var(--lester-color-warning); }
+/* An offline task describes the last known state, not live activity. */
+.task-mark.running[data-offline] { color: var(--lester-color-text-muted); }
+.task-mark[data-offline] .activity-mark > span { animation: none; }
 .show-more { padding: 5px 9px; font-size: 12px; color: var(--lester-color-text-muted); }
 .empty-list { padding: 10px 8px; margin: 0; font-size: 12px; color: var(--lester-color-text-muted); }
 #recent-section { margin-top: 19px; padding-top: 15px; border-top: 1px solid var(--lester-color-border); }
 .sidebar-footer { padding-top: 10px; border-top: 1px solid var(--lester-color-border); }
 .device-row { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
 .device-status { display: flex; align-items: center; gap: 7px; min-width: 0; padding: 7px 8px; font-size: 11px; color: var(--lester-color-text-muted); }
-.device-status > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.device-status[data-status=ready] .status-dot { background: var(--lester-color-success); }
-.device-status[data-status=error] .status-dot { background: var(--lester-color-danger); }
+.device-status .runner-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.runner-mark { color: var(--lester-color-danger); }
+.device-status[data-status=ready] .runner-mark { color: var(--lester-color-success); }
+.device-status[data-status=starting] .runner-mark { color: var(--lester-color-text-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .project-add { transition: opacity var(--lester-duration-fast) var(--lester-ease-standard); }
+  .project-group:focus-within .project-add { transition: none; }
+  .runner-mark [data-action-icon=circle-check] path { animation: runner-connected var(--lester-duration-enter) var(--lester-ease-enter); }
+  @keyframes runner-connected { from { stroke-dasharray: 14; stroke-dashoffset: 14; } to { stroke-dasharray: 14; stroke-dashoffset: 0; } }
+}
 .settings-button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 40px; padding: 8px; text-align: left; font-size: 13px; }
 .shortcut { margin-left: auto; font-size: 11px; color: var(--lester-color-text-subtle); }
 .new-task .shortcut { color: inherit; opacity: .65; }

@@ -4,7 +4,7 @@ export function WorkArt({ kind, compact, paint, gradient }: GlyphArtProps) {
   switch (kind) {
     case "model": return <>
       <path d="m3 13.9 8.1-4.1a2 2 0 0 1 1.8 0l8.1 4.1a1.1 1.1 0 0 1 0 2l-8.1 4.5a2 2 0 0 1-1.8 0L3 15.9a1.1 1.1 0 0 1 0-2Z" fill={paint.light} />
-      <path d="m3 7.8 8.1-4.3a2 2 0 0 1 1.8 0L21 7.8a1.1 1.1 0 0 1 0 2l-8.1 4.3a2 2 0 0 1-1.8 0L3 9.8a1.1 1.1 0 0 1 0-2Z" fill={gradient} />
+      <path data-glyph-part="layer" d="m3 7.8 8.1-4.3a2 2 0 0 1 1.8 0L21 7.8a1.1 1.1 0 0 1 0 2l-8.1 4.3a2 2 0 0 1-1.8 0L3 9.8a1.1 1.1 0 0 1 0-2Z" fill={gradient} />
     </>;
     case "skill": return <>
       <path d="M4.8 6.2h3a2.9 2.9 0 1 1 5.4 0h3A1.8 1.8 0 0 1 18 8v3a2.9 2.9 0 1 1 0 5.4v2.8a1.8 1.8 0 0 1-1.8 1.8H13a2.8 2.8 0 1 0-5.2 0h-3A1.8 1.8 0 0 1 3 19.2V8a1.8 1.8 0 0 1 1.8-1.8Z" fill={gradient} />

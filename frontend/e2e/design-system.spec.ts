@@ -39,7 +39,7 @@ test("the public workbench renders and responds without API, font or asset reque
   await expect(page).toHaveTitle("Lester · Design system");
   await expect(page.locator("main")).toBeVisible();
   await expect(page.locator(".logo-primary svg")).toBeVisible();
-  await expect(page.locator(".glyph-tile:has(.product-glyph)")).toHaveCount(28);
+  await expect(page.locator(".glyph-tile:has(.product-glyph)")).toHaveCount(44);
   await expect(page.locator(".glyph-tile:has(.action-icon)")).toHaveCount(86);
   await expect(page.locator(".shadow-specimens figure")).toHaveCount(3);
   await page.locator("#motion-preview").click();
@@ -143,7 +143,7 @@ test("colored entity art keeps filled silhouettes, local gradients and compact g
       const box = svg.getBBox(), screen = svg.getBoundingClientRect();
       return { kind: svg.dataset.productGlyph, appearance: svg.dataset.glyphAppearance, optical: svg.dataset.opticalSize, colors: colors.size, filledShapes, broadStrokes, missingReferences, bounds: { x: box.x, y: box.y, right: box.x + box.width, bottom: box.y + box.height }, size: { width: screen.width, height: screen.height } };
     }));
-    expect(art).toHaveLength(28);
+    expect(art).toHaveLength(44);
     for (const glyph of art) {
       expect(glyph.appearance, glyph.kind).toBe("color");
       expect(glyph.optical, glyph.kind).toBe(size <= 20 ? "compact" : "regular");

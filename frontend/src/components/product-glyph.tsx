@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, type SVGProps } from "react";
+import { FileArt } from "./glyph-art/file-art";
+import { SiteArt } from "./glyph-art/site";
 import { CloudArt } from "./glyph-art/cloud-art";
 import { ProjectContentArt } from "./glyph-art/project-content";
 import { WorkArt } from "./glyph-art/work-art";
@@ -27,7 +29,7 @@ export function ProductGlyph({ kind, open, size = 24, className = "", appearance
         <stop stopColor={paint.paper} /><stop offset="1" stopColor={paint.light} />
       </linearGradient>
     </defs>
-    <CloudArt {...art} /><ProjectContentArt {...art} /><WorkArt {...art} /><SystemArt {...art} />
+    <CloudArt {...art} /><FileArt {...art} /><SiteArt {...art} /><ProjectContentArt {...art} /><WorkArt {...art} /><SystemArt {...art} />
   </svg>;
 }
 

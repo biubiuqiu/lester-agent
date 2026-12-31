@@ -8,6 +8,7 @@ import { T, useT } from "@/components/i18n";
 import { useMemo, useState, type ReactNode } from "react";
 import { ChevronRight, MessageSquare, RefreshCw } from "@/components/action-icons";
 import { ProductGlyph } from "./product-glyph";
+import { fileKind } from "@/lib/file-kind";
 import { ArtifactIcon } from "./workspace-icons";
 import { deliverableKind } from "@/lib/deliverables";
 import { FileDownload, useFileWorkspace } from "./file-workspace";
@@ -31,7 +32,7 @@ export function Deliverables({ panel = false }: { panel?: boolean }) {
         setPanelTab("results");
         setPanelOpen(true);
       }}>
-        {file ? <ProductGlyph kind={(record?.kind ?? deliverableKind(file)) === "html" ? "web" : "document"} size={18} /> : <ArtifactIcon size={18} />}
+        {file ? <ProductGlyph kind={(record?.kind ?? deliverableKind(file)) === "html" ? "web" : fileKind(file.name)} size={18} /> : <ArtifactIcon size={18} />}
         <span className="delivery-receipt-title">{title}</span>
         {file ? null : <Text type="supporting" color="secondary">{results.length}</Text>}
         <ChevronRight size={16} aria-hidden="true" />
@@ -54,7 +55,7 @@ export function Deliverables({ panel = false }: { panel?: boolean }) {
         const kind = record?.kind ?? deliverableKind(file);
         return <Card role="article" className="deliverable-card" padding={3} key={record?.id ?? file.path}>
           <div className="deliverable-heading">
-            <ProductGlyph kind={kind === "html" ? "web" : "document"} size={20} />
+            <ProductGlyph kind={kind === "html" ? "web" : fileKind(file.name)} size={20} />
             <Text type="label" className="deliverable-title">{record?.title || file.name}</Text>
             <ActionButton type="button" size="sm" variant="ghost" onClick={() => open(file, "preview")} label={t("预览成果 {0}", [file.name])}>{t("预览")}</ActionButton>
           </div>

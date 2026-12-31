@@ -41,7 +41,7 @@ try {
     const projects = [{ id: 'p-1', name: 'lester-agent', path: platform === 'darwin' ? '/Users/example/Projects/lester-agent' : '/mnt/g/codespace/lester-agent' }, { id: 'p-2', name: '个人项目', path: platform === 'darwin' ? '/Users/example/Projects/personal' : '/mnt/g/personal' }];
     const tasks = [
       { id: 'c-1', title: '优化客户端界面', project_id: 'p-1', project_name: 'lester-agent', status: 'completed', model_id: 'fixture', updated_at: '2026-11-14' },
-      { id: 'c-2', title: '整理项目文档', project_id: 'p-1', project_name: 'lester-agent', status: 'completed', model_id: 'fixture', updated_at: '2026-11-13' },
+      { id: 'c-2', title: '整理项目文档', project_id: 'p-1', project_name: 'lester-agent', status: 'failed', model_id: 'fixture', updated_at: '2026-11-13' },
       { id: 'c-3', title: '读书笔记', project_id: 'p-2', project_name: '个人项目', status: 'idle', model_id: 'fixture', updated_at: '2026-11-12' },
     ];
     const state = { profile_id: 'renderer-fixture', platform, runner: { status: 'ready' }, secret_storage: { available: true }, cloud: { signed_in: false }, models: [{ id: 'fixture', name: '示例模型', provider: 'openai_compatible', model_id: 'fixture' }] };
@@ -118,6 +118,12 @@ try {
   const group = page.locator('[data-project-key="local:p-1"]');
   const groupDisclosure = group.getByRole('button', { name: /^lester-agent/ });
   await expect(group.locator('.conversation-row')).toHaveCount(2);
+  await expect(page.locator('#device-status [data-action-icon="circle-check"]')).toBeVisible();
+  await expect(groupDisclosure.locator('[data-action-icon="chevron-right"]')).toBeVisible();
+  const failed = group.locator('[data-sidebar-key="task:local:c-2"]');
+  await expect(failed.locator('.task-mark [data-action-icon="circle-x"]')).toBeVisible();
+  await expect(failed).toHaveAccessibleDescription(/失败/);
+  await expect(failed.locator('.row-meta')).toHaveCount(0);
   await expect(groupDisclosure).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('#recent-section')).toBeHidden();
   await expect(page.locator('html')).toHaveAttribute('data-platform', platform);
@@ -279,6 +285,9 @@ try {
 
   // Workspace views retain read-only preview isolation and keyboard tab access.
   await page.locator('#workspace-toggle').click();
+  await expect(page.locator('#workspace-body .file-row img')).toHaveCount(2);
+  await expect(page.locator('#workspace-body .file-row img').nth(0)).toHaveAttribute('src', 'assets/web.svg');
+  await expect(page.locator('#workspace-body .file-row img').nth(1)).toHaveAttribute('src', 'assets/markdown.svg');
   await page.locator('#workspace-body').getByText('index.html', { exact: true }).click();
   const preview = page.frameLocator('.preview-frame').frameLocator('#document');
   await expect(preview.getByRole('heading')).toHaveText('Isolated preview');
@@ -361,6 +370,10 @@ try {
   await expect(liveTool.locator('.astryx-code-block').filter({ hasText: 'Notes from this run' })).toBeVisible();
   await expect(liveRead).toBeFocused();
   await page.locator('#approval .astryx-collapsible button').first().click();
+  const runningMark = group.locator('[data-sidebar-key="task:local:c-1"] .task-mark.running');
+  await expect(runningMark.locator('.activity-mark > span')).toHaveCount(3);
+  assert.equal(await runningMark.evaluate(node => node.getAnimations({ subtree: true }).length), 0);
+  await expect(page.locator('#stop [data-action-icon="square"]')).toBeVisible();
   await page.locator('#stop').scrollIntoViewIfNeeded();
   const stop = await page.locator('#stop').boundingBox();
   assert.ok(stop.y >= 0 && stop.y + stop.height <= 540, 'stop remains reachable alongside expanded permission details');

@@ -256,7 +256,9 @@
 .tool-progress-list { display: grid; gap: var(--lester-space-1-5); padding: 8px 0 4px var(--lester-space-4); border-inline-start: 1px solid var(--line); margin: var(--lester-space-1) 0 4px 4px; }
 .tool-progress-message { color: var(--ink); }
 
-/* The description is the only moving part of an active tool row. */
+/* The description stays legible while the activity mark moves. */
+.tool-progress-note > summary[data-active] { color: var(--lester-color-brand-text); }
+.tool-progress-note > summary .activity-mark { color: var(--lester-color-text-muted); }
 .tool-progress-note > summary:is(:hover,:focus-visible),
 .tool-progress-note[open] > summary { color: var(--lester-color-text); }
 .tool-progress-note > summary:focus-visible {
@@ -267,16 +269,12 @@
 .tool-progress-list { min-width: 0; grid-template-columns: minmax(0, 1fr); }
 .workspace-shell .workspace-panel-button[aria-expanded="true"] { color: var(--lester-pen); background: var(--lester-wash); }
 @media (prefers-reduced-motion: no-preference) {
-  .tool-progress-note > summary[data-active] > span {
-    color: var(--lester-color-text);
-    animation: tool-reading 1.8s ease-in-out infinite;
-  }
-  .tool-progress-note > summary:hover > span { animation: none; }
+  /* Once open, only the running tool animates. Keep the disclosure target still. */
+  .tool-progress-note[open] > summary .activity-mark > span { animation: none; }
   .tool-progress-chevron { transition: transform var(--lester-duration-standard) var(--lester-ease-standard); }
   .tool-progress-list { animation: workspace-popover-enter var(--lester-duration-standard) var(--lester-ease-enter); }
   .rail-row-actions { transition: opacity var(--lester-duration-fast) ease-out; }
 }
-@keyframes tool-reading { 50% { opacity: .72; } }
 @media (pointer: coarse) {
   .tool-progress-note > summary { min-height: var(--lester-control-size-touch); }
 }

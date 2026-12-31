@@ -9,22 +9,25 @@ export function CloudArt({ kind, compact, paint, gradient, open }: GlyphArtProps
       return <>
         <path d={`M2.2 6.5a2.8 2.8 0 0 1 2.8-2.8h3.5c1.9 0 2.5 2.7 4.6 2.7H19a2.8 2.8 0 0 1 2.8 2.8${open ? "v1.5L16 19H2.2" : "v8.3a2.8 2.8 0 0 1-2.8 2.8H5a2.8 2.8 0 0 1-2.8-2.8"}Z`}
           fill={kind === "folder" && !open ? gradient : paint.light} />
-        {open ? <path d="m2.4 18 2.4-6.1A2.7 2.7 0 0 1 7.3 10h13.8c1.1 0 1.7.9 1.4 1.9l-2 6.4a2.9 2.9 0 0 1-2.7 2H4c-1.2 0-2-.9-1.6-2.3Z" fill={gradient} />
-          : kind !== "folder" && <path d="M2.2 11h19.6v6.5a2.8 2.8 0 0 1-2.8 2.8H5a2.8 2.8 0 0 1-2.8-2.8Z" fill={gradient} />}
+        {open ? <path data-part="flap" d="m2.4 18 2.4-6.1A2.7 2.7 0 0 1 7.3 10h13.8c1.1 0 1.7.9 1.4 1.9l-2 6.4a2.9 2.9 0 0 1-2.7 2H4c-1.2 0-2-.9-1.6-2.3Z" fill={gradient} />
+          : kind !== "folder" && <path data-glyph-part="sleeve" d="M2.2 11h19.6v6.5a2.8 2.8 0 0 1-2.8 2.8H5a2.8 2.8 0 0 1-2.8-2.8Z" fill={gradient} />}
         {kind === "personal-project" && <path d="m9.2 15.7 2.8-2.5 2.8 2.5v2.5H9.2Z" fill={paint.ink} stroke="none" />}
       </>;
     case "terminal": return <>
       <rect x="2.1" y="3.8" width="19.8" height="16.4" rx="3.6" fill={paint.main} />
-      <path d="m6.5 8.8 3.6 3.2-3.6 3.2m6.3 0h4.7" stroke={paint.paper} strokeWidth={compact ? 2.15 : 1.85} />
+      <g stroke={paint.paper} strokeWidth={compact ? 2.15 : 1.85}>
+        <path d="m6.5 8.8 3.6 3.2-3.6 3.2" />
+        <path data-part="cursor" d="M12.8 15.2h4.7" />
+      </g>
     </>;
     case "computer": return <>
       <path d="M12 17v3.6m-4.2 0h8.4" />
-      <rect x="2" y="3.4" width="20" height="13.6" rx="3.1" fill={gradient} />
+      <rect data-glyph-part="screen" x="2" y="3.4" width="20" height="13.6" rx="3.1" fill={gradient} />
       {!compact && <path d="M8.7 9v1m6.6-1v1m-5 2.5a3.1 3.1 0 0 0 3.4 0" />}
     </>;
     case "conversation": return <>
       <path d="M2.2 10.9c0-5.2 4.2-8 9.8-8s9.8 2.8 9.8 8-4 8.2-9.8 8.2c-.9 0-1.6 0-2.5-.2-1.3 1.2-3.4 2-5.6 2.1.9-1.3 1.3-2.7 1.2-4.1-1.9-1.5-2.9-3.4-2.9-6Z" fill={gradient} />
-      <path d={compact ? "M8 11.1h8" : "M7.8 9.2h8.4m-8.4 3.6h5.1"} />
+      <path data-glyph-part="line" d={compact ? "M8 11.1h8" : "M7.8 9.2h8.4m-8.4 3.6h5.1"} />
     </>;
     case "image": return <>
       <rect x="2.5" y="3.4" width="19" height="17.2" rx="3.5" fill={gradient} />

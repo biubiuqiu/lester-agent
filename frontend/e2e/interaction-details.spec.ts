@@ -140,6 +140,7 @@ test("short prompts stay compact and can be copied or reused without sending", a
   await copy.focus();
   await expect(request.locator(".message-actions")).toHaveCSS("opacity", "1");
   await copy.press("Enter");
+  await expect(copy.locator('[data-action-icon="check"]')).toBeVisible();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe("好");
   expect(await bubble.evaluate(node => node.clientWidth)).toBe(width);
 

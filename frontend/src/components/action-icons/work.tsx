@@ -31,7 +31,8 @@ export const Eye = actionIcon("Eye", <>
 </>);
 
 export const EyeOff = actionIcon("EyeOff", <>
-  <path d="M9.6 5.3A10 10 0 0 1 12 5c6.8 0 10 7 10 7a16.2 16.2 0 0 1-2.5 3.5M5.8 7.3A15.2 15.2 0 0 0 2 12s3.2 7 10 7c1.9 0 3.5-.5 5-1.4M3.5 3.5l17 17" />
+  <path d="M9.6 5.3A10 10 0 0 1 12 5c6.8 0 10 7 10 7a16.2 16.2 0 0 1-2.5 3.5M5.8 7.3A15.2 15.2 0 0 0 2 12s3.2 7 10 7c1.9 0 3.5-.5 5-1.4" />
+  <path data-icon-part="slash" pathLength={1} d="M3.5 3.5l17 17" />
   <path d="M9.7 10a3 3 0 0 0 4.3 4.3" />
 </>);
 

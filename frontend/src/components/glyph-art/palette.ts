@@ -2,6 +2,10 @@ import type { GlyphPaint, ProductGlyphKind } from "./types";
 
 type Family = "sky" | "keycap" | "amber" | "blue" | "violet" | "teal" | "indigo" | "coral" | "slate";
 export const glyphFamilies: Record<ProductGlyphKind, Family> = {
+  spreadsheet: "teal", markdown: "slate", pdf: "coral", slides: "amber",
+  archive: "amber", audio: "coral", video: "violet", database: "teal",
+  config: "slate", word: "blue", vector: "violet", typeface: "indigo",
+  microphone: "teal", devices: "slate", server: "indigo", help: "amber",
   folder: "sky", terminal: "keycap", image: "teal", json: "amber",
   "personal-project": "sky", project: "sky", artifact: "violet", document: "blue",
   conversation: "blue", web: "teal", context: "indigo", analysis: "teal", code: "keycap",

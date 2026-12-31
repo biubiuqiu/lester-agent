@@ -59,6 +59,22 @@ async function noOverflow(page: Page, controls: Locator) {
   }
 }
 
+test("the tree and open tabs retain the same format artwork, including on narrow screens", async ({ page, api }) => {
+  const formats = [["staff.CSV", "spreadsheet"], ["notes.md", "markdown"], ["logo.svg", "vector"], ["archive.zip", "archive"]];
+  for (const [path] of formats) {
+    api.files.push({ path, name: path, is_dir: false, size: 34, modified_at: "2026-11-01T00:00:00Z" });
+  }
+  await page.goto(source);
+  await openWorkspace(page);
+  for (const [path, kind] of formats) {
+    const icon = panel(page).locator(`[data-tree-id="${path}"] [data-product-glyph="${kind}"]`);
+    await expect(icon).toBeVisible();
+    await expect(icon).toHaveAttribute("aria-hidden", "true");
+  }
+  await openFile(page, "staff.CSV");
+  await expect(tabs(page).locator('[aria-selected="true"] [data-product-glyph="spreadsheet"]')).toBeVisible();
+});
+
 test("one tab strip mixes files and optional tools, with singleton tools and keyboard close recovery", async ({ page, api }, info) => {
   await page.goto(source); await expect(page).toHaveTitle(/Lester/);
   await expect(page.getByRole("textbox", { name: "消息输入框", exact: true })).toBeVisible();

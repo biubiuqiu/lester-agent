@@ -1,0 +1,32 @@
+/* Hallmark · Lester · Graphite · product glyph motion */
+/* Opt in on the control, never on the drawing. Preserve SVG group transforms and text baselines. */
+@media (prefers-reduced-motion: no-preference) {
+  .glyph-trigger :is([data-glyph-part], [data-product-glyph="skill"], [data-product-glyph="connections"]) {
+    transform-origin: center;
+    transition: translate var(--lester-duration-standard) var(--lester-ease-standard),
+      rotate var(--lester-duration-enter) var(--lester-ease-enter),
+      scale var(--lester-duration-standard) var(--lester-ease-standard);
+  }
+  .glyph-trigger [data-glyph-part="flag"] { transform-origin: 20% 40%; }
+  .glyph-trigger [data-glyph-part="sleeve"] { transform-origin: center 85%; }
+  .glyph-trigger [data-glyph-part="bookmark"] { transform-origin: center 11%; }
+
+  /* Release the inner part on press while the host keeps its selected surface. */
+  .glyph-trigger:active [data-glyph-part] { transition-duration: var(--lester-duration-fast); }
+  .glyph-trigger:is(:hover, :focus-visible):not(:active, :disabled, [aria-disabled="true"]) {
+    & [data-glyph-part="flag"] { scale: 1.09 1; }
+    & [data-glyph-part="layer"] { translate: 0 -1.4px; }
+    & [data-glyph-part="line"] { scale: 1.18 1; }
+    & [data-glyph-part="sleeve"] { scale: 1 .8; }
+    & [data-glyph-part="bookmark"] { scale: 1 1.18; }
+    & [data-glyph-part="hands"] { rotate: 32deg; }
+    & [data-glyph-part="question"] { rotate: 10deg; }
+    & [data-glyph-part="handset"] { translate: .7px -1px; }
+    & [data-glyph-part="tray"] { translate: 0 1px; }
+    & [data-glyph-part="gaze"] { translate: 1.3px 0; }
+    & [data-glyph-part="sheet"] { translate: .9px -.9px; }
+    & :is([data-glyph-part="head"], [data-glyph-part="screen"], [data-glyph-part="upload"], [data-glyph-part="capsule"]) { translate: 0 -1px; }
+    & [data-product-glyph="skill"] { rotate: -7deg; }
+    & [data-product-glyph="connections"] { rotate: 9deg; }
+  }
+}
