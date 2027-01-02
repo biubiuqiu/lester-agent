@@ -1,30 +1,26 @@
 # Lester
 
-**Make it happen.**
+**Lester 给你一台云电脑。**
 
-Lester 是一个开源、可自部署的 AI Agent 工作区。常驻的个人助理记住偏好、项目决策与工作脉络，把具体工作交给独立任务会话。任务 Agent 在你的专属 Computer 中处理文件、执行命令，产物可以直接预览并继续修改。
+Lester 是一个可以自己部署的开源 AI 工作区。在聊天里交代任务，智能体会在云电脑上执行命令、写入文件。你可以在对话旁边打开结果，边看边提修改意见。每个任务有独立目录，下次回来还能接着做。
 
-[English](README.md) · [文档目录](docs/zh-CN/README.md) · [研究目录](research/README.md) · [快速开始](#快速启动) · [操作演示](#操作演示) · [GitHub](https://github.com/biubiuqiu/lester-agent) · [问题反馈](https://github.com/biubiuqiu/lester-agent/issues)
-
-## Lester 能做什么
-
-- **个人助理：** 独立的持续对话、[可编辑的私有记忆](docs/zh-CN/personal-assistant.md)、任务创建与续接，以及跨项目的未读回复。可直接手动新增记忆，也可在聊天中记住。
-- **按项目工作：** 最近会话、项目背景、消息队列、提问与明确的任务权限。
-- **直接查看成果：** 多标签文件、HTML/Markdown 预览、源码检查与静态站点发布。
-- **查看执行过程：** 展开会话里的进度，查看工具名称、输入参数和状态。
-- **选择模型与能力：** 多服务商模型、自定义 Agent、@ 引用、Skill 和附件。
-- **离开页面也能安排工作：** 定时任务、入站 Webhook 与持久化任务记录。
-- **使用自己的部署：** 六语言 Web、iPhone/iPad 和 Android 客户端，以及支持 macOS/Windows 的[桌面本地任务](docs/zh-CN/desktop.md)。
-
-产品以对话驱动工作，不提供 Workflow/DAG 编辑器或多 Agent 编排界面。完整行为与支持边界见[使用指南](docs/zh-CN/usage.md)。
+[English](README.md) · [快速启动](#快速启动) · [操作演示](#操作演示) · [文档目录](docs/zh-CN/README.md) · [研究目录](research/README.md) · [问题反馈](https://github.com/biubiuqiu/lester-agent/issues)
 
 ## 操作演示
 
-[![Lester 实录，从一周客流数据到可交互的 HTML 周报](docs/media/lester-walkthrough.gif)](docs/media/lester-walkthrough.mp4)
+[![从七天的到店人数开始，跟随回复打开书店的交互周报](docs/media/lester-walkthrough.gif)](docs/media/lester-walkthrough.mp4)
 
-在独立演示账号中把七天的示例客流交给 Lester，查看模型调用工具生成的网页，再打开预览和源码。录屏剪短了等待时间。
+书店哪天最忙？把七天的示例数据发给 Lester，看它分析客流，再打开生成的交互式 HTML 周报。录屏使用独立演示账号和真实模型，剪短了等待时间，部分操作经过变速。
 
-[完整视频（MP4）](docs/media/lester-walkthrough.mp4) · [静态预览](docs/media/lester-walkthrough.png) · [操作步骤](docs/zh-CN/walkthrough.md#操作演示)
+[书店周报 · 1 分 23 秒](docs/media/lester-walkthrough.mp4) · [发送与渐进回复 · 19 秒原速](docs/media/lester-chat.mp4) · [静态预览](docs/media/lester-walkthrough.png) · [视频章节与操作说明](docs/zh-CN/walkthrough.md#操作演示)
+
+## Lester 能做什么
+
+- **发起任务**　输入目标，点 **＋** 或输入 `@` 添加文件、引用旧会话或选择 Skill。发送前可以切换模型和权限。
+- **跟上进度**　发送后输入框移到对话底部，回复按字组逐步显示。点开进度能查看工具的输入参数，结束后再点思考耗时就能回看步骤。
+- **边看边改**　在工作区打开多个文件，拖动分隔线调整宽度，在网页预览和源码之间切换。可以继续要求修改，也可以发布静态站点。
+- **继续之前的工作**　按项目整理会话，排队追加消息，安排定时任务或用 Webhook 触发任务。窄屏导航中的[个人助理](docs/zh-CN/personal-assistant.md)可以记住偏好、安排任务。
+- **选择运行环境**　使用支持六种语言的网页、iPhone/iPad 和 Android 客户端，或在 [macOS 和 Windows 上运行本地任务](docs/zh-CN/desktop.md)。在设置里管理模型和应用连接，为不同任务选择自定义智能体。
 
 ## 快速启动
 
@@ -49,9 +45,9 @@ openssl rand -hex 24       # MINIO_ROOT_PASSWORD
 docker compose --env-file deploy/.env -f deploy/docker-compose.yaml up -d --build
 ```
 
-打开 [http://localhost:13000](http://localhost:13000)，进入工作区、注册账号，在“设置 → 模型”保存模型配置，然后发送第一个目标。固定的 **Lester** 入口打开独立个人助理。
+打开 [http://localhost:13000](http://localhost:13000)，进入工作区、注册账号，在“设置 → 模型”保存模型配置，然后发送第一个目标。
 
-[完整安装、PowerShell 与端口调整](docs/zh-CN/getting-started.md)。保存模型配置不代表已经验证服务商访问，实际调用由任务确认。
+[完整安装、PowerShell 与端口调整](docs/zh-CN/getting-started.md)。保存时只检查配置。点击「验证连接」会向服务商发送一次短文本请求，可能产生费用。
 
 **已有部署：** 保留 `.env`、加密密钥和数据卷，备份后按编号执行尚未应用的全部迁移至 **039**，再启动匹配版本的服务。请先看[升级检查](docs/zh-CN/deployment.md#已有部署升级检查)，不要覆盖配置或删除数据卷。
 

@@ -32,7 +32,7 @@ with tempfile.TemporaryDirectory(dir=args.output) as staging:
     encode("-i", poster, "-frames:v", "1", "-c:v", "libwebp", "-lossless", "1",
            root / "workspace-preview.webp")
     # Generate the palette separately so the entire recording needn't sit in RAM.
-    scale = "fps=6,scale=880:-2:flags=lanczos"
+    scale = "fps=10,scale=960:-2:flags=lanczos"
     palette = root / "palette.png"
     encode("-i", movie, "-vf", scale + ",palettegen=max_colors=160", palette)
     encode("-i", movie, "-i", palette, "-filter_complex",

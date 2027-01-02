@@ -1,6 +1,8 @@
 # Personal Lester: memory and coordination
 
-The fixed **Lester** entry (bottom right on wide screens, in navigation on narrow screens) opens an independent, persistent assistant panel throughout authenticated `/app` routes, including settings. It is owned by the app layout: navigation and minimizing preserve its transcript, draft and in-flight request. Wide displays reserve space for a non-modal companion so the task composer stays usable; an open Computer pane retains its existing space. Constrained displays use a viewport-aware modal panel with native focus trapping, with a full sheet on phones. Opening a task from the sheet minimizes it. `/app` and `/app/new` are task composers; project composers and existing `/app/c/{id}` conversations retain execution. Model/project choices live in assistant settings, outside its composer.
+On a phone or narrow screen, tap the **Lester** icon in the top bar to open your personal assistant. The assistant opens as a sheet on phones. Opening a task from the sheet minimizes it. The desktop layout has no floating launcher. You can manage the same memories from **Settings → Memory** on any screen.
+
+The app layout keeps the assistant's conversation, draft and pending request when you switch pages or minimize the panel. If you widen the window while the panel is open, it can sit beside the task. Choose the assistant's model and project in its settings. The composers at `/app`, `/app/new`, project pages and `/app/c/{id}` are for task conversations.
 
 ```mermaid
 flowchart TD

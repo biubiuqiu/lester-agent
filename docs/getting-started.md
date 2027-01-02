@@ -52,13 +52,13 @@ To restart an existing installation without rebuilding, omit `--build`.
 
 ### 3. Start your first conversation
 
-1. Open [http://localhost:13000](http://localhost:13000), then select **进入工作区** to enter `/app`.
+1. Open [http://localhost:13000](http://localhost:13000) and select **Get started** to enter `/app`.
 2. Register and sign in. Lester creates your Personal Workspace automatically.
-3. Select **配置第一个模型** on the home screen (or open **Settings → Models**). Save your provider connection, then add a Model ID. Connection and display names are optional; advanced endpoint/JSON configuration remains available. The first model is selected as your personal default unless you uncheck that option.
-4. Type a goal in the home composer. Sending the first message creates the conversation and starts the task.
-5. Open a resulting file card to preview its contents, inspect source, download it, or reference it in a follow-up message.
+3. Select **Configure your first model** on the home screen or choose **Settings → Models** from the account menu. Save a provider connection, then add a Model ID. Connection and display names are optional. Advanced settings include a custom endpoint and JSON parameters. The first model is selected as your personal default unless you uncheck that option.
+4. Type a goal or choose an example under **Try a task**. Use **+** or type `@` to add a file, conversation or Skill. Check the model and permissions, then send your message to start the task.
+5. Follow the reply as it appears. Expand the progress line, then a tool call, to see its inputs. Select a file below the reply to preview it, or use **Open workspace panel** in the top bar to browse files.
 
-The setup page returns you to the original project with your message draft preserved. Saving configuration does not verify provider access; the first task confirms whether the model can be called. Home-screen task examples only fill the composer and never send automatically. On phones, the conversation's **…** menu contains model switching and Published sites, while **文件** opens the file panel. Assistant file names displayed as inline code can open the preview when they match a file in the current inventory.
+Your draft stays in the original project during setup. Saving a model checks its configuration locally. **Verify connection** sends a short text request to the provider and may incur a charge.
 
 If the default port is occupied or reserved by Windows, choose an available port and update **both** settings in `deploy/.env`:
 
@@ -67,7 +67,7 @@ GATEWAY_PORT=13180
 WEB_ORIGIN=http://localhost:13180
 ```
 
-Restart Compose and open [http://localhost:13180/app](http://localhost:13180/app). The repository default remains port `13000`; the illustrative walkthrough uses an isolated browser fixture server.
+Restart Compose and open [http://localhost:13180/app](http://localhost:13180/app). The repository default remains port `13000`.
 
 Check service status with:
 

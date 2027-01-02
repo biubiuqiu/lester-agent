@@ -1,30 +1,26 @@
 # Lester
 
-**Make it happen.**
+**Give your AI agent a cloud computer.**
 
-An open-source, self-hostable AI agent workspace. Talk to one enduring Lester: it remembers preferences and project decisions, finds earlier work, and delegates concrete work to isolated task conversations. Task Agents use your personal Computer to work with files and commands; preview the results and keep refining them.
+Lester is an open-source workspace you can host yourself. Give it a task in chat. The agent runs commands and writes files on your Computer, and you can open the result beside the conversation. Each task has its own directory, so you can return to the same work and ask for changes.
 
-[简体中文](README.zh-CN.md) · [Documentation](docs/README.md) · [Research](research/README.md) · [Quick start](#quick-start) · [Walkthrough](#watch-the-walkthrough) · [GitHub](https://github.com/biubiuqiu/lester-agent) · [Issues](https://github.com/biubiuqiu/lester-agent/issues)
-
-## Features
-
-- **A personal assistant:** a persistent dialogue with [editable private memory](docs/personal-assistant.md), task delegation and unread replies across your projects. Add memories directly without a model, or remember them in conversation.
-- **Work in projects:** recent conversations, project context, task queues, questions and explicit permissions.
-- **See the results:** file tabs, HTML/Markdown previews, source inspection and static-site publishing.
-- **Inspect what ran:** expand progress in the conversation to see tool names, inputs and status.
-- **Choose your tools:** multiple model providers, custom Agents, @ references, Skills and attachments.
-- **Work beyond one visit:** scheduled tasks, inbound webhooks and persistent task records.
-- **Use your own deployment:** Web in six languages, iPhone/iPad and Android clients, and [desktop local tasks](docs/desktop.md) for macOS/Windows.
-
-Lester focuses on conversation-driven work. It does not provide a Workflow/DAG editor or a multi-Agent orchestration UI. See the [user guide](docs/usage.md) for behavior and support boundaries.
+[简体中文](README.zh-CN.md) · [Quick start](#quick-start) · [Walkthrough](#watch-the-walkthrough) · [Documentation](docs/README.md) · [Research](research/README.md) · [Issues](https://github.com/biubiuqiu/lester-agent/issues)
 
 ## Watch the walkthrough
 
-[![Lester turns seven daily visitor counts into an interactive HTML report](docs/media/lester-walkthrough.gif)](docs/media/lester-walkthrough.mp4)
+[![Send seven daily visitor counts, follow the reply, and open the interactive report beside the chat](docs/media/lester-walkthrough.gif)](docs/media/lester-walkthrough.mp4)
 
-Watch Lester turn a week of sample foot traffic into a web page, then explore the preview and source. Recorded with a live model in a separate demo account. Waiting time is shortened.
+Which day was busiest at the bookstore? Watch Lester work from seven sample counts, explain the trend and build an interactive HTML report. The recording uses a live model in a separate demo account. Long waits are cut and some actions are sped up.
 
-[Full video (MP4)](docs/media/lester-walkthrough.mp4) · [Still preview](docs/media/lester-walkthrough.png) · [Walkthrough](docs/walkthrough.md#watch-the-walkthrough)
+[Bookstore report · 1:23](docs/media/lester-walkthrough.mp4) · [Send and stream a reply in real time · 0:19](docs/media/lester-chat.mp4) · [Still preview](docs/media/lester-walkthrough.png) · [Chapters and controls](docs/walkthrough.md#watch-the-walkthrough)
+
+## Features
+
+- **Start a task.** Type a request, or use **+** or `@` to add files, reference earlier conversations and select Skills. Pick a model and permissions before sending.
+- **Follow the work.** The composer docks below the conversation. The answer appears in small groups of words. Expand a progress line to inspect tool inputs, or reopen the steps under the elapsed time after the reply.
+- **Work beside the chat.** Open files in tabs, resize the workspace and switch between the rendered page and its source. Ask for a revision or publish a static site.
+- **Come back later.** Organize conversations by project, queue follow-ups, schedule tasks and trigger them with webhooks. The [personal assistant](docs/personal-assistant.md) in narrow-screen navigation can remember preferences and delegate tasks.
+- **Choose where to run.** Use the six-language Web app, iPhone/iPad and Android clients, or [run local tasks on macOS and Windows](docs/desktop.md). Connect model providers and apps in Settings, and choose a custom Agent for each task.
 
 ## Quick start
 
@@ -49,9 +45,9 @@ openssl rand -hex 24       # MINIO_ROOT_PASSWORD
 docker compose --env-file deploy/.env -f deploy/docker-compose.yaml up -d --build
 ```
 
-Open [http://localhost:13000](http://localhost:13000), enter the workspace, register and configure a model in **Settings → Models**. Send your first goal to start a task. The fixed **Lester** entry opens your separate personal assistant.
+Open [http://localhost:13000](http://localhost:13000), enter the workspace, register and configure a model in **Settings → Models**. Send your first goal to start a task.
 
-[Full setup, PowerShell and alternate ports](docs/getting-started.md). Saving model configuration does not verify provider access; the first task confirms the actual call.
+[Full setup, PowerShell and alternate ports](docs/getting-started.md). Saving checks the configuration locally. **Verify connection** sends a short text request to the provider and may incur a charge.
 
 **Existing installations:** preserve `.env`, encryption keys and volumes. Back up and apply every missing migration through **039** before running the matching services. Follow the [upgrade checklist](docs/deployment.md#upgrading-an-existing-installation); do not overwrite an existing configuration or delete volumes.
 

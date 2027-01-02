@@ -4,46 +4,50 @@
 
 ## Watch the walkthrough
 
-[![From seven daily counts to a working HTML report](media/lester-walkthrough.gif)](media/lester-walkthrough.mp4)
+[![Send a week of visitor counts, follow the task and open the bookstore report](media/lester-walkthrough.gif)](media/lester-walkthrough.mp4)
 
-[Watch or download the 62-second MP4](media/lester-walkthrough.mp4) · [Still preview](media/lester-walkthrough.png)
+[Watch or download the MP4](media/lester-walkthrough.mp4) · [Still preview](media/lester-walkthrough.png)
 
-Recorded on December 19, 2026 in the Chinese Web interface. A demo account supplied seven example visitor counts. DeepSeek Flash called tools in a Docker Computer and produced a single HTML file. The task took 6 minutes and 9 seconds. The silent recording trims waiting time and speeds up some actions.
+Recorded on January 2, 2027 in the Chinese Web app using an isolated demo account. DeepSeek Flash created the HTML report on a Docker Computer from seven sample counts. The task ran for 9 minutes and 22 seconds. The silent recording trims idle time and adjusts playback speed for some steps.
 
-| Time | What to look for |
+| Time | Action |
 | --- | --- |
-| 00:00 | Enter the seven daily counts and request an interactive chart. |
-| 00:10 | Follow the tool descriptions as Lester writes and checks the file. |
-| 00:22 | Read the reply and open the attached HTML report. |
-| 00:29 | Resize the workspace and collapse the sidebar. |
-| 00:39 | Select Thursday and Saturday to compare 68 and 126 visitors. |
-| 00:50 | Inspect the source, then return to the chart. |
+| 00:00 | Open the **+** menu and type the weekly counts and chart request. |
+| 00:10 | Send the task. The composer moves down as the first words and progress appear. |
+| 00:20 | Follow the design explanation and the file write. |
+| 00:34 | Watch the agent check interactions, recover from a failed edit and rerun its checks. |
+| 00:44 | See the registered file and the final reply. |
+| 00:53 | Expand the elapsed time to inspect intermediate replies and tool calls. |
+| 00:57 | Open the HTML, collapse the sidebar and drag the divider. |
+| 01:08 | Select Thursday and Saturday to compare 68 and 126 visits. |
+| 01:15 | Inspect the source and switch back to the preview. |
 
-## Current interface
+For a closer look at sending a message, [watch this 19-second clip in real time](media/lester-chat.mp4). The composer settles at the bottom as Lester starts a new conversation and streams a staffing suggestion for the bookstore.
 
-### Preview a task result
+## Try it yourself
 
-Select the file below a reply. Switch between **Preview** and **Source** in the file toolbar. On desktop, drag the divider to resize the preview or double-click to reset it.
+> Make a weekly foot traffic report for Coast Bookshop. We had 42, 56, 48, 68, 81, 126 and 105 visitors from Monday through Sunday. Highlight the busiest day with a simple blue bar chart. Show details when I click a bar. Deliver a single HTML page that fits a narrow screen and finish with three sentences explaining the data.
 
-![The original prompt and reply alongside the interactive chart](media/workspace-preview.webp)
+1. **Send the request.** Start a new conversation and enter the prompt above. If your data is already in a spreadsheet, select **+** or type `@` to attach it. The composer moves to the bottom. If conversation creation fails, your draft stays available.
+2. **Read the reply.** New text appears a few words at a time. Enable reduced motion in your system settings to show each incoming chunk immediately. Expand the progress line and select a tool call to see its inputs. After the reply finishes, select the elapsed time to reopen the steps.
+3. **Check the chart.** Open the HTML file below the reply and compare Thursday with Saturday. The seven counts total 526, with 126 visits on Saturday, the busiest day. Drag the divider for a wider preview or double-click to reset it. Switch between **Preview** and **Source** in the toolbar.
+4. **Ask for a revision.** Try “Show Saturday’s share of the weekly total above its bar” in the same conversation. You can switch workspace tabs and come back to the file.
 
-### Inspect a tool call on a phone
+![Coast Bookshop's interactive visitor report beside the conversation](media/workspace-preview.webp)
 
-Open the elapsed time above the answer, then tap a tool to inspect its inputs. The recorded run includes a failed check that the agent retried. The answer and file remain available after the run.
+## On a phone
 
-### Open the personal assistant
+Tap the elapsed time to inspect individual tool calls. Tap the Lester mark in the toolbar to open the separate personal assistant, then the minus button to return to the task. Both images use the same demo account in a 390 × 844 browser viewport.
 
-On a phone, tap the Lester mark in the toolbar to open the separate assistant. Use the minus button to return to the task.
-
-| Tool input | Personal assistant |
+| Tool inputs | Personal assistant |
 | --- | --- |
-| <img src="media/mobile-tool-call.webp" width="340" alt="The first command expanded to show its inputs"> | <img src="media/personal-assistant.webp" width="340" alt="Phone assistant with memory, settings and recent work"> |
+| <img src="media/mobile-tool-call.webp" width="340" alt="Tool inputs expanded on a phone"> | <img src="media/personal-assistant.webp" width="340" alt="Personal assistant and recent tasks on a phone"> |
 
-### Preview a local result in Electron
+## Preview a local file on desktop
 
-Open **Workspace**, then select an HTML file from **Files**. This separate example uses sample data and the Windows renderer profile in Chromium with a test bridge.
+Open **Workspace** and select the HTML file under **Files**. This separate example uses the same sample counts in the Electron renderer, with a Windows profile in Chromium and a test bridge.
 
-![Electron task conversation beside its local file list and HTML preview](media/desktop-workspace.webp)
+![Desktop conversation beside its local file list and report preview](media/desktop-workspace.webp)
 
 [Getting started](getting-started.md) · [Recording and screenshot instructions](media/README.md)
 
