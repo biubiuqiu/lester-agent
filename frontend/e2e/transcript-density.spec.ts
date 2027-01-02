@@ -154,3 +154,20 @@ test("a live reply fades only new prose and never rewinds after reduced motion",
   await expect(page.locator(".assistant-progress[data-streaming]")).toHaveCount(0);
   await expect(live).toHaveText("周六下午阅读 计划，打开 notes.txt。 📚");
 });
+
+test("a burst of streamed prose still reveals grouped words and preserves formatting", async ({ page, api }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await start(page, api);
+  const live = page.locator(".assistant-progress .astryx-markdown");
+  api.modelEvent("MODEL_STARTED");
+  const lead = "本周到店人数共 526 人，周六达到最高峰，共 126 人。";
+  api.modelEvent("MODEL_DELTA", { delta: lead });
+  await expect(live).toHaveText(lead);
+  await expect(live.locator(".reply-ink").last()).toHaveCSS("animation-name", "reply-ink");
+  api.modelEvent("MODEL_DELTA", { delta: "占比 **24%" });
+  await expect(live.locator("strong")).toHaveText("24%");
+  api.modelEvent("MODEL_DELTA", { delta: "**。" });
+  api.modelEvent("MODEL_COMPLETED", { message_id: "fixture-assistant" });
+  await expect(live).toHaveText(lead + "占比 24%。");
+  await expect(live.locator(".reply-ink")).toHaveCount(0);
+});

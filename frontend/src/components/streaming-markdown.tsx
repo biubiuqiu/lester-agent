@@ -4,7 +4,7 @@ import type { MarkdownInlinePlugin } from "@astryxdesign/core/Markdown";
 import { trimStreamingArtifacts } from "@astryxdesign/core/Markdown/utils";
 import { useMediaQuery } from "@astryxdesign/core/hooks";
 import { memo, useState } from "react";
-import { appendInk, canRevealReply } from "@/lib/stream-ink";
+import { advanceReply, appendInk } from "@/lib/stream-ink";
 
 const Prose = memo(function Prose({ text }: { text: string }) {
   const [ink, setInk] = useState(() => appendInk(text));
@@ -28,15 +28,14 @@ export function useReplyReveal(text: string, streaming: boolean) {
   const reduce = useMediaQuery("(prefers-reduced-motion: reduce)");
   // Switching the same Markdown back into streaming mode can rewind its
   // cursor. Once caught up, stay instant for this model turn only.
-  const [previous, setPrevious] = useState<string | null>(() =>
-    streaming && !reduce && canRevealReply(text, "") ? text : null);
-  const reveal = streaming && previous !== null && !reduce && canRevealReply(text, previous);
-  const next = reveal ? text : null;
+  const [previous, setPrevious] = useState(() => streaming && !reduce ? advanceReply(text) : null);
+  const next = streaming && !reduce ? advanceReply(text, previous) : null;
   if (previous !== next) setPrevious(next);
 
+  const smooth = !!next && !next.direct;
   return {
-    isStreaming: reveal,
-    inlinePlugins: reveal ? prose : undefined,
-    children: streaming && !reveal ? trimStreamingArtifacts(text) : text,
+    isStreaming: smooth,
+    inlinePlugins: next ? prose : undefined,
+    children: streaming && !smooth ? trimStreamingArtifacts(text) : text,
   };
 }

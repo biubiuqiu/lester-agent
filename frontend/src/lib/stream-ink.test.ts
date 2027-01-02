@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { appendInk, canRevealReply, type Ink } from "./stream-ink";
+import { advanceReply, appendInk, type Ink } from "./stream-ink";
 
 function segments({ text, runs }: Ink) {
   return [text.slice(0, runs[0]?.start), ...runs.map((run, i) => text.slice(run.start, runs[i + 1]?.start))];
@@ -38,8 +38,19 @@ test("a long response keeps a bounded painted tail and exact whitespace", () => 
   }
   assert.ok(ink.runs[0].start > 0);
   assert.deepEqual(appendInk(ink.text).runs, []);
-  assert.ok(canRevealReply(ink.text + "继续", ink.text));
-  assert.ok(!canRevealReply(ink.text, ""));
-  assert.ok(!canRevealReply(ink.text.slice(0, -1), ink.text));
-  assert.ok(!canRevealReply("修正", "追加"));
+  assert.equal(advanceReply(ink.text), null);
+});
+
+test("fast replies follow the packet without falling behind or restarting the clock", () => {
+  const first = advanceReply("本周");
+  assert.equal(first?.direct, false);
+  const text = "本周到店人数共 526 人，周六达到最高峰，共 126 人。";
+  const burst = advanceReply(text, first);
+  assert.equal(burst?.direct, true);
+  assert.equal(advanceReply(text + "周日", burst)?.direct, true);
+  assert.equal(advanceReply(text, burst), burst);
+  assert.equal(advanceReply("本周", burst), null);
+  assert.equal(advanceReply("修正", first), null);
+  assert.equal(advanceReply("继续", null), null);
+  assert.ok(appendInk(text, appendInk("本周")).runs.length > 0);
 });
