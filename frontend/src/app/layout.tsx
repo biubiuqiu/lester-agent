@@ -52,6 +52,8 @@ import "./button-feedback.css";
 import "./panel-feedback.css";
 import "./settings-feedback.css";
 import "./chat-feedback.css";
+import "./chat-launch.css";
+import "./stream-feedback.css";
 import { ButtonFeedback } from "@/components/button-feedback";
 import "@xterm/xterm/css/xterm.css";
 export const metadata:Metadata={title:"Lester",description:"Open-source AI Agent Workspace"};

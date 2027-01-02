@@ -1,0 +1,9 @@
+/* Hallmark · Lester · Graphite · streamed prose */
+/* A little ink is already visible on the first frame. Only new words
+   settle into place, never the paragraph, its links or its layout. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .assistant-progress[data-streaming] .reply-ink {
+    animation: reply-ink var(--lester-duration-standard) var(--lester-ease-standard) backwards;
+  }
+  @keyframes reply-ink { from { opacity: .42; } }
+}

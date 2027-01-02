@@ -8,7 +8,7 @@ import { viewStateEpoch } from "@/lib/conversation-view-state";
 // Only bridge an explicit in-app navigation. Never hydrate chat, permissions,
 // drafts or account requests from the previous route's navigation labels.
 type Rail = { user: UserProfile; projects: Project[]; conversations: Conversation[] };
-type Transition = Rail & { from: string; to: string; epoch: number };
+type Transition = Rail & { from: string; to: string; epoch: number; firstSend: boolean };
 type Groups = Record<string, boolean>;
 type Tree = { scope: string; collapsed: Groups; showAll: Groups };
 type TreePosition = { scope: string; top: number };
@@ -46,8 +46,8 @@ export function useWorkspaceNavigation(loading: boolean) {
   }, [arriving, loading, setPending]);
   return {
     rail: loading && pending && arriving && pending.epoch === viewStateEpoch() ? pending : null,
-    prepare(to: string, rail: Rail) {
-      if (to !== pathname) setPending?.({ ...rail, from: pathname, to, epoch: viewStateEpoch() });
+    prepare(to: string, rail: Rail, firstSend = false) {
+      if (to !== pathname) setPending?.({ ...rail, from: pathname, to, epoch: viewStateEpoch(), firstSend });
     },
   };
 }

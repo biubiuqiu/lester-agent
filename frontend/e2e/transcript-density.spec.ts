@@ -125,3 +125,32 @@ test("an OpenUI chart survives the streamed reply handoff and reload", async ({ 
   await expect(chart).toHaveCount(1);
   await expect(stream).toContainText("February had more orders.");
 });
+
+test("a live reply fades only new prose and never rewinds after reduced motion", async ({ page, api }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const draft = await start(page, api);
+  await draft.fill("保留草稿");
+  const live = page.locator(".assistant-progress .astryx-markdown");
+  api.modelEvent("MODEL_STARTED");
+  api.modelEvent("MODEL_DELTA", { delta: "周六下午" });
+  await expect(live).toHaveText("周六下午");
+  const first = live.locator(".reply-ink").first();
+  await expect(first).toHaveCSS("animation-name", "reply-ink");
+  await first.evaluate(el => el.setAttribute("data-first-ink", ""));
+  api.modelEvent("MODEL_DELTA", { delta: "阅读 **计划" });
+  await expect(live.locator("strong")).toHaveText("计划");
+  await expect(first).toHaveAttribute("data-first-ink", "");
+  await expect(draft).toBeFocused();
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await expect(live.locator(".reply-ink")).toHaveCount(0);
+  api.modelEvent("MODEL_DELTA", { delta: "**，打开 `notes.txt`。" });
+  await expect(live.locator("code")).toHaveText("notes.txt");
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  api.modelEvent("MODEL_DELTA", { delta: " 📚" });
+  await expect(live).toHaveText("周六下午阅读 计划，打开 notes.txt。 📚");
+  await expect(live.locator(".reply-ink")).toHaveCount(0);
+  api.modelEvent("MODEL_COMPLETED", { message_id: "fixture-assistant" });
+  await expect(page.locator(".assistant-progress[data-streaming]")).toHaveCount(0);
+  await expect(live).toHaveText("周六下午阅读 计划，打开 notes.txt。 📚");
+});

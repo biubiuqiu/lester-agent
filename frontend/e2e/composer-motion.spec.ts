@@ -53,14 +53,30 @@ test("first send preserves the draft until accepted, then opens the persisted co
     await expect(page).toHaveURL(`/app/c/${conversationId}`);
     await expect(page.locator('.conversation-list[aria-busy="true"] .project-tree-rail')).toHaveCount(1);
     await expect(page.locator(".rail-pending")).toHaveCount(0);
+    const bridge = page.locator(".launch-dock");
+    await expect(bridge).toBeVisible();
+    await expect(bridge).toHaveAttribute("aria-hidden", "true");
+    await expect(bridge).not.toContainText(prompt);
+    await expect(page.locator(".workspace-loading .lester-writing")).toHaveCount(0);
+    await expect(draft).toHaveCount(0);
     resumeProjects();
     await expect(page.locator(".session-chat")).toContainText(prompt);
+    await expect(bridge).toHaveCount(0);
+    await expect(page.locator(".session-chat-content")).toHaveCSS("animation-name", "none");
+    await expect(page.locator(".session-chat .composer")).toHaveCSS("animation-name", "none");
+    await expect(page.locator(".chat-message.user")).toHaveCSS("animation-name", "message-arrival");
+    await expect(page.locator(".session-first-output .activity-mark")).toHaveCSS("animation-name", "activity-appear");
     await expect(draft).toHaveText("");
     expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
     await page.goBack();
     await expect(page).toHaveURL("/app/new");
     await expect(page.locator(".new-chat-composer [contenteditable]")).toHaveText("");
     await expect(page.locator(".session-chat")).toHaveCount(0);
+    await expect(page.locator("[data-chat-launch]")).toHaveCount(0);
+    await page.goForward();
+    await expect(page.locator(".chat-message.user")).toContainText(prompt);
+    await expect(page.locator("[data-chat-launch]")).toHaveCount(0);
+    await expect(page.locator(".chat-message.user")).not.toHaveCSS("animation-name", "message-arrival");
     expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);
   } finally { release(); resumeProjects(); }
 });
@@ -71,6 +87,7 @@ test("failed creation returns focus to the unsent draft", async ({page, api}) =>
   await draft.press("Enter");
   await expect(page.locator(".new-chat-composer").getByRole("alert")).toContainText("失败");
   await expect(draft).toBeFocused();
+  await expect(page.locator("[data-chat-launch], .launch-dock")).toHaveCount(0);
   await expect(draft).toHaveText(prompt);
   expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(0);
 });
@@ -89,6 +106,8 @@ test("reduced motion skips travel and snapshots while preserving the first task"
     release();
     await expect(page).toHaveURL(`/app/c/${conversationId}`);
     await checkComposerFocus(page);
+    await expect(page.locator(".chat-message.user")).toHaveCSS("animation-name", "none");
+    await expect(page.locator(".session-first-output .activity-mark")).toHaveCSS("animation-name", "none");
     await expect(page.locator(".composer-motion-ghost")).toHaveCount(0);
     expect(await page.locator(".session-chat .astryx-chat-composer").evaluate(element => element.getAnimations().length)).toBe(0);
     expect(api.mutations.filter(item => item.path.endsWith("/messages"))).toHaveLength(1);

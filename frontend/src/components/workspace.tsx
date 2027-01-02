@@ -191,6 +191,10 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
   const [panelResize, setPanelResize] = useState<{ pointerId: number; startX: number; startWidth: number; previous: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const navigation = useWorkspaceNavigation(loading);
+  // Remember only the arrival, never the prompt. The rail may finish loading
+  // before the new conversation's authenticated history is ready.
+  const [firstSendId] = useState(() => navigation.rail?.firstSend ? conversationId : undefined);
+  const firstSend = !!conversationId && firstSendId === conversationId;
   const [workspaceAttempt, setWorkspaceAttempt] = useState(0), [bootstrapError, setBootstrapError] = useState("");
   const [conversationAttempt, setConversationAttempt] = useState(0);
   const [conversationLoad, setConversationLoad] = useState({ id: "", pending: false, error: "" });
@@ -610,7 +614,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     }
   }
 
-  function openConversation(id: string) {
+  function openConversation(id: string, sent = false) {
     const workspaceId = user?.workspace_id;
     if (workspaceId) {
       setUnreadRunResults((previous) => {
@@ -624,7 +628,7 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
     setRunNotice((previous) => previous?.conversationId === id ? null : previous);
     setMobileMenu(false);
     const path = `/app/c/${id}`;
-    if (user) navigation.prepare(path, { user, projects, conversations });
+    if (user) navigation.prepare(path, { user, projects, conversations }, sent);
     router.push(path);
   }
 
@@ -701,13 +705,13 @@ export function Workspace({ conversationId, projectId, initialAgentSlug, project
         setWorkspaceAttempt(value => value + 1);
       }} />}</div>
     </aside>
-    <section inert={mobileMenu} className={`conversation-main ${displayedCurrent ? "" : "empty-conversation"} ${projectOverview ? "project-overview-mode" : ""}`}>
+    <section inert={mobileMenu} data-chat-launch={firstSend || undefined} className={`conversation-main ${displayedCurrent ? "" : "empty-conversation"} ${projectOverview ? "project-overview-mode" : ""}`}>
       <Toolbar className="session-toolbar" label={t("会话")} dividers={[]} startContent={<HStack className="session-toolbar-leading" gap={2} vAlign="center"><ActionButton label={t("打开会话栏")} variant="ghost" icon={<Menu size={16} />} isIconOnly ref={menuTrigger} aria-controls="conversation-sidebar" aria-expanded={mobileMenu} className="icon-button mobile-menu" onClick={() => setMobileMenu(true)} /><ActionButton label={t("展开会话栏")} variant="ghost" icon={<PanelLeftOpen />} isIconOnly type="button" className="sidebar-restore-button" onClick={() => setConversationSidebar(false)} tooltip={t("展开会话栏")} />{displayedCurrent ? <VStack className="session-heading" gap={0}><Text type="label" weight="semibold" maxLines={1}>{displayedCurrent.title}</Text><Text type="supporting" className={displayedCurrent.agent_slug === "lester" && !activeLabel ? "default-agent" : undefined} color="secondary" maxLines={1}>{agentName(displayedCurrent.agent_slug,displayedCurrent.agent_name,t)}{activeLabel && ` · ${activeLabel}`}</Text></VStack> : conversationId && opening ? null : <Brand />}</HStack>} endContent={<HStack className="session-toolbar-actions" gap={1} vAlign="center"><AssistantLauncherSlot />{!displayedCurrent && !opening && <><GuideLauncher /><Link className="workspace-artifacts-link" href={`/app/artifacts?returnTo=${encodeURIComponent(conversationId ? `/app/c/${conversationId}` : newConversationPath)}`} aria-label={t("打开已发布站点")} title={t("已发布站点")}><ArtifactIcon size={18}/><span><T>{"已发布站点"}</T></span></Link></>}{displayedCurrent?.created_agent_id ? <OpenAgentButton /> : null}{displayedCurrent ? <OpenWorkspaceButton /> : null}</HStack>} />
       {visibleError ? <div className="workspace-error" role="alert">{t(visibleError)}{bootstrapError || conversationError ? <ActionButton label={t("重试")} variant="ghost" type="button" isDisabled={loading || conversationLoad.pending} onClick={() => { if (bootstrapError) { setLoading(true); setWorkspaceAttempt(value => value + 1); } if (conversationError && conversationId) { setConversationLoad({ id: conversationId, pending: true, error: "" }); setConversationAttempt(value => value + 1); } }} /> : syncRetryConversation === conversationId ? <ActionButton label={t("重新同步状态")} variant="ghost" type="button" onClick={() => { void refreshConversationRef.current?.("sync"); }} /> : null}</div> : null}
       {displayedCurrent ? <ConversationView key={displayedCurrent.id} user={user} conversation={displayedCurrent} messages={messages} events={eventsByConversation[displayedCurrent.id] ?? []} runState={runState} modelSaving={modelSaving} runId={runStatus.conversationId === conversationId ? runStatus.runId : undefined} onSend={sendMessage} onStop={stopRun} modelPicker={submitting => <Selector label={t("当前模型")} containerClassName="composer-model-picker" presentation="adaptive" renderOption={renderModelOption} isLabelHidden variant="ghost" size="sm" isDisabled={modelLocked || submitting} value={displayedCurrent.model_deployment_id || ""} placeholder={t("请先配置模型")} options={deployments.map(item => ({ value: item.id, label: item.name }))} onChange={chooseModel} />} /> : opening ? (
         <div className="workspace-loading" role="status">
           <span className="visually-hidden">{t(conversationId ? "正在载入对话…" : "正在载入…")}</span>
-          <BrandMark writing />
+          {firstSend ? <div className="launch-dock" aria-hidden="true"><ActivityMark /></div> : <BrandMark writing />}
         </div>
       ) : conversationId || bootstrapError ? <div className="workspace-loading"><Link href="/app">{t("返回工作区")}</Link></div> : user && projectOverview ? (projects.find(item => item.id === projectId) ? <ProjectWorkbench key={projectId} project={projects.find(item => item.id === projectId)!} conversations={conversations} user={user} unread={unreadRunResults} onOpen={openConversation} /> : !visibleError ? <p className="project-missing" role="alert">{t("项目不存在或无法访问")}</p> : null) : user ? <NewConversationComposer onOpen={openConversation} key={`${selectedProject}:${initialAgentSlug||"lester"}`} deployments={deployments} user={user} projectId={selectedProject} initialAgentSlug={initialAgentSlug} /> : null}
     </section>

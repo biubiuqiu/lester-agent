@@ -24,7 +24,7 @@ import { startConversation } from "@/lib/start-conversation";
 import { PermissionMode } from "./permission-mode";
 import { AgentGlyph } from "./product-glyph";
 
-export function NewConversationComposer({ deployments, user, projectId, initialAgentSlug, onOpen }: { onOpen: (id: string) => void; deployments: Deployment[]; user: UserProfile; projectId?:string; initialAgentSlug?: string }) {
+export function NewConversationComposer({ deployments, user, projectId, initialAgentSlug, onOpen }: { onOpen: (id: string, firstSend?: boolean) => void; deployments: Deployment[]; user: UserProfile; projectId?:string; initialAgentSlug?: string }) {
   const t = useT();
 
   const storageKey = viewKey(user.user_id, user.workspace_id, `new.${projectId || "default"}`);
@@ -104,7 +104,7 @@ export function NewConversationComposer({ deployments, user, projectId, initialA
       updateView(viewKey(user.user_id, user.workspace_id, conversation.id), { contexts: [], text: "", files: [], missingFiles: [], sendNotice: "" });
       clear();
       if (mounted.current) {
-        onOpen(conversation.id);
+        onOpen(conversation.id, true);
       }
     } catch (reason) {
       const message = reason instanceof Error ? reason.message : t("发送失败");

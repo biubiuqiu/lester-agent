@@ -206,13 +206,6 @@
 @media (hover: none) {
   .session-chat .reply-footer-space { block-size: var(--lester-control-size-touch); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  /* Astryx fades only the new text spans. Keep that fade shorter than a
-     line break, without a second typewriter clock or another cursor. */
-  .session-chat .assistant-progress[data-streaming] .astryx-markdown {
-    --duration-medium: var(--lester-duration-standard);
-  }
-}
 
 .workspace-shell .astryx-chat-composer,
 .account-settings-dialog {

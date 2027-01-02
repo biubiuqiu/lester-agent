@@ -4,6 +4,7 @@ import { ContentButton } from "@/components/action-button";
 import { useT } from "@/components/i18n";
 import { memo, useEffect, useState, type RefObject } from "react";
 import { chartPlugins, streamingChartPlugins } from "./openui-chart";
+import { useReplyReveal } from "./streaming-markdown";
 import { Check, ChevronDown, CornerDownRight } from "@/components/action-icons";
 import { Markdown, type MarkdownComponents } from "@astryxdesign/core/Markdown";
 import { useOptionalFileWorkspace } from "./file-workspace";
@@ -12,21 +13,25 @@ import { CopyButton } from "./copy-button";
 import { SelectionQuote } from "./selection-quote";
 import "./message-actions.css";
 
+const proseComponents: MarkdownComponents = {
+  link: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>,
+};
+
 export const MessageContent = memo(function MessageContent({ content, fullWidth = false, charts = false, linkFiles = false, contentRef, quoteSource, isStreaming = false }: { content: string; fullWidth?: boolean; charts?: boolean; isStreaming?: boolean; linkFiles?: boolean; contentRef?: RefObject<HTMLDivElement | null>; quoteSource?: string }) {
   const t = useT();
   const workspace = useOptionalFileWorkspace();
-  const components: MarkdownComponents = {
-    link: ({ href, children }) => <a href={href} target="_blank" rel="noreferrer">{children}</a>,
-    ...(linkFiles && workspace ? {
-      inlineCode: ({ children }: { children: string }) => {
-        const path = relativeFilePath(workspace.conversationId, children);
-        const file = path && workspace.files.find(item => item.path === path);
-        return file ? <ContentButton type="button" className="message-file-link" aria-label={t("查看文件 {0}", [file.name])} onClick={() => workspace.open(file)}><code>{children}</code></ContentButton> : <code>{children}</code>;
-      },
-    } : {}),
-  };
+  const components: MarkdownComponents = linkFiles && workspace ? {
+    ...proseComponents,
+    inlineCode: ({ children }: { children: string }) => {
+      const path = relativeFilePath(workspace.conversationId, children);
+      const file = path && workspace.files.find(item => item.path === path);
+      return file ? <ContentButton type="button" className="message-file-link" aria-label={t("查看文件 {0}", [file.name])} onClick={() => workspace.open(file)}><code>{children}</code></ContentButton> : <code>{children}</code>;
+    },
+  } : proseComponents;
+  const reveal = useReplyReveal(content, isStreaming);
   return <SelectionQuote enabled={Boolean(quoteSource)} source={quoteSource || t("引用回答")}>
-    <Markdown contentWidth={fullWidth ? "100%" : undefined} plugins={charts ? (isStreaming ? streamingChartPlugins : chartPlugins) : undefined} isStreaming={isStreaming} ref={contentRef} components={components} density="compact">{content}</Markdown>
+    <Markdown {...reveal} contentWidth={fullWidth ? "100%" : undefined} plugins={charts ? (isStreaming ? streamingChartPlugins : chartPlugins) : undefined}
+      ref={contentRef} components={components} density="compact" />
   </SelectionQuote>;
 });
 

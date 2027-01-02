@@ -1,0 +1,54 @@
+/* Hallmark · Lester · Graphite · starting a conversation */
+/* Preserve the dock between routes without copying a prompt or exposing an
+   editable control until the new conversation has actually loaded. */
+[data-chat-launch] .workspace-loading[role="status"] {
+  min-block-size: 0;
+  align-items: end;
+  padding: 0 var(--lester-space-3) var(--spacing-3);
+}
+@media (min-width: 701px) {
+  [data-chat-launch] .workspace-loading[role="status"] {
+    padding: 0 var(--lester-space-6) var(--lester-space-5);
+  }
+}
+.launch-dock {
+  display: flex;
+  justify-content: end;
+  align-items: end;
+  width: min(var(--session-column-width), 100%);
+  block-size: min(100%, 92px);
+  padding: var(--lester-space-5);
+  border-radius: var(--lester-radius-composer);
+  background: var(--lester-color-surface);
+  color: var(--lester-color-text-muted);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--line) 60%, transparent), var(--lester-soft-shadow);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The original send button and draft travel together. Let the welcome art
+     recede in the opposite direction, clearing the reading column first. */
+  .chat-landing-content .welcome-computer {
+    transition: opacity var(--lester-duration-standard) var(--lester-ease-standard),
+      transform var(--lester-duration-enter) var(--lester-ease-enter);
+  }
+  .chat-landing-content:has(.new-chat-composer[aria-busy="true"]) .welcome-computer {
+    transform: translateY(calc(-1 * var(--lester-space-2))) scale(.97);
+  }
+  .new-chat-composer[aria-busy="true"] {
+    transition-duration: var(--lester-duration-enter);
+    transition-timing-function: var(--lester-ease-enter);
+  }
+  /* Avoid fading the entire transcript and the dock to zero on acceptance.
+     Only the newly submitted bubble settles, not its server-side replacement. */
+  [data-chat-launch] :is(.session-chat-content, .session-chat .composer) { animation: none; }
+  [data-chat-launch] .conversation-stream .chat-message.user:first-of-type,
+  .conversation-stream .chat-message.user[data-message-id^="optimistic-"] {
+    animation: message-arrival var(--lester-duration-enter) var(--lester-ease-enter);
+  }
+  .session-first-output .activity-mark {
+    animation: activity-appear var(--lester-duration-fast) var(--lester-ease-standard) var(--lester-duration-fast) backwards;
+  }
+  @keyframes message-arrival {
+    from { opacity: .55; transform: translateY(var(--lester-space-2)); }
+  }
+}

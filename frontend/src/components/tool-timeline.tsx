@@ -88,7 +88,10 @@ export function RunNarrative({ events, hideFinalText = false, detailed = false, 
   for (let index = 0; index < items.length; index++) {
     const item = items[index];
     if (item.kind === "text") {
-      const streaming = item === liveText && status === "running";
+      // Flush the last chunk on model completion, even before the run's
+      // durable message arrives. A later model turn has its own text key.
+      const streaming = item === liveText && status === "running"
+        && !events.some(event => event.id > item.event.id && event.type === "MODEL_COMPLETED");
       // Keep the copy/timestamp row's exact geometry through the handoff.
       // Never expose a copy action for an incomplete reply.
       const footer = presentation === "focus" && item === liveText
