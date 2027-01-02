@@ -57,11 +57,16 @@ test("first send preserves the draft until accepted, then opens the persisted co
     await expect(bridge).toBeVisible();
     await expect(bridge).toHaveAttribute("aria-hidden", "true");
     await expect(bridge).not.toContainText(prompt);
+    const waitingBounds = await bridge.boundingBox();
+    expect(waitingBounds!.width).toBeGreaterThan(250);
     await expect(page.locator(".workspace-loading .lester-writing")).toHaveCount(0);
     await expect(draft).toHaveCount(0);
     resumeProjects();
     await expect(page.locator(".session-chat")).toContainText(prompt);
     await expect(bridge).toHaveCount(0);
+    const composerBounds = await page.locator(".session-chat .astryx-chat-composer").boundingBox();
+    expect(Math.abs(waitingBounds!.x - composerBounds!.x)).toBeLessThan(2);
+    expect(Math.abs(waitingBounds!.width - composerBounds!.width)).toBeLessThan(2);
     await expect(page.locator(".session-chat-content")).toHaveCSS("animation-name", "none");
     await expect(page.locator(".session-chat .composer")).toHaveCSS("animation-name", "none");
     await expect(page.locator(".chat-message.user")).toHaveCSS("animation-name", "message-arrival");

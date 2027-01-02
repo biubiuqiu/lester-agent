@@ -2,6 +2,7 @@
 /* Preserve the dock between routes without copying a prompt or exposing an
    editable control until the new conversation has actually loaded. */
 [data-chat-launch] .workspace-loading[role="status"] {
+  align-self: stretch;
   min-block-size: 0;
   align-items: end;
   padding: 0 var(--lester-space-3) var(--spacing-3);
@@ -16,7 +17,7 @@
   justify-content: end;
   align-items: end;
   width: min(var(--session-column-width), 100%);
-  block-size: min(100%, 92px);
+  block-size: min(100%, 86px);
   padding: var(--lester-space-5);
   border-radius: var(--lester-radius-composer);
   background: var(--lester-color-surface);
